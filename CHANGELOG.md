@@ -52,6 +52,7 @@ Line wrap the file at 100 chars.                                              Th
 - Update the Lockdown mode and Kill switch settings to better explain their purpose and where they
   intersect and where they differ.
 - Upgrade `gotatun` to 0.11.0.
+- Remove `protoc` as a build-time dependency.
 
 #### Linux
 - Remove dependency on `iproute2` when using GotaTun with IPv6.
