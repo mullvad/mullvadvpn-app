@@ -128,6 +128,7 @@ pnet_packet = "0.35.0"
 proptest = "1.9"
 prost = "0.14.3"
 prost-types = "0.14.3"
+protox = { version = "0.10.0", default-features = false }
 quinn = { version = "0.11", default-features = false, features = [
   "log",
   "runtime-tokio",
