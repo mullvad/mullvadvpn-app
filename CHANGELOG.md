@@ -211,6 +211,7 @@ This release is identical to 2026.4-beta2.
 
 #### macOS
 - Use arch-specific installers to deliver updates. This makes updates around 50% smaller.
+- Stop embedding a non-deterministic UUID in the Rust binaries. Required for reproducible builds.
 
 ### Fixed
 - Align ciphers for custom shadowsocks API access methods between clients and `mullvad-daemon`. Any
