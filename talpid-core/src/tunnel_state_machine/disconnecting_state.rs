@@ -126,7 +126,7 @@ impl DisconnectingState {
             }
             #[cfg(target_os = "macos")]
             Some(TunnelCommand::SetExcludedApps(result_tx, paths)) => {
-                let _ = result_tx.send(shared_values.set_exclude_paths(paths).map(|_| ()));
+                let _ = result_tx.send(shared_values.set_exclude_paths(paths));
             }
             #[cfg(feature = "custom-vpn")]
             Some(TunnelCommand::CustomVpnStats(_)) => (),

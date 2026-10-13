@@ -596,29 +596,26 @@ struct SharedTunnelStateValues {
 }
 
 impl SharedTunnelStateValues {
-    /// Return whether a split tunnel interface was added or removed
     #[cfg(target_os = "macos")]
-    pub fn set_exclude_paths(&mut self, paths: Vec<OsString>) -> Result<bool, split_tunnel::Error> {
-        self.runtime.block_on(async {
-            let had_interface = self.split_tunnel.interface().await.is_some();
-            self.split_tunnel
-                .set_exclude_paths(paths.into_iter().map(PathBuf::from).collect())
-                .await
-                .inspect_err(|error| {
-                    log::error!(
-                        "{}",
-                        error.display_chain_with_msg("Failed to set split tunnel paths")
-                    );
-                })?;
-            let has_interface = self.split_tunnel.interface().await.is_some();
-            Ok(had_interface != has_interface)
-        })
+    pub fn set_exclude_paths(&mut self, paths: Vec<OsString>) -> Result<(), split_tunnel::Error> {
+        self.runtime
+            .block_on(
+                self.split_tunnel
+                    .set_exclude_paths(paths.into_iter().map(PathBuf::from).collect()),
+            )
+            .inspect_err(|error| {
+                log::error!(
+                    "{}",
+                    error.display_chain_with_msg("Failed to set split tunnel paths")
+                );
+            })
     }
 
     #[cfg(target_os = "macos")]
     pub fn enable_split_tunnel(
         &mut self,
         metadata: &TunnelMetadata,
+        packet_redirect: talpid_tunnel::split_tunnel::PacketRedirect,
     ) -> Result<(), ErrorStateCause> {
         use std::net::IpAddr;
 
@@ -642,6 +639,7 @@ impl SharedTunnelStateValues {
             name: metadata.interface.clone(),
             v4_address,
             v6_address,
+            packet_redirect,
         };
         self.runtime
             .block_on(self.split_tunnel.set_tunnel(vpn_interface))
