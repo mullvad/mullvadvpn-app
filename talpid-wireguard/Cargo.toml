@@ -37,6 +37,8 @@ tunnel-obfuscation = { path = "../tunnel-obfuscation", features = ["gotatun"] }
 zerocopy = { workspace = true }
 
 [dev-dependencies]
+bytes = { workspace = true }
+either = "1.15.0"
 insta = { workspace = true }
 proptest = { workspace = true }
 tokio = { workspace = true, features = ["test-util"] }
@@ -60,6 +62,10 @@ chrono = { workspace = true, features = ["clock"] }
 talpid-windows.workspace = true
 widestring = { workspace = true }
 windows-sys = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+bytes = { workspace = true }
+either = "1.15.0"
 
 [features]
 custom-vpn = [

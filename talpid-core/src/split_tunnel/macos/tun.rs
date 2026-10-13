@@ -1,5 +1,5 @@
-//! This module implements a tunnel capable of redirecting traffic through one of two interfaces,
-//! either the default interface or a VPN tunnel interface.
+//! This module decides, for each packet that is routed to the VPN tunnel interface, whether it is
+//! sent through the VPN tunnel or out on the default interface.
 
 use super::{
     bindings::{PTH_FLAG_DIR_OUT, pktap_header},
@@ -8,7 +8,6 @@ use super::{
 };
 use futures::{Stream, StreamExt};
 use libc::{AF_INET, AF_INET6};
-use nix::net::if_::if_nametoindex;
 use pcap::PacketCodec;
 use pnet_packet::{
     MutablePacket, Packet,
@@ -21,38 +20,21 @@ use pnet_packet::{
 };
 use std::{
     ffi::c_uint,
-    io::{self, Write},
+    io::Write,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
 };
-use talpid_routing::RouteManagerHandle;
+use talpid_tunnel::split_tunnel::{PacketRedirect, RedirectGuard};
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    sync::broadcast,
-};
-use tun::AbstractDevice;
-
-/// IP address used by the ST utun
-const ST_IFACE_IPV4: Ipv4Addr = Ipv4Addr::new(10, 123, 123, 123);
-const ST_IFACE_IPV6: Ipv6Addr = Ipv6Addr::new(0xfd, 0x12, 0x12, 0x12, 0xfe, 0xfe, 0xfe, 0xfe);
+use tokio::{io::AsyncReadExt, sync::broadcast};
 
 const DEFAULT_BUFFER_SIZE: c_uint = 16 * 1024 * 1024;
 
 /// Errors related to split tunneling.
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
-    /// Failed to create split tunnel utun
-    #[error("Failed to create split tunnel interface")]
-    CreateSplitTunnelInterface(#[source] tun::Error),
-    /// Failed to get the name of the split tunnel utun
-    #[error("Failed to get split tunnel interface name")]
-    GetSplitTunnelInterfaceName(#[source] tun::Error),
-    /// Failed to set IPv6 address on tunnel interface
-    #[error("Failed to set IPv6 address on tunnel interface")]
-    AddIpv6Address(#[source] io::Error),
-    /// Failed to begin capture on split tunnel utun
-    #[error("Failed to begin capture on split tunnel utun")]
-    CaptureSplitTunnelDevice(#[source] pcap::Error),
+    /// Failed to begin capture on VPN tunnel interface
+    #[error("Failed to begin capture on VPN tunnel interface")]
+    CaptureTunnelDevice(#[source] pcap::Error),
     /// Failed to enable nonblocking I/O
     #[error("Failed to enable nonblocking I/O")]
     EnableNonblock(#[source] pcap::Error),
@@ -71,12 +53,6 @@ pub enum Error {
     /// Failed to configure BPF device for default interface
     #[error("Failed to configure BPF device for default interface")]
     ConfigDefaultBpf(#[source] bpf::Error),
-    /// Failed to create BPF device for VPN tunnel
-    #[error("Failed to create BPF device for VPN tunnel")]
-    CreateVpnBpf(#[source] bpf::Error),
-    /// Failed to configure BPF device for VPN
-    #[error("Failed to configure BPF device for VPN tunnel")]
-    ConfigVpnBpf(#[source] bpf::Error),
     /// Failed to stop tunnel redirection
     #[error("Failed to stop tunnel redirection")]
     StopRedirect,
@@ -105,190 +81,114 @@ pub struct VpnInterface {
     pub v4_address: Option<Ipv4Addr>,
     /// VPN tunnel IPv6 address
     pub v6_address: Option<Ipv6Addr>,
+    /// Passes packets to the VPN tunnel, in place of the tunnel interface
+    pub packet_redirect: PacketRedirect,
 }
 
 pub struct SplitTunnelHandle {
-    /// Name of the split tunneling utun interface (which receives traffic to redirect)
+    /// Name of the VPN tunnel interface that packets are captured on
     tun_name: String,
     /// A sender that gracefully stops the other tasks (`ingress_task`, and `egress_task`)
     abort_tx: broadcast::Sender<()>,
-    /// Task that handles incoming packets. On completion, it returns a handle for the ST utun
-    ingress_task: tokio::task::JoinHandle<tun::AsyncDevice>,
+    /// Task that handles incoming packets
+    ingress_task: tokio::task::JoinHandle<()>,
     /// Task that handles outgoing packets. On completion, it returns a handle for the pktap, as
     /// well as the function used to classify packets
     egress_task: tokio::task::JoinHandle<Result<EgressResult, Error>>,
-    /// Task that synchronizes the ST tunnel MTU with the VPN tunnel MTU
-    mtu_listener: Option<tokio::task::JoinHandle<()>>,
-    route_manager: RouteManagerHandle,
+    /// Keeps the VPN tunnel from sending packets that it reads from the tunnel interface
+    redirect_guard: RedirectGuard,
 }
 
 impl SplitTunnelHandle {
-    pub async fn shutdown(mut self) -> Result<(), Error> {
+    pub async fn shutdown(self) -> Result<(), Error> {
         log::debug!("Shutting down split tunnel");
-        self.abort_mtu_listener().await;
         let _ = self.abort_tx.send(());
-        let _ = self.ingress_task.await.map_err(|_| Error::StopRedirect)?;
+        self.ingress_task.await.map_err(|_| Error::StopRedirect)?;
         let _ = self.egress_task.await.map_err(|_| Error::StopRedirect)??;
+        drop(self.redirect_guard);
         Ok(())
     }
 
-    /// Return split tunnel interface name
-    pub fn name(&self) -> &str {
-        &self.tun_name
-    }
-
     pub async fn set_interfaces(
-        mut self,
+        self,
         default_interface: DefaultInterface,
-        vpn_interface: Option<VpnInterface>,
+        vpn_interface: VpnInterface,
     ) -> Result<Self, Error> {
         let _ = self.abort_tx.send(());
 
-        self.abort_mtu_listener().await;
-
-        let st_utun = self.ingress_task.await.map_err(|_| Error::StopRedirect)?;
+        self.ingress_task.await.map_err(|_| Error::StopRedirect)?;
 
         let egress_completion = self.egress_task.await.map_err(|_| Error::StopRedirect)??;
 
-        redirect_packets_for_pktap_stream(
-            st_utun,
-            egress_completion.pktap_stream,
+        // The pktap only captures packets on the tunnel interface that it was created for
+        let pktap_stream = if vpn_interface.name == self.tun_name {
+            egress_completion.pktap_stream
+        } else {
+            Box::pin(capture_outbound_packets(&vpn_interface.name)?)
+        };
+
+        // Keep the old redirect enabled until the new one is, in case they are the same
+        let handle = redirect_packets_for_pktap_stream(
+            pktap_stream,
             default_interface,
             vpn_interface,
-            self.route_manager,
             egress_completion.classify,
-        )
-    }
-
-    async fn abort_mtu_listener(&mut self) {
-        if let Some(mtu_listener) = self.mtu_listener.take() {
-            mtu_listener.abort();
-            let _ = mtu_listener.await;
-        }
+        );
+        drop(self.redirect_guard);
+        handle
     }
 }
 
-/// Create split tunnel device and handle all packets using `classify`. Handle any changes to the
-/// default interface or gateway.
+/// Handle all packets routed to the VPN tunnel interface using `classify`.
 ///
 /// # Note
 ///
 /// `classify` receives an Ethernet frame. The Ethernet header is not valid at this point, however.
 /// Only the IP header and payload are.
-pub async fn create_split_tunnel(
+pub fn create_split_tunnel(
     default_interface: DefaultInterface,
-    vpn_interface: Option<VpnInterface>,
-    route_manager: RouteManagerHandle,
+    vpn_interface: VpnInterface,
     classify: ClassifyFn,
 ) -> Result<SplitTunnelHandle, Error> {
-    let tun_device = create_utun().await?;
-    redirect_packets(
-        tun_device,
+    let pktap_stream = capture_outbound_packets(&vpn_interface.name)?;
+    redirect_packets_for_pktap_stream(
+        Box::pin(pktap_stream),
         default_interface,
         vpn_interface,
-        route_manager,
         classify,
     )
-}
-
-/// Create a utun device for split tunneling, and configure its IP addresses.
-async fn create_utun() -> Result<tun::AsyncDevice, Error> {
-    let mut tun_config = tun::configure();
-    tun_config.address(ST_IFACE_IPV4).up();
-    let tun_device =
-        tun::create_as_async(&tun_config).map_err(Error::CreateSplitTunnelInterface)?;
-    let tun_name = utun_name(&tun_device)?;
-    add_ipv6_address(&tun_name, ST_IFACE_IPV6).await?;
-    Ok(tun_device)
-}
-
-fn utun_name(tun_device: &tun::AsyncDevice) -> Result<String, Error> {
-    tun_device
-        .tun_name()
-        .map_err(Error::GetSplitTunnelInterfaceName)
-}
-
-/// Set the given IPv6 address `addr` as an IP address for the interface `iface`.
-async fn add_ipv6_address(iface: &str, addr: Ipv6Addr) -> Result<(), Error> {
-    let output = tokio::process::Command::new("ifconfig")
-        .args([iface, "inet6", &addr.to_string(), "alias"])
-        .output()
-        .await
-        .map_err(Error::AddIpv6Address)?;
-    if !output.status.success() {
-        return Err(Error::AddIpv6Address(io::Error::other("ifconfig failed")));
-    }
-    Ok(())
 }
 
 type PktapStream = std::pin::Pin<Box<dyn Stream<Item = Result<PktapPacket, Error>> + Send>>;
 /// A function that is used to classify whether packets should be VPN-tunneled or excluded
 type ClassifyFn = Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>;
 
-/// Monitor outgoing traffic on `st_tun_device` using a pktap. A routing decision is
-/// made for each packet using `classify`. Based on this, a packet is forced out on either
-/// `default_interface` or `vpn_interface`, or dropped.
-///
-/// # Note
-///
-/// `classify` receives an Ethernet frame. The Ethernet header is not valid at this point, however.
-/// Only the IP header and payload are.
-fn redirect_packets(
-    st_tun_device: tun::AsyncDevice,
-    default_interface: DefaultInterface,
-    vpn_interface: Option<VpnInterface>,
-    route_manager: RouteManagerHandle,
-    classify: ClassifyFn,
-) -> Result<SplitTunnelHandle, Error> {
-    let pktap_stream = capture_outbound_packets(&utun_name(&st_tun_device)?)?;
-    redirect_packets_for_pktap_stream(
-        st_tun_device,
-        Box::pin(pktap_stream),
-        default_interface,
-        vpn_interface,
-        route_manager,
-        Box::new(classify),
-    )
-}
-
-/// Monitor outgoing traffic on `st_tun_device` using `pktap_stream`. A routing decision is made for
-/// each packet using `classify`. Based on this, a packet is forced out on either
-/// `default_interface` or `vpn_interface`, or dropped.
+/// Monitor outgoing traffic on the VPN tunnel interface using `pktap_stream`. A routing decision
+/// is made for each packet using `classify`. Based on this, a packet is passed on to the VPN
+/// tunnel, forced out on `default_interface`, or dropped.
 ///
 /// # Note
 ///
 /// `classify` receives an Ethernet frame. The Ethernet header is not valid at this point, however.
 /// Only the IP header and payload are.
 fn redirect_packets_for_pktap_stream(
-    st_tun_device: tun::AsyncDevice,
     pktap_stream: PktapStream,
     default_interface: DefaultInterface,
-    vpn_interface: Option<VpnInterface>,
-    route_manager: RouteManagerHandle,
+    vpn_interface: VpnInterface,
     classify: ClassifyFn,
 ) -> Result<SplitTunnelHandle, Error> {
-    let st_utun_name = utun_name(&st_tun_device)?;
-
-    let mtu_listener = vpn_interface.as_ref().map(|vpn_interface| {
-        tokio::spawn(mtu_updater(
-            st_utun_name.clone(),
-            vpn_interface.name.clone(),
-            route_manager.clone(),
-        ))
-    });
-
     let (default_stream, default_write, read_buffer_size) = open_default_bpf(&default_interface)?;
 
-    let (abort_tx, abort_rx) = broadcast::channel(1);
-    let abort_read_rx = abort_tx.subscribe();
+    let tun_name = vpn_interface.name.clone();
+    let redirect_guard = vpn_interface.packet_redirect.enable();
 
-    let ingress_task: tokio::task::JoinHandle<tun::AsyncDevice> = tokio::spawn(run_ingress_task(
-        st_tun_device,
+    let (abort_tx, abort_rx) = broadcast::channel(1);
+
+    let ingress_task = tokio::spawn(run_ingress_task(
         default_stream,
         read_buffer_size,
         vpn_interface.clone(),
         abort_rx,
-        abort_read_rx,
     ));
 
     let egress_abort_rx = abort_tx.subscribe();
@@ -302,64 +202,12 @@ fn redirect_packets_for_pktap_stream(
     ));
 
     Ok(SplitTunnelHandle {
-        tun_name: st_utun_name,
+        tun_name,
         abort_tx,
         ingress_task,
         egress_task,
-        mtu_listener,
-        route_manager,
+        redirect_guard,
     })
-}
-
-/// Listen for changes to VPN interface MTU and apply them to the ST utun accordingly
-async fn mtu_updater(
-    st_interface_name: String,
-    vpn_interface_name: String,
-    route_manager: RouteManagerHandle,
-) {
-    let vpn_tun_index = match if_nametoindex(vpn_interface_name.as_str()) {
-        Ok(index) => u16::try_from(index).unwrap(),
-        Err(error) => {
-            log::error!("Failed to obtain VPN utun index: {error}");
-            return;
-        }
-    };
-    let mut current_mtu = match talpid_net::unix::get_mtu(&vpn_interface_name) {
-        Ok(mtu) => mtu,
-        Err(error) => {
-            log::error!("Failed to fetch current VPN tunnel MTU: {error}");
-            return;
-        }
-    };
-
-    try_update_mtu(&st_interface_name, current_mtu);
-
-    let mut listener = match route_manager.interface_change_listener().await {
-        Ok(listener) => listener,
-        Err(error) => {
-            log::warn!("Failed to start interface listener: {error}");
-            return;
-        }
-    };
-    while let Some(details) = listener.next().await {
-        if details.interface_index != vpn_tun_index || details.mtu == current_mtu {
-            continue;
-        }
-        current_mtu = details.mtu;
-        try_update_mtu(&st_interface_name, current_mtu);
-    }
-}
-
-/// Try to update the MTU of `st_iface_name`, and log if this fails
-fn try_update_mtu(st_iface_name: &str, mtu: u16) {
-    match talpid_net::unix::set_mtu(st_iface_name, mtu) {
-        Ok(()) => {
-            log::debug!("ST interface MTU: {mtu}");
-        }
-        Err(error) => {
-            log::error!("Failed to set MTU of {st_iface_name} to {mtu}: {error}");
-        }
-    }
 }
 
 /// Open a BPF device for the specified default interface. Return a read and write half, and the
@@ -392,67 +240,36 @@ fn open_default_bpf(
     Ok((default_stream, default_write, read_buffer_size))
 }
 
-/// Read incoming packets on the default interface and send them back to the ST utun.
+/// Read incoming packets on the default interface and send them back to the VPN tunnel interface.
 async fn run_ingress_task(
-    st_tun_device: tun::AsyncDevice,
     mut default_read: bpf::BpfStream,
     read_buffer_size: usize,
-    vpn_interface: Option<VpnInterface>,
+    vpn_interface: VpnInterface,
     mut abort_rx: broadcast::Receiver<()>,
-    mut abort_read_rx: broadcast::Receiver<()>,
-) -> tun::AsyncDevice {
+) {
     let mut read_buffer = vec![0u8; read_buffer_size];
     log::trace!("Default BPF reader buffer size: {:?}", read_buffer.len());
 
-    let vpn_v4 = vpn_interface.as_ref().and_then(|iface| iface.v4_address);
-    let vpn_v6 = vpn_interface.and_then(|iface| iface.v6_address);
-
-    let (mut tun_reader, mut tun_writer) = tokio::io::split(st_tun_device);
-
-    // Swallow all data written to the tun by reading from it
-    // Do this to prevent the read buffer from filling up and preventing writes
-    let mut garbage: Vec<u8> = vec![0u8; 8 * 1024 * 1024];
-    let dummy_read = tokio::spawn(async move {
-        loop {
-            tokio::select! {
-                biased; Ok(()) | Err(_) = abort_read_rx.recv() => {
-                    break;
-                }
-                result = tun_reader.read(&mut garbage) => {
-                    if result.is_err() {
-                        break;
-                    }
-                }
-            }
-        }
-        tun_reader
-    });
-
-    // Write data incoming on the default interface to the ST utun
-    let tun_writer = loop {
+    loop {
         tokio::select! {
             biased; Ok(()) | Err(_) = abort_rx.recv() => {
-                break tun_writer;
+                break;
             }
             result = default_read.read(&mut read_buffer) => {
                 let Ok(read_n) = result else {
-                    break tun_writer;
+                    break;
                 };
                 let read_data = &mut read_buffer[0..read_n];
 
                 let mut iter = bpf::BpfIterMut::new(read_data);
                 while let Some(payload) = iter.next() {
-                    handle_incoming_data(&mut tun_writer, payload, vpn_v4, vpn_v6).await;
+                    handle_incoming_data(&vpn_interface, payload);
                 }
             }
         }
-    };
+    }
 
-    let tun_reader = dummy_read.await.unwrap();
-
-    log::debug!("Stopping ST utun ingress");
-
-    tun_reader.unsplit(tun_writer)
+    log::debug!("Stopping split tunnel ingress");
 }
 
 /// Arguments to `run_egress_task` that are returned when the function succeeds
@@ -468,15 +285,9 @@ async fn run_egress_task(
     classify: ClassifyFn,
     default_interface: DefaultInterface,
     mut default_write: bpf::WriteHalf,
-    vpn_interface: Option<VpnInterface>,
+    vpn_interface: VpnInterface,
     mut abort_rx: broadcast::Receiver<()>,
 ) -> Result<EgressResult, Error> {
-    let mut vpn_dev = if let Some(ref vpn_interface) = vpn_interface {
-        Some(open_vpn_bpf(vpn_interface)?)
-    } else {
-        None
-    };
-
     loop {
         tokio::select! {
             biased; Ok(()) | Err(_) = abort_rx.recv() => {
@@ -489,28 +300,10 @@ async fn run_egress_task(
                     Error::PktapStreamStopped
                 })??;
 
-                let vpn_device = match (vpn_interface.as_ref(), vpn_dev.as_mut()) {
-                    (Some(interface), Some(device)) => Some((interface, device)),
-                    (None, None) => None,
-                    _ => unreachable!("missing tun interface or addresses"),
-                };
-
-                classify_and_send(&classify, &mut packet, &default_interface, &mut default_write, vpn_device)
+                classify_and_send(&classify, &mut packet, &default_interface, &mut default_write, &vpn_interface)
             }
         }
     }
-}
-
-/// Open a BPF device for the specified VPN interface
-fn open_vpn_bpf(vpn_interface: &VpnInterface) -> Result<bpf::Bpf, Error> {
-    let vpn_dev = bpf::Bpf::open().map_err(Error::CreateVpnBpf)?;
-    vpn_dev
-        .set_interface(&vpn_interface.name)
-        .map_err(Error::ConfigVpnBpf)?;
-    vpn_dev.set_immediate(true).map_err(Error::ConfigVpnBpf)?;
-    vpn_dev.set_see_sent(false).map_err(Error::ConfigVpnBpf)?;
-    vpn_dev.set_nonblocking(true).map_err(Error::ConfigVpnBpf)?;
-    Ok(vpn_dev)
 }
 
 fn classify_and_send(
@@ -518,7 +311,7 @@ fn classify_and_send(
     packet: &mut PktapPacket,
     default_interface: &DefaultInterface,
     default_write: &mut bpf::WriteHalf,
-    vpn_interface: Option<(&VpnInterface, &mut bpf::Bpf)>,
+    vpn_interface: &VpnInterface,
 ) {
     match classify(packet) {
         RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
@@ -534,7 +327,7 @@ fn classify_and_send(
                     log::error!("dropping invalid IPv4 packet");
                     return;
                 };
-                if let Some(vpn_v4) = vpn_interface.and_then(|iface| iface.0.v4_address) {
+                if let Some(vpn_v4) = vpn_interface.v4_address {
                     let src_ip = ip.get_source();
                     if src_ip != vpn_v4 && src_ip != addrs.source_ip {
                         // Drop packet from invalid source
@@ -561,7 +354,7 @@ fn classify_and_send(
                     log::error!("dropping invalid IPv6 packet");
                     return;
                 };
-                if let Some(vpn_v6) = vpn_interface.and_then(|iface| iface.0.v6_address) {
+                if let Some(vpn_v6) = vpn_interface.v6_address {
                     let src_ip = ip.get_source();
                     if src_ip != vpn_v6 && src_ip != addrs.source_ip {
                         // Drop packet from invalid source
@@ -579,11 +372,6 @@ fn classify_and_send(
             other => log::error!("unknown ethertype: {other}"),
         },
         RoutingDecision::VpnTunnel => {
-            let Some((vpn_interface, vpn_write)) = vpn_interface else {
-                log::trace!("dropping IP packet since there's no tun route");
-                return;
-            };
-
             match packet.frame.get_ethertype() {
                 EtherTypes::Ipv4 => {
                     let Some(addr) = vpn_interface.v4_address else {
@@ -599,12 +387,7 @@ fn classify_and_send(
                         return;
                     }
                     fix_ipv4_checksums(&mut ip, Some(addr), None);
-                    if let Err(error) = vpn_write.write(packet.frame.payload()) {
-                        log::trace!(
-                            "Failed to forward to VPN tunnel: {error}, size: {}",
-                            packet.frame.payload().len()
-                        );
-                    }
+                    send_to_tunnel(vpn_interface, packet.frame.payload());
                 }
                 EtherTypes::Ipv6 => {
                     let Some(addr) = vpn_interface.v6_address else {
@@ -620,12 +403,7 @@ fn classify_and_send(
                         return;
                     }
                     fix_ipv6_checksums(&mut ip, Some(addr), None);
-                    if let Err(error) = vpn_write.write(packet.frame.payload()) {
-                        log::trace!(
-                            "Failed to forward to VPN tunnel: {error}, size: {}",
-                            packet.frame.payload().len()
-                        );
-                    }
+                    send_to_tunnel(vpn_interface, packet.frame.payload());
                 }
                 other => log::error!("unknown ethertype: {other}"),
             }
@@ -636,12 +414,16 @@ fn classify_and_send(
     }
 }
 
-async fn handle_incoming_data(
-    tun_writer: &mut tokio::io::WriteHalf<tun::AsyncDevice>,
-    payload: &mut [u8],
-    vpn_v4: Option<Ipv4Addr>,
-    vpn_v6: Option<Ipv6Addr>,
-) {
+fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
+    if let Err(error) = vpn_interface.packet_redirect.send_to_tunnel(packet) {
+        log::trace!(
+            "Failed to forward to VPN tunnel: {error}, size: {}",
+            packet.len()
+        );
+    }
+}
+
+fn handle_incoming_data(vpn_interface: &VpnInterface, payload: &mut [u8]) {
     let Some(mut frame) = MutableEthernetPacket::new(payload) else {
         log::trace!("discarding non-Ethernet frame");
         return;
@@ -649,7 +431,7 @@ async fn handle_incoming_data(
 
     match frame.get_ethertype() {
         EtherTypes::Ipv4 => {
-            let Some(vpn_addr) = vpn_v4 else {
+            let Some(vpn_addr) = vpn_interface.v4_address else {
                 log::trace!("discarding incoming IPv4 packet: no tun V4 addr");
                 return;
             };
@@ -657,10 +439,10 @@ async fn handle_incoming_data(
                 log::trace!("discarding non-IPv4 packet");
                 return;
             };
-            handle_incoming_data_v4(tun_writer, ip, vpn_addr).await;
+            handle_incoming_data_v4(&vpn_interface.packet_redirect, ip, vpn_addr);
         }
         EtherTypes::Ipv6 => {
-            let Some(vpn_addr) = vpn_v6 else {
+            let Some(vpn_addr) = vpn_interface.v6_address else {
                 log::trace!("discarding incoming IPv6 packet: no tun V6 addr");
                 return;
             };
@@ -668,7 +450,7 @@ async fn handle_incoming_data(
                 log::trace!("discarding non-IPv6 packet");
                 return;
             };
-            handle_incoming_data_v6(tun_writer, ip, vpn_addr).await;
+            handle_incoming_data_v6(&vpn_interface.packet_redirect, ip, vpn_addr);
         }
         ethertype => {
             log::trace!("discarding non-IP frame: {ethertype}");
@@ -676,8 +458,8 @@ async fn handle_incoming_data(
     }
 }
 
-async fn handle_incoming_data_v4(
-    tun_writer: &mut tokio::io::WriteHalf<tun::AsyncDevice>,
+fn handle_incoming_data_v4(
+    packet_redirect: &PacketRedirect,
     mut ip: MutableIpv4Packet<'_>,
     vpn_addr: Ipv4Addr,
 ) {
@@ -693,13 +475,13 @@ async fn handle_incoming_data_v4(
 
     fix_ipv4_checksums(&mut ip, None, Some(vpn_addr));
 
-    if let Err(error) = tun_writer.write(ip.packet()).await {
-        log::error!("Failed to redirect incoming IPv4 packet: {error}");
+    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
+        log::trace!("Failed to redirect incoming IPv4 packet: {error}");
     }
 }
 
-async fn handle_incoming_data_v6(
-    tun_writer: &mut tokio::io::WriteHalf<tun::AsyncDevice>,
+fn handle_incoming_data_v6(
+    packet_redirect: &PacketRedirect,
     mut ip: MutableIpv6Packet<'_>,
     vpn_addr: Ipv6Addr,
 ) {
@@ -715,8 +497,8 @@ async fn handle_incoming_data_v6(
 
     fix_ipv6_checksums(&mut ip, None, Some(vpn_addr));
 
-    if let Err(error) = tun_writer.write(ip.packet()).await {
-        log::error!("Failed to redirect incoming IPv6 packet: {error}");
+    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
+        log::trace!("Failed to redirect incoming IPv6 packet: {error}");
     }
 }
 
@@ -828,7 +610,7 @@ fn capture_outbound_packets(
         .immediate_mode(true)
         .want_pktap(true)
         .open()
-        .map_err(Error::CaptureSplitTunnelDevice)?;
+        .map_err(Error::CaptureTunnelDevice)?;
 
     // TODO: `Capture::direction` is unsupported on macOS 13 and lower, so we determine the
     //       direction using the pktap header as well. Once macOS 13 is no longer supported,

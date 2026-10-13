@@ -4,7 +4,7 @@
 //! encrypted by an inner device, and then carried by the outer (Mullvad) device. All other traffic
 //! goes to the outer device directly. See [`build`].
 
-use super::source_filter::SourceFilter;
+use super::{TunSource, source_filter::SourceFilter};
 use crate::{TunnelError, config::Config};
 use either::Either;
 use gotatun::{
@@ -65,7 +65,7 @@ pub enum TunTx {
 /// What the outer device (the singlehop device, or the multihop exit device) reads from: the TUN
 /// device, or the custom VPN in front of it.
 pub enum TunRx {
-    Tun(SourceFilter<GotaTunDevice>),
+    Tun(SourceFilter<TunSource>),
     CustomVpn(OuterIpRecv),
 }
 
@@ -141,6 +141,7 @@ pub async fn build(
     custom_vpn: &CustomVpnConfig,
     config: &Config,
     tun_dev: &GotaTunDevice,
+    tun_source: TunSource,
 ) -> Result<Frontend, TunnelError> {
     let endpoints: Vec<SocketAddr> = custom_vpn.peers.iter().map(|peer| peer.endpoint).collect();
     let allowed_ips: Vec<IpNetwork> = custom_vpn
@@ -155,7 +156,7 @@ pub async fn build(
 
     // Reads from the system TUN are routed either to the custom VPN or the default outer VPN.
     let mut router = {
-        let filtered_tun = SourceFilter::new(tun_dev.clone(), outer_v4, outer_v6);
+        let filtered_tun = SourceFilter::new(tun_source, outer_v4, outer_v6);
         TunRxRouter::new(filtered_tun)
     };
 
