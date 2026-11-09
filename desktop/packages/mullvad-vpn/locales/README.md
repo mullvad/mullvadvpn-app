@@ -55,7 +55,7 @@ root-directory:
 ./scripts/localization sync-local-files
 ```
 
-It will sync `messages.pot` with localization strings in the desktop app and Android app to ensure
+It will sync `messages.pot` with localization strings in the desktop app to ensure
 all local files are in sync.
 
 ## Prepare strings for Crowdin translation
@@ -66,7 +66,7 @@ root-directory:
 ./scripts/localization prepare
 ```
 
-It will sync `messages.pot` with localization strings in the desktop app and Android app, and will
+It will sync `messages.pot` with localization strings in the desktop app, and will
 update `relay-localizations.pot`. The changes to each file will also be committed individually.
 
 ## Uploading translations template to Crowdin
@@ -92,17 +92,6 @@ correct amount of format specifiers:
 ```
 ./scripts/localization verify
 ```
-
-## Keeping messages.pot in sync
-
-This is only relevant when running the different tools for updating `messages.pot` manually, and
-is not relevant when using the localization script mentioned above.
-
-It's important that `messages.pot` reflect both the desktop app and the Android app. To prevent it
-from getting out of sync with the strings in the source code, always run both
-`npm run update-translations` and the `translations-converter` tool in that order. If the first one
-is run on it's own it will remove the strings specific to Android. The easiest way to accomplish
-this is to just run `./scripts/localization prepare` as described above.
 
 ## Do Not Translate
 
