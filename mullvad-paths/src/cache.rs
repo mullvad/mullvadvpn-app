@@ -1,34 +1,32 @@
-use crate::{Result, UserPermissions};
+use crate::Result;
 use std::{env, path::PathBuf};
 
-/// Permissions of the cache directory.
-const PERMISSIONS: UserPermissions = UserPermissions {
+/// User permissions of the cache directory.
+#[cfg(unix)]
+const PERMISSIONS: crate::UserPermissions = crate::UserPermissions {
     read: true,
     write: false,
     execute: true,
 };
 
-/// Creates and returns the cache directory pointed to by `MULLVAD_CACHE_DIR`, or the default
-/// one if that variable is unset.
-#[cfg(not(windows))]
+/// Create and return the default cache directory.
+///
+/// If `MULLVAD_CACHE_DIR` is set, that path is returned instead, but no directory is created.
 pub fn cache_dir() -> Result<PathBuf> {
-    crate::create_dir(get_cache_dir()?, Some(PERMISSIONS))
-}
-
-/// Creates and returns the cache directory pointed to by `MULLVAD_CACHE_DIR`, or the default
-/// one if that variable is unset.
-#[cfg(windows)]
-pub fn cache_dir() -> Result<PathBuf> {
-    use std::fs;
     if let Some(path) = env::var_os("MULLVAD_CACHE_DIR") {
         let path = PathBuf::from(path);
-        return crate::windows::create_dir(path, Some(PERMISSIONS));
+        crate::ensure_path_exists(&path)?;
+        return Ok(path);
     }
 
-    let path = crate::windows::data_dir()?.join("cache");
-    fs::create_dir(&path)
-        .map_err(|e| crate::Error::CreateDirFailed(format!("Failed to create {path:?}"), e))?;
-    Ok(path)
+    cfg_select! {
+        unix => crate::unix::create_dir(get_cache_dir()?, Some(PERMISSIONS)),
+        windows => {
+            let path = crate::windows::data_dir()?.join("cache");
+            crate::create_dir_if_not_exists(&path)?;
+            Ok(path)
+        }
+    }
 }
 
 pub fn get_cache_dir() -> Result<PathBuf> {
