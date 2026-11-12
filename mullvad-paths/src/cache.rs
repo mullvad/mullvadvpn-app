@@ -19,6 +19,8 @@ pub fn cache_dir() -> Result<PathBuf> {
 /// one if that variable is unset.
 #[cfg(windows)]
 pub fn cache_dir() -> Result<PathBuf> {
+    // TODO: the MULLVAD_CACHE_DIR codepath is less secure. Fix?
+
     use std::fs;
     if let Some(path) = env::var_os("MULLVAD_CACHE_DIR") {
         let path = PathBuf::from(path);

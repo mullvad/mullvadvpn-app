@@ -81,6 +81,7 @@ async fn temp_dir() -> anyhow::Result<PathBuf> {
         .collect();
     let temp_dir = std::env::temp_dir().join(dir_name);
 
+    // TODO: create_dir_all is risky. audit this.
     fs::create_dir_all(&temp_dir)
         .await
         .context("Failed to create cache directory")?;

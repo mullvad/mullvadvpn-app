@@ -73,6 +73,7 @@ async fn clear_directory(path: &Path) -> Result<(), Error> {
             fs::remove_dir_all(path)
                 .await
                 .map_err(|e| Error::RemoveDir(path.display().to_string(), e))?;
+            // TODO: create_dir_all is risky. audit this.
             fs::create_dir_all(path)
                 .await
                 .map_err(|e| Error::CreateDir(path.display().to_string(), e))

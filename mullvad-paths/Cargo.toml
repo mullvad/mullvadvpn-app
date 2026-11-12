@@ -10,6 +10,7 @@ license.workspace = true
 dirs = { workspace = true }
 log = { workspace = true }
 thiserror = { workspace = true }
+windows-permissions = "0.2.4"
 
 [target."cfg(windows)".dependencies]
 once_cell = { workspace = true }
