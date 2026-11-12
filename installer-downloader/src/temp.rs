@@ -57,7 +57,10 @@ async fn admin_temp_dir() -> anyhow::Result<PathBuf> {
 
     let dir_clone = temp_dir.clone();
     tokio::task::spawn_blocking(move || {
-        mullvad_paths::windows::create_privileged_directory(&dir_clone)
+        mullvad_paths::windows::create_privileged_directory(
+            &dir_clone,
+            mullvad_paths::UserPermissions::read_only(),
+        )
     })
     .await
     .unwrap()
@@ -81,6 +84,7 @@ async fn temp_dir() -> anyhow::Result<PathBuf> {
         .collect();
     let temp_dir = std::env::temp_dir().join(dir_name);
 
+    // TODO: create_dir_all is risky. audit this.
     fs::create_dir_all(&temp_dir)
         .await
         .context("Failed to create cache directory")?;
