@@ -28,6 +28,7 @@ import org.junit.jupiter.api.Test
 class CustomListsRepositoryTest {
     private val mockManagementService: ManagementService = mockk()
     private val mockLocaleRepository: LocaleRepository = mockk()
+    private val mockLanguageRepository: LanguageRepository = mockk()
     private lateinit var customListsRepository: CustomListsRepository
 
     private val settingsFlow: MutableStateFlow<Settings> = MutableStateFlow(mockk(relaxed = true))
@@ -37,10 +38,12 @@ class CustomListsRepositoryTest {
     fun setup() {
         every { mockManagementService.settings } returns settingsFlow
         every { mockLocaleRepository.currentLocale } returns localeFlow
+        every { mockLanguageRepository.getSupportedLocaleOrEnglish(any()) } returns Locale.ENGLISH
         customListsRepository =
             CustomListsRepository(
                 managementService = mockManagementService,
                 localeRepository = mockLocaleRepository,
+                languageRepository = mockLanguageRepository,
                 dispatcher = UnconfinedTestDispatcher(),
             )
     }

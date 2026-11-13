@@ -17,9 +17,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
-typealias Translations = Map<String, String>
-
-fun Translations.lookup(key: String): String = getOrDefault(key, key)
+data class LocationTranslations(
+    val target: Locale,
+    val translations: Map<String, String>,
+) {
+    fun lookup(key: String): String = translations.getOrDefault(key, key)
+}
 
 class RelayLocationTranslationRepository(
     val context: Context,
@@ -27,21 +30,33 @@ class RelayLocationTranslationRepository(
     externalScope: CoroutineScope = MainScope(),
     val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
-    val translations: StateFlow<Translations> =
+    val translations: StateFlow<LocationTranslations> =
         localeRepository.currentLocale
             .filterNotNull()
             .map { loadTranslations(it) }
-            .stateIn(externalScope, SharingStarted.Eagerly, emptyMap())
+            .stateIn(
+                externalScope,
+                SharingStarted.Eagerly,
+                LocationTranslations(
+                    Locale.Builder().setLanguage(DEFAULT_LANGUAGE).build(),
+                    emptyMap(),
+                ),
+            )
 
-    private suspend fun loadTranslations(locale: Locale): Translations =
+    private suspend fun loadTranslations(locale: Locale): LocationTranslations =
         withContext(dispatcher) {
             Logger.d("Updating translations based on $locale")
-            if (locale.language == DEFAULT_LANGUAGE) emptyMap()
-            else {
-                // Load current translations
-                val xml = context.resources.getXml(R.xml.relay_locations)
-                xml.loadRelayTranslation()
-            }
+            LocationTranslations(
+                target = locale,
+                translations =
+                    if (locale.language == DEFAULT_LANGUAGE) {
+                        emptyMap()
+                    } else {
+                        // Load current translations
+                        val xml = context.resources.getXml(R.xml.relay_locations)
+                        xml.loadRelayTranslation()
+                    },
+            )
         }
 
     private fun XmlResourceParser.loadRelayTranslation(): Map<String, String> {

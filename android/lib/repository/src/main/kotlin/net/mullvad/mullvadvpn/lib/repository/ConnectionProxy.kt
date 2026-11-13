@@ -19,8 +19,8 @@ class ConnectionProxy(
     val tunnelState =
         combine(managementService.tunnelState, translationRepository.translations) {
             tunnelState,
-            translations ->
-            tunnelState.translateLocations(translations)
+            locationTranslations ->
+            tunnelState.translateLocations(locationTranslations.translations)
         }
 
     private fun TunnelState.translateLocations(translations: Map<String, String>): TunnelState {
