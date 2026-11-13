@@ -12,13 +12,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.transform
-import net.mullvad.mullvadvpn.lib.common.util.firstOrNullWithTimeout
 import net.mullvad.mullvadvpn.lib.payment.PaymentRepository
 import net.mullvad.mullvadvpn.lib.payment.model.PaymentAvailability
-import net.mullvad.mullvadvpn.lib.payment.model.PaymentProduct
 import net.mullvad.mullvadvpn.lib.payment.model.ProductId
 import net.mullvad.mullvadvpn.lib.payment.model.PurchaseResult
 import net.mullvad.mullvadvpn.lib.payment.model.VerificationError
@@ -38,12 +35,13 @@ interface PaymentLogic {
         maxAttempts: Long? = null,
     ): Either<VerificationError, VerificationResult>
 
-    suspend fun allAvailableProducts(): List<PaymentProduct>?
-
     suspend fun retryVerifyPurchase(): Either<VerificationError, VerificationResult>
 }
 
-class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : PaymentLogic {
+class PlayPaymentLogic(
+    private val paymentRepository: PaymentRepository,
+    val availableProductsRepository: AvailableProductsRepository,
+) : PaymentLogic {
     private val _paymentAvailability = MutableStateFlow<PaymentAvailability?>(null)
     private val _purchaseResult = MutableStateFlow<PurchaseResult?>(null)
 
@@ -67,6 +65,11 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
         paymentRepository
             .queryPaymentAvailability()
             .onEach(::logPaymentAvailability)
+            .onEach {
+                if (it is PaymentAvailability.ProductsAvailable) {
+                    availableProductsRepository.update(it.products)
+                }
+            }
             .collect(_paymentAvailability)
     }
 
@@ -107,13 +110,6 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
             }
     }
 
-    override suspend fun allAvailableProducts(): List<PaymentProduct>? =
-        paymentRepository
-            .queryPaymentAvailability()
-            .filterIsInstance<PaymentAvailability.ProductsAvailable>()
-            .firstOrNullWithTimeout(QUERY_PRODUCTS_TIMEOUT)
-            ?.products
-
     private fun PurchaseResult?.shouldDelayLoading() =
         this is PurchaseResult.FetchingProducts || this is PurchaseResult.VerificationStarted
 
@@ -122,27 +118,33 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
             PurchaseResult.Completed.Cancelled -> {
                 Logger.i("Purchase cancelled")
             }
+
             is PurchaseResult.Completed -> {
                 Logger.i("Purchase completed")
                 if (result is PurchaseResult.Completed.Pending) {
                     Logger.i("Purchase is now pending")
                 }
             }
+
             is PurchaseResult.Error -> {
                 Logger.e("Purchase error")
                 when (result) {
                     is PurchaseResult.Error.VerificationError ->
                         Logger.e("Could not verify purchase")
+
                     is PurchaseResult.Error.BillingError -> {
                         Logger.e("BillingError ${result.exception}")
                     }
+
                     is PurchaseResult.Error.FetchProductsError ->
                         Logger.e("Could not fetch any products")
+
                     is PurchaseResult.Error.NoProductFound -> Logger.e("No product available")
                     is PurchaseResult.Error.TransactionIdError ->
                         Logger.e("Could not fetch transaction id")
                 }
             }
+
             PurchaseResult.BillingFlowStarted -> Logger.i("Purchase flow started")
             PurchaseResult.FetchingObfuscationId -> Logger.i("Fetching obfuscation id...")
             PurchaseResult.FetchingProducts -> Logger.i("Fetching products...")
@@ -161,9 +163,11 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
                     PaymentAvailability.Error.ItemUnavailable -> Logger.e("ItemUnavailable")
                     is PaymentAvailability.Error.Other ->
                         Logger.e("Other errorCode=${paymentAvailability.errorCode}")
+
                     PaymentAvailability.Error.ServiceUnavailable -> Logger.e("ServiceUnavailable")
                 }
             }
+
             PaymentAvailability.Loading -> Logger.i("Loading products...")
             PaymentAvailability.NoProductsFound -> Logger.e("No products found")
             is PaymentAvailability.ProductsAvailable -> Logger.i("Products available")
@@ -175,9 +179,11 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
         when (error) {
             is VerificationError.BillingError ->
                 Logger.e("Verification Billing error code ${error.errorCode}")
+
             VerificationError.PlayVerificationError.Other -> Logger.e("Verification Other Error")
             VerificationError.PlayVerificationError.ApiUnreachable ->
                 Logger.e("Verification Failed API Unreachable")
+
             VerificationError.PlayVerificationError.VerificationFailed ->
                 Logger.e("Verification Failed API Error")
         }
@@ -188,8 +194,10 @@ class PlayPaymentLogic(private val paymentRepository: PaymentRepository) : Payme
             is VerificationError.BillingError -> PurchaseResult.Error.BillingError(this.exception)
             is VerificationError.PlayVerificationError.VerificationFailed ->
                 PurchaseResult.Error.VerificationError.VerificationFailed
+
             is VerificationError.PlayVerificationError.Other ->
                 PurchaseResult.Error.VerificationError.Other
+
             is VerificationError.PlayVerificationError.ApiUnreachable ->
                 PurchaseResult.Error.VerificationError.ApiUnreachable
         }
@@ -227,6 +235,4 @@ class EmptyPaymentUseCase : PaymentLogic {
 
     override suspend fun retryVerifyPurchase(): Either<VerificationError, VerificationResult> =
         VerificationResult.NothingToVerify.right()
-
-    override suspend fun allAvailableProducts(): List<PaymentProduct>? = null
 }

@@ -35,12 +35,13 @@ import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionManager
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionState
 import org.koin.android.ext.android.inject
 import org.koin.android.scope.AndroidScopeComponent
-import org.koin.androidx.scope.activityScope
+import org.koin.androidx.compose.scope.KoinActivityScope
+import org.koin.androidx.scope.activityRetainedScope
 import org.koin.core.context.loadKoinModules
 import org.koin.core.parameter.parametersOf
 
 class MainActivity : ComponentActivity(), AndroidScopeComponent {
-    override val scope by activityScope()
+    override val scope by activityRetainedScope()
 
     private val launchVpnPermission =
         registerForActivityResult(CreateVpnProfile()) { _ -> mullvadAppViewModel.connect() }
@@ -69,7 +70,12 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
 
         super.onCreate(savedInstanceState)
 
-        setContent { AppTheme { MullvadApp() } }
+        setContent {
+            // This is added so that koin can resolve dependencies from this activity
+            KoinActivityScope {
+                AppTheme { MullvadApp() }
+            }
+        }
 
         // This is to protect against tapjacking attacks
         // This is applied at an OS level since Android 12 so it is only required on older versions
