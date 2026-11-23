@@ -17,9 +17,9 @@ enum StoreSubscription: String, CaseIterable {
     func localizedTitle(displayPrice: String) -> String {
         switch self {
         case .thirtyDays:
-            String(format: NSLocalizedString("Add 30 days time (%@)", comment: ""), displayPrice)
+            String(format: NSLocalizedString("30 days time (%@)", comment: ""), displayPrice)
         case .ninetyDays:
-            String(format: NSLocalizedString("Add 90 days time (%@)", comment: ""), displayPrice)
+            String(format: NSLocalizedString("90 days time (%@)", comment: ""), displayPrice)
         }
     }
 }
