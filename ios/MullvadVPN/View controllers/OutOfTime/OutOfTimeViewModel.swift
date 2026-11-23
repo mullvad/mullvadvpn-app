@@ -13,7 +13,6 @@ import SwiftUI
 protocol OutOfTimeViewModelProtocol {
     var isConnected: Bool { get }
     var disconnectButtonIsEnabled: Bool { get }
-    var showInAppPurchase: ((PaymentAction) -> Void)? { get }
     func disconnect()
     func startAccountPolling()
     func stopAccountPolling()
@@ -25,7 +24,6 @@ protocol OutOfTimeViewModelProtocol {
     var isConnected: Bool = false
     var disconnectButtonIsEnabled: Bool = true
 
-    var showInAppPurchase: ((PaymentAction) -> Void)?
     var didAddMoreCredit: (() -> Void)?
     var didReceiveTunnelStatus: (() -> Void)?
 
@@ -61,7 +59,6 @@ final class OutOfTimeViewModelMock: OutOfTimeViewModelProtocol {
     let isConnected: Bool
     let disconnectButtonIsEnabled: Bool
 
-    var showInAppPurchase: ((PaymentAction) -> Void)?
     var didAddMoreCredit: (() -> Void)?
 
     init(isConnected: Bool, disconnectButtonIsEnabled: Bool) {

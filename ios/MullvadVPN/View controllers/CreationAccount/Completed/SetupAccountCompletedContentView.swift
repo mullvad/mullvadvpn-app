@@ -129,14 +129,14 @@ class SetupAccountCompletedContentView: UIView {
             scrollView.pinEdgesToSuperviewMargins(
                 PinnableEdges([
                     .top(UIMetrics.contentLayoutMargins.top),
-                    .leading(0),
-                    .trailing(0),
+                    .leading(UIMetrics.contentLayoutMargins.leading),
+                    .trailing(UIMetrics.contentLayoutMargins.trailing),
                 ]))
 
             buttonsStackView.pinEdgesToSuperviewMargins(
                 PinnableEdges([
-                    .leading(UIMetrics.padding8),
-                    .trailing(UIMetrics.padding8),
+                    .leading(UIMetrics.contentLayoutMargins.leading),
+                    .trailing(UIMetrics.contentLayoutMargins.trailing),
                     .bottom(UIMetrics.contentLayoutMargins.bottom),
                 ]))
 
