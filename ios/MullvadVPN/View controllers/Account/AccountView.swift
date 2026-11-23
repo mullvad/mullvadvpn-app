@@ -18,13 +18,14 @@ struct AccountView: View {
         var id: Self { self }
         case accountDeletion
         case deviceManagement
+        case payment
     }
 
-    var viewModel: AccountViewModelProtocol
+    var accountViewModel: AccountViewModelProtocol
+    var paymentViewModel: PaymentViewModelProtocol
     var deviceManaging: DeviceManaging
 
     @State private var presentedSheet: SheetType? = nil
-    @State private var alert: MullvadAlert? = nil
     @State private var isAccountDeleted = false
     @State private var isLoading = false
 
@@ -37,7 +38,7 @@ struct AccountView: View {
     var body: some View {
         VStack(spacing: 32) {
             deviceNameView()
-            AccountNumberView(accountNumber: viewModel.accountNumber)
+            AccountNumberView(accountNumber: accountViewModel.accountNumber)
             paidUntilView()
             Spacer()
             MullvadButton(
@@ -47,10 +48,10 @@ struct AccountView: View {
             ) {
                 Task {
                     isLoading = true
-                    await viewModel.logout()
+                    await accountViewModel.logout()
                     try? await Task.sleep(for: .seconds(1))
                     isLoading = false
-                    viewModel.onFinish?(.userLoggedOut)
+                    accountViewModel.onFinish?(.userLoggedOut)
                 }
             }
         }
@@ -59,11 +60,12 @@ struct AccountView: View {
         .scrollable(fill: [.horizontal, .vertical])
         .scrollBounceBehavior(.basedOnSize)
         .padding()
+        .preferredColorScheme(.dark)
         .navigationTitle("Account")
         .accessibilityIdentifier(.accountView)
         .toolbar {
             MullvadDoneToolbarItem {
-                viewModel.onFinish?(.none)
+                accountViewModel.onFinish?(.none)
             }
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
@@ -91,7 +93,7 @@ struct AccountView: View {
         }
         .sheet(item: $presentedSheet) {
             if isAccountDeleted {
-                viewModel.onFinish?(.userLoggedOut)
+                accountViewModel.onFinish?(.userLoggedOut)
             }
         } content: { sheetType in
             switch sheetType {
@@ -99,9 +101,24 @@ struct AccountView: View {
                 accountDeletionView()
             case .deviceManagement:
                 deviceManagementView()
+            case .payment:
+                PaymentView(
+                    paymentViewModel: paymentViewModel,
+                    onClose: {
+                        presentedSheet = nil
+                    }
+                )
+                .presentationDetents(.sizeToFit)
             }
         }
-        .mullvadAlert(item: $alert)
+        .onChange(
+            of: paymentViewModel.state,
+            { oldValue, newValue in
+                if oldValue.progress == nil && newValue.progress != nil {
+                    presentedSheet = .payment
+                }
+            }
+        )
         .background(Color.mullvadBackground)
         .mullvadLoadingSpinner(isPresented: isLoading)
         #if NEVER_IN_PRODUCTION
@@ -130,7 +147,7 @@ struct AccountView: View {
         VStack {
             MullvadListSectionHeader(title: "Device name")
             HStack {
-                Text(viewModel.deviceName)
+                Text(accountViewModel.deviceName)
                     .accessibilityIdentifier(.accountPageDeviceNameLabel)
                 Spacer()
                 Button {
@@ -153,15 +170,15 @@ struct AccountView: View {
             MullvadListSectionHeader(title: "Paid until")
             VStack(spacing: 24) {
                 HStack(spacing: 8) {
-                    viewModel.isOutOfTime
+                    accountViewModel.isOutOfTime
                         ? Text("OUT OF TIME")
                             .foregroundStyle(Color.mullvadDangerColor)
                             .accessibilityIdentifier(.accountPagePaidUntilLabel)
-                        : Text(viewModel.paidUntilString)
+                        : Text(accountViewModel.paidUntilString)
                             .accessibilityIdentifier(.accountPagePaidUntilLabel)
                     Spacer()
                     Button {
-                        viewModel.addTime()
+                        Task { await paymentViewModel.initPurchase() }
                     } label: {
                         Text("Add time")
                             .underline()
@@ -169,44 +186,6 @@ struct AccountView: View {
                     }
                     .font(.mullvadSmallSemiBold)
                     .accessibilityIdentifier(.purchaseButton)
-                }
-                HStack {
-                    Button {
-                        viewModel.restorePurchase()
-                    } label: {
-                        Text("Restore purchases")
-                            .underline()
-                            .multilineTextAlignment(.leading)
-                    }
-                    .font(.mullvadSmallSemiBold)
-                    .accessibilityIdentifier(.restorePurchasesButton)
-                    Button {
-                        alert = .init(
-                            type: .none,
-                            title: "If you haven’t received additional VPN time after purchasing",
-                            messages: [
-                                """
-                                You can use the "restore purchases" function to check for any in-app payments \
-                                made via Apple services. If there is a payment that has not been credited, it will \
-                                add the time to the currently logged in Mullvad account.
-                                """
-                            ],
-                            actions: [
-                                .init(
-                                    type: .primary, title: "Got it!",
-                                    handler: {
-                                        alert = nil
-                                    })
-                            ]
-                        )
-                    } label: {
-                        ResizableImageView(
-                            image:
-                                Image.mullvadIconInfo,
-                            dimension: .height(18)
-                        )
-                    }
-                    Spacer()
                 }
             }
         }
@@ -218,8 +197,8 @@ struct AccountView: View {
         NavigationStack {
             AccountDeletionView(
                 viewModel: AccountDeletionViewModel(
-                    accountNumber: viewModel.accountNumber,
-                    onDeleteAccount: { try await viewModel.deleteAccount() },
+                    accountNumber: accountViewModel.accountNumber,
+                    onDeleteAccount: { try await accountViewModel.deleteAccount() },
                     onConclusion: { success in
                         isAccountDeleted = success
                         presentedSheet = nil
@@ -235,7 +214,7 @@ struct AccountView: View {
                 deviceManaging: deviceManaging,
                 style: .deviceManagement
             ) { a, error in
-
+                // Do nothing.
             }
             .toolbar {
                 MullvadDoneToolbarItem {
@@ -263,22 +242,22 @@ struct AccountView: View {
             }
             Button("Finish unfinished purchase".verbatim) {
                 Task {
-                    await viewModel.finishUnfinishedPurchase()
+                    await paymentViewModel.finishUnfinishedPurchases()
                 }
             }
             Button("Factory reset".verbatim, role: .destructive) {
                 Task {
-                    await viewModel.factoryReset()
+                    await accountViewModel.factoryReset()
                 }
             }
             Button("Invalidate Wireguard key".verbatim) {
                 Task {
-                    await viewModel.invalidateWireguardKey()
+                    await accountViewModel.invalidateWireguardKey()
                 }
             }
             Button(getTunnelString()) {
                 Task {
-                    await viewModel.toggleWireGuard()
+                    await accountViewModel.toggleWireGuard()
                 }
             }
         }
@@ -290,13 +269,15 @@ struct AccountView: View {
 }
 
 #Preview {
-    @Previewable @State var viewModel = AccountViewModelMock()
+    @Previewable @State var accountViewModel = AccountViewModelMock()
+    @Previewable @State var paymentViewModel = PaymentViewModelMock()
     @Previewable @Environment(\.dynamicTypeSize) var size
     Text("")
         .sheet(isPresented: .constant(true)) {
             NavigationStack {
                 AccountView(
-                    viewModel: viewModel,
+                    accountViewModel: accountViewModel,
+                    paymentViewModel: paymentViewModel,
                     deviceManaging: MockDeviceManaging()
                 )
                 .background(Color.mullvadBackground)
