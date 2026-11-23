@@ -8,60 +8,47 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
-import Foundation
 import MullvadLogging
-import MullvadTypes
+import MullvadSettings
 
-final class WelcomeInteractor: @unchecked Sendable {
+protocol WelcomeInteractorProtocol {
+    var accountNumber: String? { get }
+    var deviceName: String? { get }
+    var didAddMoreCredit: (() -> Void)? { get set }
+    var didUpdateDeviceState: ((DeviceState) -> Void)? { get set }
+
+    func startAccountUpdateTimer()
+    func stopAccountUpdateTimer()
+}
+
+final class WelcomeInteractor: WelcomeInteractorProtocol, @unchecked Sendable {
     private let tunnelManager: TunnelManager
-
-    /// Interval used for periodic polling account updates.
-    private let accountUpdateTimerInterval: Duration = .seconds(15)
-    private var accountUpdateTimer: DispatchSourceTimer?
-
-    private let logger = Logger(label: "\(WelcomeInteractor.self)")
     private var tunnelObserver: TunnelObserver?
-
-    private lazy var accountDataPoller: AccountDataPoller = {
-        AccountDataPoller(logger: logger, tunnelManager: tunnelManager)
-    }()
+    private let accountDataPoller: AccountDataPoller
+    private let logger = Logger(label: "\(WelcomeInteractor.self)")
 
     var didAddMoreCredit: (() -> Void)?
+    var didUpdateDeviceState: ((DeviceState) -> Void)?
 
-    var viewWillAppear = false {
-        didSet {
-            guard viewWillAppear else { return }
-            accountDataPoller.startAccountUpdateTimer()
-        }
+    var accountNumber: String? {
+        tunnelManager.deviceState.accountData?.number
     }
 
-    var viewDidDisappear = false {
-        didSet {
-            guard viewDidDisappear else { return }
-            accountDataPoller.stopAccountUpdateTimer()
-        }
+    var deviceName: String? {
+        tunnelManager.deviceState.deviceData?.name
     }
 
-    var accountNumber: String {
-        tunnelManager.deviceState.accountData?.number ?? ""
-    }
-
-    var viewModel: WelcomeViewModel {
-        WelcomeViewModel(
-            deviceName: tunnelManager.deviceState.deviceData?.capitalizedName ?? "",
-            accountNumber: tunnelManager.deviceState.accountData?.number.formattedAccountNumber ?? ""
-        )
-    }
-
-    init(
-        tunnelManager: TunnelManager
-    ) {
+    init(tunnelManager: TunnelManager) {
         self.tunnelManager = tunnelManager
+        accountDataPoller = AccountDataPoller(logger: logger, tunnelManager: tunnelManager)
+
         let tunnelObserver =
             TunnelBlockObserver(didUpdateDeviceState: { [weak self] _, deviceState, previousDeviceState in
-                let isInactive = previousDeviceState.accountData?.isExpired == true
-                let isActive = deviceState.accountData?.isExpired == false
-                if isInactive && isActive {
+                self?.didUpdateDeviceState?(deviceState)
+
+                let previouslyInactive = previousDeviceState.accountData?.isExpired == true
+                let currentlyActive = deviceState.accountData?.isExpired == false
+                if previouslyInactive && currentlyActive {
                     self?.didAddMoreCredit?()
                 }
             })
@@ -69,4 +56,24 @@ final class WelcomeInteractor: @unchecked Sendable {
         tunnelManager.addObserver(tunnelObserver)
         self.tunnelObserver = tunnelObserver
     }
+
+    func startAccountUpdateTimer() {
+        accountDataPoller.startAccountUpdateTimer()
+    }
+
+    func stopAccountUpdateTimer() {
+        accountDataPoller.stopAccountUpdateTimer()
+    }
+}
+
+class MockWelcomeInteractor: WelcomeInteractorProtocol {
+    var accountNumber: String?
+    var deviceName: String?
+    var didAddMoreCredit: (() -> Void)?
+    var didUpdateDeviceState: ((MullvadSettings.DeviceState) -> Void)?
+
+    init() {}
+
+    func startAccountUpdateTimer() {}
+    func stopAccountUpdateTimer() {}
 }
