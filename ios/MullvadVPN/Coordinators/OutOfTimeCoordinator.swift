@@ -17,7 +17,6 @@ class OutOfTimeCoordinator: Coordinator, Presenting, Poppable {
     let navigationController: RootContainerViewController
     let storePaymentManager: StorePaymentManager
     let tunnelManager: TunnelManager
-    private var inAppPurhaseCoordinator: InAppPurchaseCoordinator?
 
     var didFinishPayment: ((OutOfTimeCoordinator) -> Void)?
 
@@ -25,7 +24,7 @@ class OutOfTimeCoordinator: Coordinator, Presenting, Poppable {
         navigationController
     }
 
-    private var viewController: UIHostingRootController<OutOfTimeView<OutOfTimeViewModel>>?
+    private var viewController: UIHostingRootController<OutOfTimeView>?
 
     init(
         navigationController: RootContainerViewController,
@@ -38,31 +37,26 @@ class OutOfTimeCoordinator: Coordinator, Presenting, Poppable {
     }
 
     func start(animated: Bool) {
-        let viewModel = OutOfTimeViewModel(interactor: OutOfTimeInteractor(tunnelManager: tunnelManager))
-        viewModel.showInAppPurchase = { [weak self] action in
-            guard let accountNumber = self?.tunnelManager.deviceState.accountData?.number else {
-                return
-            }
-            self?.showInAppPurchase(
-                accountNumber: accountNumber,
-                paymentAction: action
-            )
-        }
+        let paymentViewModel = PaymentViewModel(paymentManager: storePaymentManager)
+        let outOfTimeViewModel = OutOfTimeViewModel(interactor: OutOfTimeInteractor(tunnelManager: tunnelManager))
 
-        viewModel.didAddMoreCredit = { [weak self] in
+        outOfTimeViewModel.didAddMoreCredit = { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
-                self.inAppPurhaseCoordinator?.dismiss(animated: false)
                 self.didFinishPayment?(self)
             }
         }
 
-        viewModel.didReceiveTunnelStatus = { [weak self] in
+        outOfTimeViewModel.didReceiveTunnelStatus = { [weak self] in
             self?.updateHeaderBarPresentation()
         }
 
-        let view = OutOfTimeView(viewModel: viewModel)
-        let controller = UIHostingRootController(rootView: view)
+        let controller = UIHostingRootController(
+            rootView: OutOfTimeView(
+                outOfTimeViewModel: outOfTimeViewModel,
+                paymentViewModel: paymentViewModel
+            )
+        )
         controller.view.setAccessibilityIdentifier(.outOfTimeView)
         viewController = controller
 
@@ -89,17 +83,17 @@ class OutOfTimeCoordinator: Coordinator, Presenting, Poppable {
         accountNumber: String,
         paymentAction: PaymentAction
     ) {
-        let coordinator = InAppPurchaseCoordinator(
-            storePaymentManager: storePaymentManager,
-            accountNumber: accountNumber,
-            paymentAction: paymentAction
-        )
-        inAppPurhaseCoordinator = coordinator
-        coordinator.didFinish = { coordinator in
-            coordinator.dismiss(animated: true)
-        }
-        coordinator.start()
-        presentChild(coordinator, animated: true)
+        //        let coordinator = InAppPurchaseCoordinator(
+        //            storePaymentManager: storePaymentManager,
+        //            accountNumber: accountNumber,
+        //            paymentAction: paymentAction
+        //        )
+        //        inAppPurhaseCoordinator = coordinator
+        //        coordinator.didFinish = { coordinator in
+        //            coordinator.dismiss(animated: true)
+        //        }
+        //        coordinator.start()
+        //        presentChild(coordinator, animated: true)
     }
 
     private func updateHeaderBarPresentation() {
