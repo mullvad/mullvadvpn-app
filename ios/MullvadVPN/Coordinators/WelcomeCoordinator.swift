@@ -10,6 +10,7 @@
 
 import MullvadREST
 import Routing
+import SwiftUI
 import UIKit
 
 final class WelcomeCoordinator: Coordinator, Poppable, Presenting {
@@ -17,9 +18,8 @@ final class WelcomeCoordinator: Coordinator, Poppable, Presenting {
     private let storePaymentManager: StorePaymentManager
     private let tunnelManager: TunnelManager
     private let accountsProxy: RESTAccountHandling
-    private var inAppPurhaseCoordinator: InAppPurchaseCoordinator?
 
-    private var viewController: WelcomeViewController?
+    private var viewController: UIHostingController<WelcomeView>?
 
     var didFinish: (() -> Void)?
     var didLogout: ((String) -> Void)?
@@ -41,21 +41,22 @@ final class WelcomeCoordinator: Coordinator, Poppable, Presenting {
     }
 
     func start(animated: Bool) {
-        let interactor = WelcomeInteractor(
-            tunnelManager: tunnelManager
+        let paymentViewModel = PaymentViewModel(paymentManager: storePaymentManager)
+        let welcomeViewModel = WelcomeViewModel(
+            interactor: WelcomeInteractor(tunnelManager: tunnelManager)
         )
 
-        interactor.didAddMoreCredit = { [weak self] in
-            Task { @MainActor in
-                guard let self else { return }
-                self.inAppPurhaseCoordinator?.dismiss(animated: false)
-                self.showSetupAccountCompleted()
-            }
+        welcomeViewModel.didAddMoreCredit = { [weak self] in
+            self?.showSetupAccountCompleted()
         }
 
-        let controller = WelcomeViewController(interactor: interactor)
-        controller.delegate = self
-
+        let controller = UIHostingRootController(
+            rootView: WelcomeView(
+                welcomeViewModel: welcomeViewModel,
+                paymentViewModel: paymentViewModel
+            )
+        )
+        controller.view.setAccessibilityIdentifier(.welcomeView)
         viewController = controller
 
         navigationController.pushViewController(controller, animated: animated)
@@ -83,77 +84,5 @@ final class WelcomeCoordinator: Coordinator, Poppable, Presenting {
             animated: animated,
             completion: completion
         )
-    }
-}
-
-extension WelcomeCoordinator: @preconcurrency WelcomeViewControllerDelegate {
-    func didRequestToShowFailToFetchProducts(controller: WelcomeViewController) {
-        let message = NSLocalizedString("Failed to load products, please try again", comment: "")
-
-        let presentation = AlertPresentation(
-            id: "welcome-failed-to-fetch-products-alert",
-            icon: .info,
-            message: message,
-            buttons: [
-                AlertAction(
-                    title: NSLocalizedString("Got it!", comment: ""),
-                    style: .default
-                )
-            ]
-        )
-
-        let presenter = AlertPresenter(context: self)
-        presenter.showAlert(presentation: presentation, animated: true)
-    }
-
-    func didRequestToShowInfo(controller: WelcomeViewController) {
-        let message = [
-            NSLocalizedString(
-                "This is the name assigned to the device. Each device logged in on a "
-                    + "Mullvad account gets a unique name that helps "
-                    + "you identify it when you manage your devices in the app or on the website.",
-                comment: ""
-            ),
-            NSLocalizedString(
-                "You can have up to 5 devices logged in on one Mullvad account.",
-                comment: ""
-            ),
-            NSLocalizedString(
-                "If you log out, the device and the device name is removed. "
-                    + "When you log back in again, the device will get a new name.",
-                comment: ""
-            ),
-        ].joinedParagraphs(lineBreaks: 1)
-
-        let presentation = AlertPresentation(
-            id: "welcome-device-name-alert",
-            icon: .info,
-            message: message,
-            buttons: [
-                AlertAction(
-                    title: NSLocalizedString("Got it!", comment: ""),
-                    style: .default
-                )
-            ]
-        )
-
-        let presenter = AlertPresenter(context: self)
-        presenter.showAlert(presentation: presentation, animated: true)
-    }
-
-    func didRequestToViewPurchaseOptions(
-        accountNumber: String
-    ) {
-        let coordinator = InAppPurchaseCoordinator(
-            storePaymentManager: storePaymentManager,
-            accountNumber: accountNumber,
-            paymentAction: .purchase
-        )
-        inAppPurhaseCoordinator = coordinator
-        coordinator.didFinish = { coordinator in
-            coordinator.dismiss(animated: true)
-        }
-        coordinator.start()
-        presentChild(coordinator, animated: true)
     }
 }
