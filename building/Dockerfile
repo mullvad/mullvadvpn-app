@@ -56,6 +56,7 @@ RUN dpkg --add-architecture arm64 && apt-get update -y && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # === Install rust ===
+
 COPY building/install-rust.sh rust-toolchain.toml /tmp/rust/
 RUN /tmp/rust/install-rust.sh linux && rm -r /tmp/rust
 ENV PATH=/root/.cargo/bin:$PATH
@@ -63,6 +64,11 @@ ENV PATH=/root/.cargo/bin:$PATH
 # Rust cross-compilation for: aarch64
 ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER="aarch64-linux-gnu-gcc" \
     PKG_CONFIG_SYSROOT_DIR_aarch64_unknown_linux_gnu=/usr/lib/aarch64-linux-gnu
+
+# === Install SBOM tools ===
+
+RUN --mount=type=bind,source=building/install-cyclonedx.sh,target=/tmp/install-cyclonedx.sh \
+    /tmp/install-cyclonedx.sh
 
 # === Volta for npm + node ===
 
