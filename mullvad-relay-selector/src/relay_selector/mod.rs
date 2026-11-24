@@ -31,7 +31,7 @@ use std::{
     sync::{Arc, RwLock},
 };
 use talpid_types::net::{
-    obfuscation::{ObfuscatorConfig, Obfuscators, TransportConfig},
+    obfuscation::{ObfuscatedTransports, ObfuscatorConfig, TransportConfig},
     proxy::Shadowsocks,
 };
 
@@ -95,7 +95,7 @@ fn remove_supported_obfuscations(mut query: RelayQuery, relay: &GetRelay) -> Rel
 #[derive(Clone, Debug)]
 pub struct GetRelay {
     pub endpoint: MullvadEndpoint,
-    pub obfuscator: Obfuscators,
+    pub obfuscator: ObfuscatedTransports,
     pub inner: WireguardConfig,
     pub server_override: bool,
 }
@@ -248,7 +248,7 @@ impl RelaySelector {
     }
 }
 
-fn has_overridden_address(entry: &WireguardRelay, obfuscator: &Obfuscators) -> bool {
+fn has_overridden_address(entry: &WireguardRelay, obfuscator: &ObfuscatedTransports) -> bool {
     obfuscator.0.iter().any(|t| {
         let ip = t.endpoint().address.ip();
         let overridden_v4 = entry.overridden_ipv4 && ip == IpAddr::V4(entry.ipv4_addr_in);

@@ -1,5 +1,5 @@
 use crate::types::{FromProtobufTypeError, proto};
-use talpid_types::net::IpVersion;
+use talpid_types::net::{IpVersion, ObfuscationEndpoint};
 
 impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
     fn from(state: mullvad_types::states::TunnelState) -> Self {
@@ -49,6 +49,9 @@ impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
                 location,
                 feature_indicators,
             } => proto::tunnel_state::State::Connecting(proto::tunnel_state::Connecting {
+                obfuscation_multiplexer: Some(proto::ObfuscationMultiplexer::from(
+                    endpoint.obfuscation.clone(),
+                )),
                 relay_info: Some(proto::TunnelStateRelayInfo {
                     tunnel_endpoint: Some(proto::TunnelEndpoint::from(endpoint)),
                     location: location.map(proto::GeoIpLocation::from),
@@ -60,6 +63,10 @@ impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
                 location,
                 feature_indicators,
             } => proto::tunnel_state::State::Connected(proto::tunnel_state::Connected {
+                // Once connected, the tunnel has committed to the first working transport.
+                selected_obfuscation: Some(proto::ObfuscationEndpoint::from(
+                    endpoint.obfuscation.clone(),
+                )),
                 relay_info: Some(proto::TunnelStateRelayInfo {
                     tunnel_endpoint: Some(proto::TunnelEndpoint::from(endpoint)),
                     location: location.map(proto::GeoIpLocation::from),
@@ -317,9 +324,13 @@ impl TryFrom<proto::TunnelState> for mullvad_types::states::TunnelState {
                         tunnel_endpoint: Some(tunnel_endpoint),
                         location,
                     }),
+                obfuscation_multiplexer: Some(obfuscation_multiplexer),
                 feature_indicators,
             })) => MullvadState::Connecting {
-                endpoint: talpid_net::TunnelEndpoint::try_from(tunnel_endpoint)?,
+                endpoint: super::net::tunnel_endpoint_from_parts(
+                    tunnel_endpoint,
+                    talpid_net::ObfuscationMultiplexer::try_from(obfuscation_multiplexer)?,
+                )?,
                 location: location
                     .map(mullvad_types::location::GeoIpLocation::try_from)
                     .transpose()?,
@@ -335,9 +346,13 @@ impl TryFrom<proto::TunnelState> for mullvad_types::states::TunnelState {
                         tunnel_endpoint: Some(tunnel_endpoint),
                         location,
                     }),
+                selected_obfuscation: Some(selected_obfuscation),
                 feature_indicators,
             })) => MullvadState::Connected {
-                endpoint: talpid_net::TunnelEndpoint::try_from(tunnel_endpoint)?,
+                endpoint: super::net::tunnel_endpoint_from_parts(
+                    tunnel_endpoint,
+                    ObfuscationEndpoint::try_from(selected_obfuscation)?,
+                )?,
                 location: location
                     .map(mullvad_types::location::GeoIpLocation::try_from)
                     .transpose()?,
@@ -497,5 +512,122 @@ fn try_firewall_policy_error_from_i32(
         _ => Err(FromProtobufTypeError::invalid_argument(
             "invalid firewall policy error",
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use mullvad_types::features::FeatureIndicators;
+    use talpid_types::net::{
+        Endpoint, ObfuscationEndpoint, ObfuscationMultiplexer, ObfuscationType, TransportProtocol,
+        TunnelEndpoint,
+    };
+
+    use super::*;
+
+    fn endpoint(address: &str) -> Endpoint {
+        Endpoint {
+            address: address.parse().unwrap(),
+            protocol: TransportProtocol::Udp,
+        }
+    }
+
+    fn transports() -> [ObfuscationEndpoint; 2] {
+        [
+            ObfuscationEndpoint {
+                endpoint: endpoint("192.0.2.1:53"),
+                obfuscation_type: ObfuscationType::Direct,
+            },
+            ObfuscationEndpoint {
+                endpoint: endpoint("192.0.2.2:443"),
+                obfuscation_type: ObfuscationType::Udp2Tcp,
+            },
+        ]
+    }
+
+    fn tunnel_endpoint_connecting() -> TunnelEndpoint<ObfuscationMultiplexer> {
+        TunnelEndpoint {
+            endpoint: endpoint("198.51.100.1:51820"),
+            quantum_resistant: false,
+            obfuscation: ObfuscationMultiplexer(
+                vec1::Vec1::try_from_vec(transports().to_vec()).unwrap(),
+            ),
+            entry_endpoint: None,
+            tunnel_interface: None,
+            daita: false,
+        }
+    }
+
+    fn tunnel_endpoint_connected() -> TunnelEndpoint<ObfuscationEndpoint> {
+        let endpoint = endpoint("198.51.100.1:51820");
+        TunnelEndpoint {
+            endpoint,
+            quantum_resistant: false,
+            obfuscation: ObfuscationEndpoint {
+                endpoint,
+                obfuscation_type: ObfuscationType::Direct,
+            },
+            entry_endpoint: None,
+            tunnel_interface: None,
+            daita: false,
+        }
+    }
+
+    #[test]
+    fn connecting_roundtrip_preserves_all_transports() {
+        let state = proto::TunnelState::from(mullvad_types::states::TunnelState::Connecting {
+            endpoint: tunnel_endpoint_connecting(),
+            location: None,
+            feature_indicators: FeatureIndicators::default(),
+        });
+
+        let Some(proto::tunnel_state::State::Connecting(connecting)) = &state.state else {
+            panic!("expected connecting state")
+        };
+        assert_eq!(
+            connecting
+                .obfuscation_multiplexer
+                .as_ref()
+                .unwrap()
+                .endpoints
+                .len(),
+            2
+        );
+
+        let mullvad_types::states::TunnelState::Connecting { endpoint, .. } =
+            mullvad_types::states::TunnelState::try_from(state).unwrap()
+        else {
+            panic!("expected connecting state")
+        };
+        assert_eq!(endpoint.obfuscation.0.as_slice(), transports());
+    }
+
+    #[test]
+    fn connected_roundtrip_uses_committed_transport() {
+        let start_endpoint = tunnel_endpoint_connected();
+        let state = proto::TunnelState::from(mullvad_types::states::TunnelState::Connected {
+            endpoint: start_endpoint.clone(),
+            location: None,
+            feature_indicators: FeatureIndicators::default(),
+        });
+
+        let Some(proto::tunnel_state::State::Connected(connected)) = &state.state else {
+            panic!("expected connected state")
+        };
+        assert_eq!(
+            connected
+                .selected_obfuscation
+                .as_ref()
+                .unwrap()
+                .obfuscation_type,
+            i32::from(proto::obfuscation_endpoint::ObfuscationType::Direct)
+        );
+
+        let mullvad_types::states::TunnelState::Connected { endpoint, .. } =
+            mullvad_types::states::TunnelState::try_from(state).unwrap()
+        else {
+            panic!("expected connected state")
+        };
+        assert_eq!(endpoint, start_endpoint);
     }
 }

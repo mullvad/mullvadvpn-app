@@ -9,10 +9,7 @@ use futures::{FutureExt, StreamExt};
 use talpid_error::ErrorExt;
 use talpid_routing::RouteManagerHandle;
 use talpid_tunnel::tun_provider::TunProvider;
-use talpid_tunnel::{
-    EventHook, SelectedObfuscation, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand,
-};
-use talpid_types::net::obfuscation::{Obfuscators, TransportConfig};
+use talpid_tunnel::{EventHook, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand};
 use talpid_types::net::{
     AllowedClients, AllowedEndpoint, AllowedTunnelTraffic, wireguard::TunnelParameters,
 };
@@ -610,31 +607,15 @@ impl ConnectingState {
                     selected_obfuscation,
                 },
                 _,
-            )) => {
-                let mut tunnel_parameters = self.tunnel_parameters;
-
-                // While connecting, the parameters may list several candidate transports. Now
-                // that the tunnel is up, replace them with the one it committed to, so that
-                // everything derived from the parameters -- the firewall policy and the
-                // endpoint we broadcast -- refers to the transport that is actually in use.
-                if let Some(selected_obfuscation) = selected_obfuscation {
-                    tunnel_parameters.obfuscation = match selected_obfuscation {
-                        SelectedObfuscation::Direct(address) => Obfuscators::direct(address),
-                        SelectedObfuscation::Obfuscated(config) => {
-                            Obfuscators(vec1::vec1![TransportConfig::Obfuscation(config)])
-                        }
-                    };
-                }
-
-                NewState(ConnectedState::enter(
-                    shared_values,
-                    metadata,
-                    self.tunnel_events,
-                    tunnel_parameters,
-                    self.tunnel_close_event,
-                    self.command_tx,
-                ))
-            }
+            )) => NewState(ConnectedState::enter(
+                shared_values,
+                metadata,
+                self.tunnel_events,
+                self.tunnel_parameters,
+                self.tunnel_close_event,
+                self.command_tx,
+                selected_obfuscation,
+            )),
             Some((TunnelEvent::Down, _)) => {
                 // It is important to reset this before the tunnel device is down,
                 // or else commands that reapply the firewall rules will fail since
