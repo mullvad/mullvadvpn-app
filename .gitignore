@@ -41,3 +41,5 @@ android/.idea
 .vscode/
 .direnv/
 .zed/
+# SBOM files
+*.cdx.xml
