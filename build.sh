@@ -36,12 +36,16 @@ DAEMON_ONLY="false"
 # If the update notification of the GUI should be disabled. Intended for packages that are
 # published and managed by package repositories.
 DISABLE_UPDATE_NOTIFICATION="false"
+# If an SBOM should be generated for every built artifact.
+# By default, all SBOMs are combined into one combined SBOM.
+SBOM="false"
 
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         --optimize) OPTIMIZE="true";;
         --sign)     SIGN="true";;
         --notarize) NOTARIZE="true";;
+        --sbom)     SBOM="true";;
         --universal)
             if [[ "$(uname -s)" != "Darwin" && "$(uname -s)" != "MINGW"* ]]; then
                 log_error "--universal only works on macOS and Windows"
