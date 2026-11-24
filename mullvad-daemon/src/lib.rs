@@ -1475,49 +1475,54 @@ impl Daemon {
 
     /// Update the set of feature indicators based on the new settings.
     fn update_feature_indicators_on_settings_changed(&mut self) {
-        // Updated settings may affect the feature indicators, even if they don't change the tunnel
-        // state (e.g. activating lockdown mode). Note that only the connected and connecting states
-        // have feature indicators.
-        match &mut self.tunnel_state {
+        let ip_override = |feature_indicators: &FeatureIndicators| {
+            feature_indicators
+                .active_features()
+                .any(|f| matches!(&f, FeatureIndicator::ServerIpOverride))
+        };
+        let custom_vpn_active = cfg_select! {
+            feature = "custom-vpn" => self.custom_vpn.active(),
+            _ => false,
+        };
+        let (new_feature_indicators, feature_indicators) = match &mut self.tunnel_state {
             TunnelState::Connecting {
                 feature_indicators,
                 endpoint,
                 ..
-            }
-            | TunnelState::Connected {
+            } => (
+                compute_feature_indicators(
+                    self.settings.settings(),
+                    endpoint,
+                    ip_override(feature_indicators),
+                    custom_vpn_active,
+                ),
+                feature_indicators,
+            ),
+            TunnelState::Connected {
                 feature_indicators,
                 endpoint,
                 ..
-            } => {
-                // The server IP override feature indicator can only be changed when the tunnels
-                // state changes and it is updated in `handle_tunnel_state_transition`. We must rely
-                // on this value being up to date as we need the relay to know if
-                // the IP override is active.
-                let ip_override = feature_indicators
-                    .active_features()
-                    .any(|f| matches!(&f, FeatureIndicator::ServerIpOverride));
-                let new_feature_indicators = compute_feature_indicators(
+            } => (
+                compute_feature_indicators(
                     self.settings.settings(),
                     endpoint,
-                    ip_override,
-                    cfg_select! {
-                        feature = "custom-vpn" => self.custom_vpn.active(),
-                        _ => false,
-                    },
-                );
-                // Update and broadcast the new feature indicators if they have changed
-                if *feature_indicators != new_feature_indicators {
-                    // Make sure to update the daemon's actual tunnel state. Otherwise, feature
-                    // indicator changes won't be persisted.
-                    *feature_indicators = new_feature_indicators;
-
-                    self.management_interface
-                        .notifier()
-                        .notify_new_state(self.tunnel_state.clone());
-                }
-            }
-            _ => {}
+                    ip_override(feature_indicators),
+                    custom_vpn_active,
+                ),
+                feature_indicators,
+            ),
+            _ => return,
         };
+        // Update and broadcast the new feature indicators if they have changed
+        if *feature_indicators != new_feature_indicators {
+            // Make sure to update the daemon's actual tunnel state. Otherwise, feature
+            // indicator changes won't be persisted.
+            *feature_indicators = new_feature_indicators;
+
+            self.management_interface
+                .notifier()
+                .notify_new_state(self.tunnel_state.clone());
+        }
     }
 
     fn reset_rpc_sockets_on_tunnel_state_transition(

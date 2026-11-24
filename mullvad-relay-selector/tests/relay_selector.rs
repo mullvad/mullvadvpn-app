@@ -10,7 +10,7 @@ use std::{
 use talpid_types::net::{
     IpVersion,
     TransportProtocol::{Tcp, Udp},
-    obfuscation::{LwoVersion, ObfuscatorConfig, Obfuscators, TransportConfig},
+    obfuscation::{LwoVersion, ObfuscatedTransports, ObfuscatorConfig, TransportConfig},
     proxy::ShadowsocksCipher,
     wireguard::PublicKey,
 };
@@ -237,7 +237,7 @@ fn unwrap_endpoint(get_result: GetRelay) -> MullvadEndpoint {
 
 /// The single obfuscator config of the returned [`Obfuscators`], panicking if there isn't
 /// exactly one.
-fn expect_single_obfuscator_config(obfuscator: Obfuscators) -> ObfuscatorConfig {
+fn expect_single_obfuscator_config(obfuscator: ObfuscatedTransports) -> ObfuscatorConfig {
     obfuscator
         .obfuscator_configs()
         .into_iter()

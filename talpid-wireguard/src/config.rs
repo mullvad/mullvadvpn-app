@@ -2,7 +2,7 @@ use ipnetwork::IpNetwork;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use talpid_types::net::{
     GenericTunnelOptions,
-    obfuscation::{Obfuscators, TransportConfig},
+    obfuscation::{ObfuscatedTransports, TransportConfig},
     wireguard,
 };
 use tunnel_obfuscation::multiplexer::Transport;
@@ -35,7 +35,7 @@ pub struct Config {
     #[cfg(target_os = "linux")]
     pub enable_ipv6: bool,
     /// Obfuscator config to be used for reaching the relay.
-    pub obfuscator_config: Obfuscators,
+    pub obfuscator_config: ObfuscatedTransports,
     /// MTU including obfuscation overhead.
     pub obfuscation_mtu: u16,
     /// Enable quantum-resistant PSK exchange
@@ -86,7 +86,7 @@ impl Config {
         connection: &wireguard::ConnectionConfig,
         wg_options: &wireguard::TunnelOptions,
         generic_options: &GenericTunnelOptions,
-        obfuscator_config: &Obfuscators,
+        obfuscator_config: &ObfuscatedTransports,
         default_mtu: u16,
         obfuscation_mtu: u16,
         #[cfg(feature = "custom-vpn")] custom_vpn: Option<wireguard::CustomVpnConfig>,
@@ -200,12 +200,13 @@ impl Config {
         match transport {
             Transport::Direct(endpoint) => {
                 self.entry_peer.endpoint = *endpoint;
-                self.obfuscator_config = Obfuscators(vec1![TransportConfig::Direct(*endpoint)]);
+                self.obfuscator_config =
+                    ObfuscatedTransports(vec1![TransportConfig::Direct(*endpoint)]);
             }
             Transport::Obfuscated(settings) => {
                 let obfuscator_config = crate::obfuscation::config_from_single_settings(settings);
                 self.obfuscator_config =
-                    Obfuscators(vec1![TransportConfig::Obfuscation(obfuscator_config)]);
+                    ObfuscatedTransports(vec1![TransportConfig::Obfuscation(obfuscator_config)]);
             }
         }
         self

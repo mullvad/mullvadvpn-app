@@ -5,12 +5,11 @@ use vec1::Vec1;
 
 use super::{Endpoint, TransportProtocol};
 
-// TODO: Rename to something like `Transports`?
 /// Available obfuscation configuration types.
 #[derive(Clone, Eq, PartialEq, Debug)]
-pub struct Obfuscators(pub Vec1<TransportConfig>);
+pub struct ObfuscatedTransports(pub Vec1<TransportConfig>);
 
-impl Deref for Obfuscators {
+impl Deref for ObfuscatedTransports {
     type Target = Vec1<TransportConfig>;
 
     fn deref(&self) -> &Self::Target {
@@ -63,10 +62,10 @@ pub enum LwoVersion {
     V2,
 }
 
-impl Obfuscators {
+impl ObfuscatedTransports {
     /// A single direct WireGuard connection, without any obfuscation.
     pub fn direct(endpoint: SocketAddr) -> Self {
-        Obfuscators(vec1::vec1![TransportConfig::Direct(endpoint)])
+        ObfuscatedTransports(vec1::vec1![TransportConfig::Direct(endpoint)])
     }
 
     /// Return all potential endpoints that this obfuscation configuration might connect to.

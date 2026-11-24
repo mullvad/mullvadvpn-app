@@ -5,6 +5,7 @@ use futures::stream::Fuse;
 
 use talpid_error::{BoxedError, ErrorExt};
 use talpid_tunnel::{TunnelEvent, TunnelMetadata, TunnelMonitorCommand};
+use talpid_types::net::ObfuscationEndpoint;
 use talpid_types::net::{AllowedClients, AllowedEndpoint, wireguard::TunnelParameters};
 use talpid_types::tunnel::{ErrorStateCause, FirewallPolicyError};
 
@@ -41,19 +42,29 @@ impl ConnectedState {
         tunnel_parameters: TunnelParameters,
         tunnel_close_event: TunnelCloseEvent,
         command_tx: UnboundedSender<TunnelMonitorCommand>,
+        selected_obfuscation: ObfuscationEndpoint,
     ) -> (Box<dyn TunnelState>, TunnelStateTransition) {
+        let tunnel_parameters = tunnel_parameters.clone();
+        let tunnel_endpoint = talpid_types::net::TunnelEndpoint {
+            tunnel_interface: Some(metadata.interface.clone()),
+            daita: tunnel_parameters.options.daita,
+            endpoint: tunnel_parameters
+                .connection
+                .get_exit_endpoint()
+                .unwrap_or_else(|| tunnel_parameters.connection.get_endpoint()),
+            obfuscation: selected_obfuscation,
+            entry_endpoint: tunnel_parameters
+                .connection
+                .get_exit_endpoint()
+                .map(|_| tunnel_parameters.connection.get_endpoint()),
+            quantum_resistant: tunnel_parameters.options.quantum_resistant,
+        };
         let connected_state = ConnectedState {
             metadata,
             tunnel_events,
             tunnel_parameters,
             tunnel_close_event,
             command_tx,
-        };
-
-        let tunnel_interface = Some(connected_state.metadata.interface.clone());
-        let tunnel_endpoint = talpid_types::net::TunnelEndpoint {
-            tunnel_interface,
-            ..connected_state.tunnel_parameters.get_tunnel_endpoint()
         };
 
         if let Err(error) = connected_state.set_firewall_policy(shared_values) {

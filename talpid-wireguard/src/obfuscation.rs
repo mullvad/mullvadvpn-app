@@ -11,11 +11,11 @@ use std::{
     sync::Arc,
 };
 use talpid_net::bypass::{BypassToken, SocketBypass};
-use talpid_tunnel::SelectedObfuscation;
 #[cfg(target_os = "android")]
 use talpid_tunnel::tun_provider::TunProvider;
 use talpid_types::net::{
-    obfuscation::{ObfuscatorConfig, Obfuscators, TransportConfig},
+    ObfuscationEndpoint,
+    obfuscation::{ObfuscatedTransports, ObfuscatorConfig, TransportConfig},
     wireguard::PublicKey,
 };
 use tunnel_obfuscation::{
@@ -54,7 +54,7 @@ impl ObfuscationSettings {
 pub fn settings_from_config(
     client_public_key: PublicKey,
     server_public_key: PublicKey,
-    obfuscation_config: &Obfuscators,
+    obfuscation_config: &ObfuscatedTransports,
     mtu: u16,
 ) -> ObfuscationSettings {
     let transports = obfuscation_config.mapped_ref(|t| match t {
@@ -217,22 +217,17 @@ pub async fn run_multiplexer(
 /// Return the obfuscation to reach the ingress relay with, using only the `selected` transport.
 ///
 /// See [`Config::with_transport`] for the corresponding config.
-pub fn commit_to(selected: Selected) -> (Option<RunningObfuscation>, SelectedObfuscation) {
-    match selected.config {
-        Transport::Direct(addr) => (None, SelectedObfuscation::Direct(addr)),
-        Transport::Obfuscated(settings) => {
-            let obfuscator_config = config_from_single_settings(&settings);
-            let obfuscation = match settings {
-                // LWO is applied inline by GotaTun. See `create_single`.
-                tunnel_obfuscation::Settings::Lwo(settings) => RunningObfuscation::Lwo(settings),
-                _ => RunningObfuscation::Transport(selected.transport),
-            };
-            (
-                Some(obfuscation),
-                SelectedObfuscation::Obfuscated(obfuscator_config),
-            )
+pub fn commit_to(selected: Selected) -> (Option<RunningObfuscation>, ObfuscationEndpoint) {
+    let endpoint = selected.config.obfuscation_endpoint();
+    let obfuscation = match selected.config {
+        // LWO is applied inline by GotaTun. See `create_single`.
+        Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
+            Some(RunningObfuscation::Lwo(settings))
         }
-    }
+        Transport::Obfuscated(_) => Some(RunningObfuscation::Transport(selected.transport)),
+        _ => None,
+    };
+    (obfuscation, endpoint)
 }
 
 /// Create the [`SocketBypass`] used to exclude the GotaTun inline obfuscation transport's

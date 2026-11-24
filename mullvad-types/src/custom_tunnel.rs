@@ -5,7 +5,8 @@ use std::{
     net::{IpAddr, ToSocketAddrs},
 };
 use talpid_types::net::{
-    Endpoint, obfuscation::Obfuscators, wireguard::ConnectionConfig, wireguard::TunnelParameters,
+    Endpoint, obfuscation::ObfuscatedTransports, wireguard::ConnectionConfig,
+    wireguard::TunnelParameters,
 };
 
 #[derive(thiserror::Error, Debug)]
@@ -51,7 +52,7 @@ impl CustomTunnelEndpoint {
                 connection,
                 options,
                 generic_options: tunnel_options.generic,
-                obfuscation: Obfuscators::direct(direct_endpoint),
+                obfuscation: ObfuscatedTransports::direct(direct_endpoint),
                 #[cfg(feature = "custom-vpn")]
                 custom_vpn: None,
             }

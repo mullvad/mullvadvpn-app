@@ -27,7 +27,7 @@ use tunnel_obfuscation::multiplexer::Transport;
 
 use talpid_error::{BoxedError, ErrorExt};
 use talpid_net::bypass::SocketBypass;
-use talpid_types::net::wireguard::TunnelParameters;
+use talpid_types::net::{ObfuscationEndpoint, wireguard::TunnelParameters};
 use tokio::{sync::Mutex as AsyncMutex, task::JoinHandle};
 
 #[cfg(feature = "custom-vpn")]
@@ -1033,10 +1033,10 @@ struct IngressConnection {
     /// The config to set up the tunnel with, which uses the selected transport and any ephemeral
     /// keys.
     config: Config,
-    /// The obfuscation to reach the ingress relay through.
+    /// The obfuscation to reach the ingress relay through, or None for a direct connection.
     obfuscation: Option<obfuscation::RunningObfuscation>,
-    /// The transport that the multiplexer selected, if one was used.
-    selected_obfuscation: Option<talpid_tunnel::SelectedObfuscation>,
+    /// The endpoint that the multiplexer selected.
+    selected_obfuscation: ObfuscationEndpoint,
     /// The DAITA settings negotiated with the ingress relay.
     daita: Option<talpid_tunnel_config_client::DaitaSettings>,
 }
@@ -1071,13 +1071,20 @@ async fn connect_to_ingress(
     let settings = config.obfuscation_settings();
     let (config, obfuscation, selected_obfuscation, session) = match settings.transports() {
         // Plain WireGuard without obfuscation, don't invoke multiplexer
-        [Transport::Direct(_)] => (config, None, None, None),
+        [direct @ Transport::Direct(_)] => {
+            (config, None, direct.clone().obfuscation_endpoint(), None)
+        }
         // A single obfuscation method, don't invoke multiplexer
         [Transport::Obfuscated(settings)] => {
             let obfuscation = obfuscation::create_single(settings, Arc::clone(bypass))
                 .await
                 .map_err(CloseMsg::SetupError)?;
-            (config, Some(obfuscation), None, None)
+            (
+                config,
+                Some(obfuscation),
+                settings.obfuscation_endpoint(),
+                None,
+            )
         }
         // Multiplex over multiple transports. Note: is guaranteed to be two or more as transports is a `Vec1`
         transports => {
@@ -1091,7 +1098,7 @@ async fn connect_to_ingress(
             .await?;
             let config = config.with_transport(&selected.config);
             let (obfuscation, selected) = obfuscation::commit_to(selected);
-            (config, obfuscation, Some(selected), Some(session))
+            (config, obfuscation, selected, Some(session))
         }
     };
 

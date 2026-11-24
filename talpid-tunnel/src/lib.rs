@@ -1,4 +1,3 @@
-use core::net::SocketAddr;
 use std::{
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     path::Path,
@@ -21,7 +20,7 @@ use futures::{
 use talpid_routing::RouteManagerHandle;
 #[cfg(feature = "custom-vpn")]
 use talpid_types::Stats;
-use talpid_types::net::{AllowedTunnelTraffic, obfuscation::ObfuscatorConfig};
+use talpid_types::net::{AllowedTunnelTraffic, ObfuscationEndpoint};
 use tun_provider::TunProvider;
 
 /// Size of IPv4 header in bytes
@@ -120,15 +119,6 @@ impl TunnelMetadata {
     }
 }
 
-/// The single transport that the tunnel has committed to.
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
-pub enum SelectedObfuscation {
-    /// Traffic is sent directly to the relay, without obfuscation.
-    Direct(SocketAddr),
-    /// Traffic passes through this obfuscator.
-    Obfuscated(ObfuscatorConfig),
-}
-
 /// Possible events from the VPN tunnel and the child process managing it.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
 pub enum TunnelEvent {
@@ -146,7 +136,7 @@ pub enum TunnelEvent {
         ///
         /// If set, this must replace the previous endpoints in
         /// [talpid_types::net::wireguard::TunnelParameters].
-        selected_obfuscation: Option<SelectedObfuscation>,
+        selected_obfuscation: ObfuscationEndpoint,
     },
     /// Sent when the tunnel goes down, but before destroying the tunnel device.
     Down,

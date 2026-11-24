@@ -32,7 +32,7 @@ use mullvad_types::{
 };
 use talpid_types::net::{
     IpVersion,
-    obfuscation::{LwoVersion, ObfuscatorConfig, Obfuscators, TransportConfig},
+    obfuscation::{LwoVersion, ObfuscatedTransports, ObfuscatorConfig, TransportConfig},
 };
 use vec1::Vec1;
 
@@ -207,7 +207,7 @@ impl RelayEndpointSet {
         &self,
         obfuscation_constraint: &ObfuscationConstraint,
         ip_constraint: Constraint<IpVersion>,
-    ) -> Option<Obfuscators> {
+    ) -> Option<ObfuscatedTransports> {
         let configs = match ip_constraint {
             Constraint::Any => {
                 let v4 = self.get_wireguard_obfuscator_inner(obfuscation_constraint, IpVersion::V4);
@@ -219,7 +219,7 @@ impl RelayEndpointSet {
                 .get_wireguard_obfuscator_inner(obfuscation_constraint, ip_version)
                 .collect(),
         };
-        configs.try_into().ok().map(Obfuscators)
+        configs.try_into().ok().map(ObfuscatedTransports)
     }
 
     /// The WireGuard address used for the WireGuard entry peer config.
@@ -230,7 +230,7 @@ impl RelayEndpointSet {
     /// provide an endpoint for WireGuard to use, so we just pick the first address in the transports
     /// list. If it contains only a single direct connection, we will pick the correct address.
     /// Otherwise, the value can be chosen arbitrarily.
-    pub fn wireguard_endpoint_address(&self, obfuscator: &Obfuscators) -> SocketAddr {
+    pub fn wireguard_endpoint_address(&self, obfuscator: &ObfuscatedTransports) -> SocketAddr {
         obfuscator.first().endpoint().address
     }
 
