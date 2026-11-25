@@ -43,10 +43,6 @@ export const StyledFilterChip = styled(Trigger)<{ $hasOnClick?: boolean; $inacti
       border-radius: ${Radius.radius8};
       background: ${backgroundColor};
 
-      > ${StyledFilterChipIcon} {
-        border: 1px solid red;
-      }
-
       ${() => {
         if ($hasOnClick) {
           const backgroundColorHover = $inactive ? 'var(--inactive-hover)' : 'var(--hover)';
