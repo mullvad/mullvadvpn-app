@@ -655,4 +655,6 @@
     <string name="you_can_change_location_at_any_time">You can change location at any time</string>
     <string name="your_device">Your device</string>
     <string name="your_device_with_location">Your device (%s)</string>
+    <string name="split_tunneling_empty">Could not find any apps on your device.\nIf this is incorrect, check app permissions.</string>
+    <string name="open_system_settings">Open system settings</string>
 </resources>
