@@ -57,7 +57,7 @@ test.describe('VPN settings', () => {
         await expect(launchOnStartupSwitch).toBeChecked();
 
         if (process.platform === 'linux') {
-          expect(autoStartPathExists()).toBeTruthy();
+          await expect.poll(autoStartPathExists).toBeTruthy();
         }
       });
 
