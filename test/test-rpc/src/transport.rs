@@ -21,6 +21,7 @@ use crate::{Error, ServiceRequest, ServiceResponse};
 
 /// How long to wait for the RPC server to start
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(300);
+const SERIAL_EOF_RETRY_DELAY: Duration = Duration::from_millis(100);
 const FRAME_TYPE_SIZE: usize = std::mem::size_of::<FrameType>();
 const DAEMON_CHANNEL_BUF_SIZE: usize = 16 * 1024;
 
@@ -259,7 +260,13 @@ async fn forward_messages<
         futures::select! {
             frame = serial_stream.next().fuse() => {
                 let Some(frame) = frame else {
-                    break Ok(());
+                    if handshake_fwd.is_none() {
+                        break Ok(());
+                    }
+                    // A PTY can return EOF while the guest reboots, but remains usable when the
+                    // test runner starts again.
+                    tokio::time::sleep(SERIAL_EOF_RETRY_DELAY).await;
+                    continue;
                 };
 
                 let frame = frame.map_err(ForwardError::SerialConnection)?;
@@ -464,6 +471,11 @@ impl Decoder for MultiplexCodec {
     fn decode(&mut self, src: &mut BytesMut) -> Result<Option<Self::Item>, Self::Error> {
         self.decode_inner(src)
     }
+
+    fn decode_eof(&mut self, src: &mut BytesMut) -> Result<Option<Self::Item>, Self::Error> {
+        // A partial frame is not fatal because the serial stream resumes after a transient EOF.
+        self.decode(src)
+    }
 }
 
 impl Encoder<Frame> for MultiplexCodec {
@@ -490,4 +502,31 @@ fn display_chain(error: impl std::error::Error) -> String {
         error = source;
     }
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn serial_decoder_resynchronizes_after_transient_eof() {
+        let connected_state = ConnectionHandle::new_connected_state(true);
+        let mut codec = MultiplexCodec::new(connected_state.clone());
+        let mut handshake = BytesMut::new();
+        codec.encode(Frame::Handshake, &mut handshake).unwrap();
+        let mut input = handshake.split_to(handshake.len() / 2);
+
+        assert!(codec.decode(&mut input).unwrap().is_none());
+        assert!(codec.decode_eof(&mut input).unwrap().is_none());
+
+        connected_state.store(false, Ordering::SeqCst);
+        handshake.clear();
+        codec.encode(Frame::Handshake, &mut handshake).unwrap();
+        input.extend_from_slice(&handshake);
+
+        assert!(matches!(
+            codec.decode(&mut input).unwrap(),
+            Some(Frame::Handshake)
+        ));
+    }
 }
