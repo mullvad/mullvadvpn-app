@@ -6,6 +6,15 @@ description = "Support functions for securely installing or updating Mullvad VPN
 repository.workspace = true
 license.workspace = true
 
+[features]
+default = []
+# Downloading, verifying and running app installers. Without it, only version metadata handling.
+client = ["reqwest", "rustls", "rustls-pki-types", "thiserror", "tokio", "webpki-roots"]
+# Fetching metadata straight from `releases.mullvad.net`, which only the release
+# tooling does. The app goes through the API instead.
+release-tooling = ["client", "mullvad-tls-client/releases-cdn"]
+sign = ["clap", "rand_core"]
+
 [[bin]]
 name = "mullvad-version-metadata"
 required-features = ["sign"]
@@ -14,7 +23,7 @@ required-features = ["sign"]
 anyhow = { workspace = true }
 chrono = { workspace = true, features = ["now", "serde"] }
 clap = { workspace = true, optional = true }
-ed25519-dalek = { version = "2.1", features = ["rand_core", "zeroize"] }
+ed25519-dalek = { workspace = true, features = ["rand_core", "zeroize"] }
 hex = { workspace = true }
 itertools = { workspace = true }
 json-canon = "0.1"
@@ -47,15 +56,6 @@ mockito = { workspace = true }
 proptest = { workspace = true }
 rand = { workspace = true }
 tokio = { workspace = true, features = ["fs", "macros", "test-util", "time"] }
-
-[features]
-default = []
-# Downloading, verifying and running app installers. Without it, only version metadata handling.
-client = ["reqwest", "rustls", "rustls-pki-types", "thiserror", "tokio", "webpki-roots"]
-# Fetching metadata straight from `releases.mullvad.net`, which only the release
-# tooling does. The app goes through the API instead.
-release-tooling = ["client", "mullvad-tls-client/releases-cdn"]
-sign = ["clap", "rand_core"]
 
 [lints]
 workspace = true
