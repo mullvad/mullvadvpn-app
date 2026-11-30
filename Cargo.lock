@@ -2095,7 +2095,7 @@ dependencies = [
  "idna",
  "ipnet",
  "jni 0.22.4",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rustls",
  "thiserror 2.0.19",
  "tinyvec",
@@ -2117,7 +2117,7 @@ dependencies = [
  "jni 0.22.4",
  "once_cell",
  "prefix-trie",
- "rand 0.10.3",
+ "rand 0.10.4",
  "ring",
  "serde",
  "thiserror 2.0.19",
@@ -2143,7 +2143,7 @@ dependencies = [
  "ndk-context",
  "once_cell",
  "parking_lot",
- "rand 0.10.3",
+ "rand 0.10.4",
  "resolv-conf",
  "rustls",
  "serde",
@@ -2583,7 +2583,7 @@ dependencies = [
  "mullvad-version",
  "native-windows-gui",
  "objc_id",
- "rand 0.9.4",
+ "rand 0.10.4",
  "safelog",
  "serde",
  "talpid-platform-metadata",
@@ -3344,7 +3344,7 @@ dependencies = [
  "objc2-foundation",
  "objc2-service-management",
  "paranoid-android",
- "rand 0.9.4",
+ "rand 0.10.4",
  "rolling-file",
  "serde",
  "serde_json",
@@ -3443,7 +3443,7 @@ dependencies = [
  "mullvad-logging",
  "mullvad-types",
  "nix 0.31.3",
- "rand 0.9.4",
+ "rand 0.10.4",
  "regex",
  "shadowsocks",
  "smoltcp",
@@ -3547,7 +3547,7 @@ dependencies = [
  "mullvad-masque-proxy",
  "quinn",
  "quinn-proto",
- "rand 0.9.4",
+ "rand 0.10.4",
  "rustls",
  "rustls-pki-types",
  "socket2",
@@ -3617,7 +3617,7 @@ dependencies = [
  "log",
  "mullvad-types",
  "proptest",
- "rand 0.9.4",
+ "rand 0.10.4",
  "serde_json",
  "talpid-types",
  "thiserror 2.0.19",
@@ -3725,7 +3725,7 @@ dependencies = [
  "mullvad-tls-client",
  "mullvad-version",
  "proptest",
- "rand 0.9.4",
+ "rand 0.10.4",
  "reqwest",
  "rustls",
  "rustls-pki-types",
@@ -4889,7 +4889,7 @@ dependencies = [
  "bytes",
  "getrandom 0.4.2",
  "lru-slab",
- "rand 0.10.3",
+ "rand 0.10.4",
  "rand_pcg",
  "ring",
  "rustc-hash",
@@ -4949,9 +4949,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.3"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65c9fb96cbc91e3478eaae79a69fcd3f1ae4ad052e471fe6732fff548984b4af"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20 0.10.2",
  "getrandom 0.4.2",
@@ -5555,7 +5555,7 @@ dependencies = [
  "ctr",
  "hkdf",
  "md-5",
- "rand 0.10.3",
+ "rand 0.10.4",
  "sha1",
 ]
 
@@ -5901,7 +5901,7 @@ dependencies = [
  "pcap",
  "pfctl",
  "pnet_packet 0.35.0",
- "rand 0.9.4",
+ "rand 0.10.4",
  "regex-lite",
  "serde",
  "serde_json",
@@ -5986,7 +5986,7 @@ name = "talpid-future"
 version = "0.0.0"
 dependencies = [
  "proptest",
- "rand 0.9.4",
+ "rand 0.10.4",
  "talpid-time",
  "tokio",
 ]
@@ -6204,7 +6204,7 @@ dependencies = [
  "once_cell",
  "parking_lot",
  "proptest",
- "rand 0.9.4",
+ "rand 0.10.4",
  "rtnetlink",
  "socket2",
  "surge-ping",
@@ -6870,7 +6870,7 @@ dependencies = [
  "itertools 0.14.0",
  "log",
  "mullvad-masque-proxy",
- "rand 0.9.4",
+ "rand 0.10.4",
  "safelog",
  "shadowsocks",
  "talpid-net",

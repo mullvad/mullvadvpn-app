@@ -3,7 +3,7 @@
 //! Used on iOS where the tunnel process cannot bind raw ICMP sockets directly.
 //! ICMP echo requests are constructed and sent through the smoltcp stack.
 
-use rand::Rng;
+use rand::RngExt;
 use smoltcp::{
     phy::ChecksumCapabilities,
     wire::{Icmpv4Packet, Icmpv4Repr},

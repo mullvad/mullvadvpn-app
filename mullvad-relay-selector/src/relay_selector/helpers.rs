@@ -3,7 +3,7 @@
 use std::ops::Deref;
 
 use mullvad_types::relay_list::Relay;
-use rand::{Rng, seq::IteratorRandom};
+use rand::{RngExt, seq::IteratorRandom};
 
 /// Picks a relay at random from `relays`, but don't pick `exclude`.
 pub fn pick_random_relay_excluding<'a, T>(relays: &'a [T], exclude: &'_ T) -> Option<&'a T>

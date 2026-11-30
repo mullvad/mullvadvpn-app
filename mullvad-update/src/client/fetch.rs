@@ -410,7 +410,7 @@ mod test {
 
     use anyhow::Context;
     use async_tempfile::TempDir;
-    use rand::RngCore;
+    use rand::Rng;
     use tokio::{fs, io::AsyncWriteExt};
 
     use super::*;

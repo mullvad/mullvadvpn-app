@@ -24,7 +24,7 @@ mullvad-tls-client.workspace = true
 mullvad-version = { workspace = true, features = ["serde"] }
 # If a consumer enable the `proptest` feature, then we expose proptest generators in the public API
 proptest = { workspace = true, optional = true }
-rand = { workspace = true }
+rand.workspace = true
 reqwest = { workspace = true, optional = true }
 rustls = { workspace = true, features = ["aws-lc-rs", "std", "tls12"], optional = true }
 rustls-pki-types = { workspace = true, optional = true }

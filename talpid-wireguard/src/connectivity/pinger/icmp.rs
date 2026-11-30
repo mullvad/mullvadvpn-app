@@ -1,5 +1,5 @@
 use byteorder::{NetworkEndian, WriteBytesExt};
-use rand::Rng;
+use rand::RngExt;
 use socket2::{Domain, Protocol, Socket, Type};
 use tokio::net::UdpSocket;
 

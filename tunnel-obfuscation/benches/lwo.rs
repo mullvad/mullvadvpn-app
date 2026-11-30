@@ -1,5 +1,5 @@
 use criterion::{BenchmarkId, Criterion, criterion_group, criterion_main};
-use rand::RngCore;
+use rand::Rng;
 use talpid_types::net::wireguard::PublicKey;
 
 fn obfuscate(c: &mut Criterion) {
@@ -146,7 +146,7 @@ fn pad_and_obfuscate_packet(packet: Vec<u8>, key: &[u8; 32]) -> Vec<u8> {
     packet
 }
 
-fn obfuscated_fake_packet(rng: &mut impl RngCore, key: &[u8; 32]) -> Vec<u8> {
+fn obfuscated_fake_packet(rng: &mut impl Rng, key: &[u8; 32]) -> Vec<u8> {
     let mut packet = fake_packet();
     tunnel_obfuscation::lwo::obfuscate(rng, &mut packet, key);
     packet

@@ -16,7 +16,9 @@ impl SecretKey {
     /// Generate a new secret ed25519 key
     #[cfg(feature = "sign")]
     pub fn generate() -> Self {
-        let key = ed25519_dalek::SigningKey::generate(&mut rand_core::OsRng);
+        use rand::{rand_core::UnwrapErr, rngs::SysRng};
+        let mut rng = UnwrapErr(SysRng);
+        let key = ed25519_dalek::SigningKey::generate(&mut rng);
         SecretKey(key)
     }
 
@@ -168,7 +170,7 @@ fn bytes_from_hex<const SIZE: usize>(key: &str) -> anyhow::Result<[u8; SIZE]> {
 
 #[cfg(test)]
 mod test {
-    use rand::RngCore;
+    use rand::Rng;
 
     use super::*;
 

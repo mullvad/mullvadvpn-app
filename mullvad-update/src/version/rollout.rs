@@ -5,6 +5,7 @@ use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 use anyhow::bail;
+use rand::RngExt;
 use serde::{Deserialize, Serialize, de::Error};
 
 /// Rollout threshold. Any version in the response below this threshold will be ignored
@@ -34,7 +35,7 @@ impl Rollout {
     ///
     /// 0.0 is a special-cased rollout value reserved for complete rollbacks. See [IGNORE].
     pub fn threshold(rollout_threshold_seed: u32, version: mullvad_version::Version) -> Self {
-        use rand::{Rng, SeedableRng, rngs::SmallRng};
+        use rand::{SeedableRng, rngs::SmallRng};
         use sha2::{Digest, Sha256};
         let mut hasher = Sha256::new();
         hasher.update(rollout_threshold_seed.to_string());
