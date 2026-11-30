@@ -17,6 +17,7 @@ import PacketTunnelCore
 
 final class PacketTunnelAPITransport: Sendable, APITransportProtocol {
     nonisolated(unsafe) private var cancellable: Cancellable?
+    let cancellationHandlerLock = NSLock()
 
     var name: String {
         "packet-tunnel-transport"
@@ -31,31 +32,40 @@ final class PacketTunnelAPITransport: Sendable, APITransportProtocol {
     public func sendRequest(_ request: APIRequest) async throws -> ProxyAPIResponse {
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                guard !Task.isCancelled else {
-                    continuation.resume(throwing: CancellationError())
-                    return
-                }
+                /// Guarantee that `continuation` cannot be `resumed` if `onCancel` runs concurrently
+                /// If the lock is acquired here, `onCancel` cannot acquire it when running concurrently
+                /// If the lock fails to acquire, this will exit immediately because the `Task` is cancelled
+                if cancellationHandlerLock.try() {
+                    guard !Task.isCancelled else {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
 
-                let proxyRequest = ProxyAPIRequest(
-                    id: UUID(),
-                    request: request
-                )
+                    let proxyRequest = ProxyAPIRequest(
+                        id: UUID(),
+                        request: request
+                    )
 
-                Task {
-                    cancellable = await tunnel.sendAPIRequest(proxyRequest) { result in
-                        switch result {
-                        case let .success(reply):
-                            continuation.resume(returning: reply)
+                    Task {
+                        cancellable = await tunnel.sendAPIRequest(proxyRequest) { result in
+                            /// `cancellationHandlerLock` is not held anymore here, `continuation` is safe to resume
+                            switch result {
+                            case let .success(reply):
+                                continuation.resume(returning: reply)
 
-                        case let .failure(error):
-                            continuation.resume(throwing: error)
+                            case let .failure(error):
+                                continuation.resume(throwing: error)
+                            }
                         }
                     }
+                    cancellationHandlerLock.unlock()
                 }
             }
         } onCancel: {
-            cancellable?.cancel()
-            cancellable = nil
+            cancellationHandlerLock.withLock {
+                cancellable?.cancel()
+                cancellable = nil
+            }
         }
     }
 
@@ -88,13 +98,17 @@ final class PacketTunnelAPITransport: Sendable, APITransportProtocol {
                     }
                 }
             } onCancel: {
-                cancellable?.cancel()
-                cancellable = nil
-                apiRequestCancelHandler?.cancel()
+                cancellationHandlerLock.withLock {
+                    cancellable?.cancel()
+                    cancellable = nil
+                    apiRequestCancelHandler?.cancel()
+                }
             }
         }.cancellable
 
-        cancellable = cancellableTask
+        cancellationHandlerLock.withLock {
+            cancellable = cancellableTask
+        }
         return cancellableTask
 
     }
