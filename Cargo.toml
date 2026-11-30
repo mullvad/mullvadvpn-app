@@ -155,7 +155,7 @@ shadowsocks = { version = "1.25.0", default-features = false, features = [
   "stream-cipher"
 ] }
 shadowsocks-crypto = { version = "0.8.0", features = ["v1-stream"] }
-sigsum = "0.3.0"
+sigsum = "0.4.0"
 socket2 = "0.6.5"
 strum = { version = "0.27" }
 surge-ping = "0.8.4"
