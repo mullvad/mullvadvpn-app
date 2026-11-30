@@ -20,7 +20,7 @@ class ConnectionProxy(
         combine(managementService.tunnelState, translationRepository.translations) {
             tunnelState,
             translations ->
-            tunnelState.translateLocations(translations.second)
+            tunnelState.translateLocations(translations.translations)
         }
 
     private fun TunnelState.translateLocations(translations: Map<String, String>): TunnelState {

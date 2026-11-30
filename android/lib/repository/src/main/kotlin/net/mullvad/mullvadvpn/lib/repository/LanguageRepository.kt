@@ -16,8 +16,8 @@ class LanguageRepository(private val context: Context) {
         context.getSystemService(LocaleManager::class.java)
     }
 
-    fun getSupportedLocales(): List<Locale> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    fun getSupportedLocales(): List<Locale> =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val localeList = LocaleConfig(context).supportedLocales ?: return emptyList()
             buildList {
                 for (i in 0 until localeList.size()) {
@@ -36,7 +36,6 @@ class LanguageRepository(private val context: Context) {
                 }
             }
         }
-    }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     fun getAppLocale(): Locale? {
@@ -54,11 +53,10 @@ class LanguageRepository(private val context: Context) {
             }
     }
 
-    fun getSupportedLocaleOrEnglish(locale: Locale): Locale {
-        return if (getSupportedLocales().any { it.language == locale.language }) {
+    fun getSupportedLocaleOrEnglish(locale: Locale): Locale =
+        if (getSupportedLocales().any { it.language == locale.language }) {
             locale
         } else {
             Locale.ENGLISH
         }
-    }
 }

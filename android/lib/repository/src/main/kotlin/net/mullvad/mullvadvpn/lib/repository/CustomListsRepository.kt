@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.CustomList
@@ -25,11 +26,16 @@ import net.mullvad.mullvadvpn.lib.model.UpdateCustomListNameError
 class CustomListsRepository(
     private val managementService: ManagementService,
     localeRepository: LocaleRepository,
+    languageRepository: LanguageRepository,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val customLists: StateFlow<List<CustomList>?> =
-        combine(managementService.settings, localeRepository.currentLocale) { settings, locale ->
-                settings.customLists.sortedByName(locale)
+        combine(managementService.settings, localeRepository.currentLocale.filterNotNull()) {
+                settings,
+                locale ->
+                settings.customLists.sortedByName(
+                    languageRepository.getSupportedLocaleOrEnglish(locale),
+                )
             }
             .stateIn(CoroutineScope(dispatcher), SharingStarted.Eagerly, null)
 
@@ -80,6 +86,6 @@ class CustomListsRepository(
         }
     }
 
-    private fun List<CustomList>.sortedByName(locale: Locale?) =
+    private fun List<CustomList>.sortedByName(locale: Locale) =
         this.sortedWith(compareBy(Collator.getInstance(locale)) { it.name.value })
 }

@@ -40,14 +40,14 @@ class RelayListRepository(
         combine(managementService.relayCountries, translationRepository.translations) {
                 countries,
                 translations ->
-                countries.translateRelays(translations).sortLocations(translations.first)
+                countries.translateRelays(translations).sortLocations(translations.target)
             }
             .stateIn(CoroutineScope(dispatcher), SharingStarted.WhileSubscribed(), emptyList())
 
     private fun List<RelayItem.Location.Country>.translateRelays(
-        translations: Translations,
+        translations: LocationTranslations,
     ): List<RelayItem.Location.Country> {
-        if (translations.second.isEmpty()) {
+        if (translations.translations.isEmpty()) {
             return this
         }
 
@@ -70,9 +70,8 @@ class RelayListRepository(
 
     private fun List<RelayItem.Location.Country>.sortLocations(
         locale: Locale,
-    ): List<RelayItem.Location.Country> {
-        return this.sortedByName(languageRepository.getSupportedLocaleOrEnglish(locale)).map {
-            country ->
+    ): List<RelayItem.Location.Country> =
+        sortedByName(languageRepository.getSupportedLocaleOrEnglish(locale)).map { country ->
             country.copy {
                 RelayItem.Location.Country.cities set
                     country.cities.sortedByName(
@@ -80,7 +79,6 @@ class RelayListRepository(
                     )
             }
         }
-    }
 
     val wireguardEndpointData: StateFlow<WireguardEndpointData> =
         managementService.wireguardEndpointData.stateIn(

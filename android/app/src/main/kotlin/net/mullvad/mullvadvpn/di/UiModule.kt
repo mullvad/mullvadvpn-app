@@ -175,7 +175,7 @@ val uiModule = module {
         )
     }
     single { RelayOverridesRepository(get()) }
-    single { CustomListsRepository(get(), get()) }
+    single { CustomListsRepository(get(), get(), get()) }
     single {
         RelayListRepository(
             managementService = get(),
