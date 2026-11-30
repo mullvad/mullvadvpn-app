@@ -38,6 +38,9 @@ class PaymentTests: LoggedOutUITestCase {
             .dismissThankYouAlert()
 
         try verifyAccountUpdated(accountNumber: accountNumberWithTime, accountExpiry: accountExpiry)
+
+        // Log out from this device
+        accountPage.tapLogOutButton()
     }
 
     func testMakeInAppPurchaseOnWelcomeScreen() async throws {
@@ -63,6 +66,11 @@ class PaymentTests: LoggedOutUITestCase {
 
         // Wait for page to be shown.
         SetUpAccountCompletedPage(app)
+
+        // Log out from this device
+        HeaderBar(self.app).tapAccountButton()
+        let accountPage = AccountPage(self.app)
+        accountPage.tapLogOutButton()
     }
 
     func testMakeInAppPurchaseOnOutOfTimeScreen() async throws {
@@ -91,6 +99,11 @@ class PaymentTests: LoggedOutUITestCase {
 
         HeaderBar(app)
             .verifyDeviceLabelShown()
+
+        // Log out from this device
+        HeaderBar(self.app).tapAccountButton()
+        let accountPage = AccountPage(self.app)
+        accountPage.tapLogOutButton()
     }
 
     func testInAppPurchaseWithRestoreOnFailedReceiptUpload() async throws {
