@@ -559,6 +559,7 @@ impl ProblemReport {
         }
         let report = format(self)?;
         AsyncWriteExt::write_all(&mut output, &report).await?;
+        output.flush().await?;
         Ok(())
     }
 
