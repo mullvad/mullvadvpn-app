@@ -36,6 +36,8 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
+private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
+
 class TunnelStateNotificationProviderTest {
 
     private lateinit var mockContext: Context
@@ -59,7 +61,7 @@ class TunnelStateNotificationProviderTest {
         Device(
             id = testDeviceId1,
             name = "Device 1",
-            creationDate = ZonedDateTime.now().minusSeconds(100),
+            creationDate = FIXED_CREATION_DATE.minusSeconds(100),
         )
 
     @OptIn(ExperimentalCoroutinesApi::class)

@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNull
 import org.junit.jupiter.api.extension.ExtendWith
 
+private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
+
 @ExtendWith(TestCoroutineRule::class)
 class NewDeviceNotificationUseCaseTest {
 
@@ -35,7 +37,7 @@ class NewDeviceNotificationUseCaseTest {
                 Device(
                     id = DeviceId.fromString(UUID),
                     name = deviceName,
-                    creationDate = ZonedDateTime.now(),
+                    creationDate = FIXED_CREATION_DATE,
                 ),
             ),
         )

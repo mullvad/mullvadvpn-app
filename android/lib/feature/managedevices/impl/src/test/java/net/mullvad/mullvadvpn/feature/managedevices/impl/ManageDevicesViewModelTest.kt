@@ -105,6 +105,7 @@ class ManageDevicesViewModelTest {
     }
 
     companion object {
+        private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
         private val testAccountNumber = AccountNumber("1234567890123456")
         private val testDeviceId1 = DeviceId.fromString("12345678-1234-5678-1234-567812345678")
         private val testDeviceId2 = DeviceId.fromString("87654321-1234-5678-1234-567812345678")
@@ -114,21 +115,21 @@ class ManageDevicesViewModelTest {
             Device(
                 id = testDeviceId1,
                 name = "Device 1",
-                creationDate = ZonedDateTime.now().minusSeconds(100),
+                creationDate = FIXED_CREATION_DATE.minusSeconds(100),
             )
 
         private val testDevice2 =
             Device(
                 id = testDeviceId2,
                 name = "Device 2",
-                creationDate = ZonedDateTime.now().minusSeconds(200),
+                creationDate = FIXED_CREATION_DATE.minusSeconds(200),
             )
 
         private val testDevice3 =
             Device(
                 id = testDeviceId3,
                 name = "Device 3",
-                creationDate = ZonedDateTime.now().minusSeconds(300),
+                creationDate = FIXED_CREATION_DATE.minusSeconds(300),
             )
         private val testDeviceList = listOf(testDevice1, testDevice2, testDevice3)
 

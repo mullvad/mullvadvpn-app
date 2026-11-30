@@ -31,6 +31,8 @@ import net.mullvad.mullvadvpn.test.mockapi.util.deviceJson
 import net.mullvad.mullvadvpn.test.mockapi.util.tooManyDevicesJsonResponse
 import org.json.JSONArray
 
+private val FIXED_DEVICE_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
+
 class MockApiRouter {
 
     var expectedAccountNumber: String? = null
@@ -106,7 +108,7 @@ class MockApiRouter {
                     id = deviceId,
                     name = devices!![deviceId]!!, // Should always exist
                     publicKey = cachedKey,
-                    creationDate = ZonedDateTime.now().minusDays(1),
+                    creationDate = FIXED_DEVICE_CREATION_DATE.minusDays(1),
                 ),
             )
         } ?: call.respondError()
@@ -124,7 +126,7 @@ class MockApiRouter {
                             id = devicePendingToGetCreated!!.first,
                             name = devicePendingToGetCreated!!.second,
                             publicKey = newKey,
-                            creationDate = ZonedDateTime.now().minusDays(1),
+                            creationDate = FIXED_DEVICE_CREATION_DATE.minusDays(1),
                         ),
                     )
                 } else {
@@ -142,7 +144,7 @@ class MockApiRouter {
                         id = entry.key,
                         name = entry.value,
                         publicKey = cachedKey,
-                        creationDate = ZonedDateTime.now().minusDays((index + 1).toLong()),
+                        creationDate = FIXED_DEVICE_CREATION_DATE.minusDays((index + 1).toLong()),
                     ),
                 )
             }

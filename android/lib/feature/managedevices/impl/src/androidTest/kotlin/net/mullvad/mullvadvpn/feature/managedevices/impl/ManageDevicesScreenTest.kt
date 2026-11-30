@@ -24,6 +24,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
+private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
+
 @ExperimentalTestApi
 class ManageDevicesScreenTest {
     @JvmField @RegisterExtension val composeExtension = createEdgeToEdgeComposeExtension()
@@ -93,20 +95,20 @@ class ManageDevicesScreenTest {
                 Device(
                     id = DeviceId.fromString("12345678-1234-5678-1234-567812345678"),
                     name = "Laptop",
-                    creationDate = ZonedDateTime.now().minusSeconds(100),
+                    creationDate = FIXED_CREATION_DATE.minusSeconds(100),
                 )
             val device2 =
                 Device(
                     id = DeviceId.fromString("87654321-1234-5678-1234-567812345678"),
                     name = "My Phone",
-                    creationDate = ZonedDateTime.now().minusSeconds(200),
+                    creationDate = FIXED_CREATION_DATE.minusSeconds(200),
                 )
 
             val device3 =
                 Device(
                     id = DeviceId.fromString("87654321-4321-5678-1234-567812345678"),
                     name = "Tablet",
-                    creationDate = ZonedDateTime.now().minusSeconds(300),
+                    creationDate = FIXED_CREATION_DATE.minusSeconds(300),
                 )
 
             val state =

@@ -33,6 +33,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
+private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
+
 @ExperimentalCoroutinesApi
 @ExtendWith(TestCoroutineRule::class)
 class DeviceListViewModelTest {
@@ -48,14 +50,14 @@ class DeviceListViewModelTest {
         Device(
             id = testDeviceId1,
             name = "Device 1",
-            creationDate = ZonedDateTime.now().minusSeconds(100),
+            creationDate = FIXED_CREATION_DATE.minusSeconds(100),
         )
 
     private val testDevice2 =
         Device(
             id = testDeviceId2,
             name = "Device 2",
-            creationDate = ZonedDateTime.now().minusSeconds(200),
+            creationDate = FIXED_CREATION_DATE.minusSeconds(200),
         )
     private val testDeviceList = listOf(testDevice1, testDevice2)
 
