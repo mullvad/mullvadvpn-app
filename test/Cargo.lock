@@ -3665,6 +3665,7 @@ version = "0.0.0"
 dependencies = [
  "rs-release",
  "talpid-windows",
+ "tokio",
  "windows-sys 0.61.2",
 ]
 
