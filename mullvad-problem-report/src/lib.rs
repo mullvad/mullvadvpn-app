@@ -307,7 +307,7 @@ async fn write_logcat_to_file(log_dir: &Path) -> Result<PathBuf, io::Error> {
         .stderr(stderr)
         .kill_on_drop(true)
         .status();
-    let _output = timeout(Duration::from_secs(2), child).await??;
+    let _output = timeout(Duration::from_secs(5), child).await??;
     Ok(log_dir.join("logcat.txt"))
 }
 
