@@ -11,8 +11,6 @@ import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
 import java.time.Duration
-import java.time.Instant
-import java.time.ZonedDateTime
 import net.mullvad.mullvadvpn.lib.model.ActionAfterDisconnect
 import net.mullvad.mullvadvpn.lib.model.ConnectionPath
 import net.mullvad.mullvadvpn.lib.model.ErrorState
@@ -600,7 +598,6 @@ class ConnectScreenTest {
     fun testAccountExpiredNotification() {
         composeExtension.use {
             // Arrange
-            val expiryDate = ZonedDateTime.parse("2020-11-11T10:10Z")
             initScreen(
                 state =
                     ConnectUiState(
@@ -611,10 +608,7 @@ class ConnectScreenTest {
                         hops = ConnectionPath(),
                         deviceName = "",
                         daysLeftUntilExpiry = null,
-                        inAppNotification =
-                            InAppNotification.AccountExpiry(
-                                Duration.between(Instant.now(), expiryDate),
-                            ),
+                        inAppNotification = InAppNotification.AccountExpiry(Duration.ZERO),
                         isPlayBuild = false,
                         showMigrationGuideNotificationDot = false,
                     ),
@@ -663,7 +657,6 @@ class ConnectScreenTest {
         composeExtension.use {
             // Arrange
             val mockedClickHandler: () -> Unit = mockk(relaxed = true)
-            val expiryDate = ZonedDateTime.parse("2020-11-11T10:10Z")
             initScreen(
                 onManageAccountClick = mockedClickHandler,
                 state =
@@ -675,10 +668,7 @@ class ConnectScreenTest {
                         hops = ConnectionPath(),
                         deviceName = "",
                         daysLeftUntilExpiry = null,
-                        inAppNotification =
-                            InAppNotification.AccountExpiry(
-                                Duration.between(Instant.now(), expiryDate),
-                            ),
+                        inAppNotification = InAppNotification.AccountExpiry(Duration.ZERO),
                         isPlayBuild = false,
                         showMigrationGuideNotificationDot = false,
                     ),
