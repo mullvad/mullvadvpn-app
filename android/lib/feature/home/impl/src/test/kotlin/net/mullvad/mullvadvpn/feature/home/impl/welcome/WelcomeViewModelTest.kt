@@ -39,7 +39,6 @@ class WelcomeViewModelTest {
     // Event notifiers
     private val tunnelState = MutableStateFlow<TunnelState>(TunnelState.Disconnected())
 
-    private val mockAccountRepository: AccountRepository = mockk(relaxed = true)
     private val mockDeviceRepository: DeviceRepository = mockk(relaxed = true)
 
     private lateinit var viewModel: WelcomeViewModel
@@ -50,11 +49,8 @@ class WelcomeViewModelTest {
 
         every { mockConnectionProxy.tunnelState } returns tunnelState
 
-        every { mockAccountRepository.accountData } returns accountExpiryStateFlow
-
         viewModel =
             WelcomeViewModel(
-                accountRepository = mockAccountRepository,
                 deviceRepository = mockDeviceRepository,
                 connectionProxy = mockConnectionProxy,
             )

@@ -9,7 +9,7 @@ import net.mullvad.mullvadvpn.lib.ui.tag.TOP_BAR_ACCOUNT_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.test.common.extension.findObjectWithTimeout
 
 class WelcomePage internal constructor() : Page() {
-    private val welcomeSelector = By.text("Congrats!")
+    private val welcomeSelector = By.text("New account created")
 
     override fun assertIsDisplayed() {
         uiDevice.findObjectWithTimeout(welcomeSelector)
