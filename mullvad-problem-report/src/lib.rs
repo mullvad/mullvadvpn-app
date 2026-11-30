@@ -289,19 +289,24 @@ async fn list_logs(log_dir: impl AsRef<Path>) -> Result<Vec<Result<PathBuf, LogE
 
 #[cfg(target_os = "android")]
 async fn write_logcat_to_file(log_dir: &Path) -> Result<PathBuf, io::Error> {
-    use std::process::Stdio;
-    use tokio::process::Command;
+    use std::{process::Stdio, time::Duration};
+    use tokio::{process::Command, time::timeout};
 
     let logcat_file = File::create(log_dir.join("logcat.txt")).await?;
     let stdout = Stdio::from(logcat_file.try_clone().await?.into_std().await);
     let stderr = Stdio::from(logcat_file.into_std().await);
 
-    let _output = Command::new("logcat")
+    // Due to `tokio::process::Command` only wathing for `SIGCHLD` to know when the child
+    // process has been closed (instead of calling `waitpid` internally as
+    // `std::process::Command` does), there exists a scenario where the spawned `logcat` command
+    // waits indenifeitely in case `SIGCHLD` signals are ignored. To preempt that, we choose to
+    // enforce a strict, time-based deadline. Think twice before removing it in the future.
+    let child = Command::new("logcat")
         .arg("-d")
         .stdout(stdout)
         .stderr(stderr)
-        .status()
-        .await?;
+        .status();
+    let _output = timeout(Duration::from_secs(2), child).await??;
     Ok(log_dir.join("logcat.txt"))
 }
 
