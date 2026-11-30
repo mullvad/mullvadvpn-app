@@ -10,7 +10,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.util.Consumer
+import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import arrow.core.merge
@@ -37,6 +39,7 @@ import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionManager
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionState
+import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.android.scope.AndroidScopeComponent
 import org.koin.androidx.scope.activityScope
@@ -54,8 +57,6 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
     private val serviceConnectionManager by inject<ServiceConnectionManager>()
     private val splashCompleteRepository by inject<SplashCompleteRepository>()
     private val managementService by inject<ManagementService>()
-    private val paymentLogic by inject<PaymentLogic>()
-    private val applicationScope by inject<ApplicationScope>()
 
     private var isReadyNextDraw: Boolean = false
 
@@ -74,6 +75,19 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
         )
 
         super.onCreate(savedInstanceState)
+
+        // The activity scope is closed before onDestroy runs, so the dependencies must be resolved
+        // here and not lazily when destroying.
+        val paymentLogic = get<PaymentLogic>()
+        val applicationScope = get<ApplicationScope>()
+        val closePaymentLogic = { applicationScope.launch { paymentLogic.close() } }
+        lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) {
+                    closePaymentLogic()
+                }
+            },
+        )
 
         setContent { AppTheme { MullvadApp() } }
 
@@ -114,16 +128,6 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
         if (serviceConnectionManager.connectionState.value == ServiceConnectionState.Bound) {
             serviceConnectionManager.unbind()
         }
-    }
-
-    override fun onDestroy() {
-        // We check for isFinishing to not trigger on configuration changes
-        if (isFinishing) {
-            val paymentLogic = paymentLogic
-            applicationScope.launch { paymentLogic.close() }
-        }
-        // Required to be last due to the applicationScope being close by it.
-        super.onDestroy()
     }
 
     private fun handleIntent(intent: Intent) {

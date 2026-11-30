@@ -257,7 +257,7 @@ class BillingClientConnectionTest {
 
             // Assert
             val exception = deferred.await().exceptionOrNull()
-            assertEquals("Billing client is closed", exception?.message)
+            assertEquals("Billing client is disconnected", exception?.message)
         }
 
     @Test
@@ -302,10 +302,63 @@ class BillingClientConnectionTest {
     fun `getClient should timeout if the setup callback never arrives`() = runTest {
         // Arrange
         every { mockBillingClient.startConnection(any()) } just Runs
+        every { mockBillingClient.endConnection() } just Runs
 
         // Act, Assert
         val exception = assertThrows<BillingException> { connection.getClient() }
         assertEquals("Timeout waiting for billing client to connect", exception.message)
+    }
+
+    @Test
+    fun `getClient should start a new connection after a timeout`() = runTest {
+        // Arrange
+        val staleListener = slot<BillingClientStateListener>()
+        every { mockBillingClient.startConnection(capture(staleListener)) } just Runs
+        every { mockBillingClient.endConnection() } just Runs
+        assertThrows<BillingException> { connection.getClient() }
+
+        val newMockBillingClient: BillingClient = mockk()
+        every { newMockBillingClient.connectionState } returns
+            BillingClient.ConnectionState.DISCONNECTED
+        every { newMockBillingClient.startConnection(any()) } answers
+            {
+                firstArg<BillingClientStateListener>()
+                    .onBillingSetupFinished(mockConnectionResultOK)
+            }
+        every { mockClientBuilder.build() } returns newMockBillingClient
+
+        // Act
+        val client = connection.getClient()
+        staleListener.captured.onBillingServiceDisconnected()
+
+        // Assert
+        assertEquals(newMockBillingClient, client)
+        verify { mockBillingClient.endConnection() }
+    }
+
+    @Test
+    fun `getClient should return the new client when the existing client is closed`() = runTest {
+        // Arrange
+        every { mockBillingClient.startConnection(any()) } answers
+            {
+                firstArg<BillingClientStateListener>()
+                    .onBillingSetupFinished(mockConnectionResultOK)
+            }
+        connection.getClient()
+        every { mockBillingClient.connectionState } returns BillingClient.ConnectionState.CLOSED
+
+        val newMockBillingClient: BillingClient = mockk()
+        every { newMockBillingClient.connectionState } returns
+            BillingClient.ConnectionState.DISCONNECTED
+        every { newMockBillingClient.startConnection(any()) } answers
+            {
+                firstArg<BillingClientStateListener>()
+                    .onBillingSetupFinished(mockConnectionResultOK)
+            }
+        every { mockClientBuilder.build() } returns newMockBillingClient
+
+        // Act, Assert
+        assertEquals(newMockBillingClient, connection.getClient())
     }
 
     companion object {

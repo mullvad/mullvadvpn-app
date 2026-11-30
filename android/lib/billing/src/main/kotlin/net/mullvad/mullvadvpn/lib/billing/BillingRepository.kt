@@ -101,7 +101,7 @@ class BillingRepository(context: Context) {
         }
     }
 
-    fun endConnection() {
+    suspend fun endConnection() {
         billingClientConnection.endConnection()
     }
 

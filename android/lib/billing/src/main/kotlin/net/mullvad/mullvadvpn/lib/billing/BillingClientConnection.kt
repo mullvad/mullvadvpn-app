@@ -9,6 +9,7 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -56,13 +57,13 @@ class BillingClientConnection(
             val state = connectionState.first { it !is ConnectionState.Connecting }
 
             when (state) {
-                ConnectionState.Closed ->
-                    throw BillingException(
-                        responseCode = BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
-                        message = "Billing client is closed",
-                    )
                 ConnectionState.Connected ->
-                    client ?: error("Illegal state exception billing client is null")
+                    // Read on the dispatcher so that we don't race with endConnection
+                    withContext(connectionStateDispatcher) { client }
+                        ?: throw BillingException(
+                            responseCode = BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+                            message = "Billing client is closed",
+                        )
                 ConnectionState.Disconnected ->
                     throw BillingException(
                         responseCode = BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
@@ -72,16 +73,28 @@ class BillingClientConnection(
                 else -> error("Unexpected state: $state")
             }
         }
-            ?: throw BillingException(
-                responseCode = BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
-                message = "Timeout waiting for billing client to connect",
-            )
+            ?: run {
+                withContext(NonCancellable + connectionStateDispatcher) {
+                    if (connectionState.value is ConnectionState.Connecting) {
+                        // Since we can not guarantee that a connection will ever complete if we get
+                        // a timeout and no connection was completed, we will close the
+                        // connection so the next call will try to create a new client
+                        closeConnection()
+                    }
+                }
+                throw BillingException(
+                    responseCode = BillingClient.BillingResponseCode.SERVICE_DISCONNECTED,
+                    message = "Timeout waiting for billing client to connect",
+                )
+            }
     }
 
-    fun endConnection() {
+    suspend fun endConnection() = withContext(connectionStateDispatcher) { closeConnection() }
+
+    private fun closeConnection() {
         client?.endConnection()
-        connectionState.value = ConnectionState.Closed
         client = null
+        connectionState.value = ConnectionState.Disconnected
     }
 
     private fun startConnection(client: BillingClient) {
@@ -130,6 +143,4 @@ private sealed interface ConnectionState {
     data object Connected : ConnectionState
 
     data class Error(val exception: BillingException) : ConnectionState
-
-    data object Closed : ConnectionState
 }
