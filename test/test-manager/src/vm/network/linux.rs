@@ -206,6 +206,7 @@ async fn start_dnsmasq() -> Result<DhcpProcHandle> {
             prefix = TEST_SUBNET_IPV6.ip(),
             prefix_len = TEST_SUBNET_IPV6.prefix()
         ),
+        &format!("--ra-param={BRIDGE_NAME},10,1800"),
         "--no-hosts",
         "--keep-in-foreground",
         "--log-facility=-",
