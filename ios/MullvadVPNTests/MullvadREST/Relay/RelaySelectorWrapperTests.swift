@@ -200,4 +200,25 @@ class RelaySelectorWrapperTests: XCTestCase {
                 .selectRelays(tunnelSettings: settings, connectionAttemptCount: 0)
         )
     }
+
+    /// Reproduces a customer log where relay selection failed on the 3rd attempt (QUIC) as no entry relay supports it.
+    func testAutomaticObfuscationWithMultihopFailsOnThirdAttemptWhenEntryLacksQuic() throws {
+        let wrapper = RelaySelectorWrapper(relayCache: relayCache)
+
+        let settings = LatestTunnelSettings(
+            relayConstraints: RelayConstraints(
+                entryLocations: .only(UserSelectedRelays(locations: [.country("es")])),  // No QUIC support.
+                exitLocations: .only(UserSelectedRelays(locations: [.country("us")]))
+            ),
+            wireGuardObfuscation: WireGuardObfuscationSettings(state: .automatic),
+            tunnelMultihopState: .always
+        )
+
+        for attempt in 0..<UInt(ObfuscationMethodSelector.obfuscationOrder.count) {
+            XCTAssertNoThrow(
+                try wrapper.selectRelays(tunnelSettings: settings, connectionAttemptCount: attempt),
+                "Attempt \(attempt)"
+            )
+        }
+    }
 }
