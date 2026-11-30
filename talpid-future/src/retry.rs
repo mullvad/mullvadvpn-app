@@ -1,5 +1,5 @@
 //! This library provides utility functions and types for retrying futures.
-use rand::{Rng, distr::OpenClosed01};
+use rand::{RngExt, distr::OpenClosed01};
 use std::{ops::Deref, time::Duration};
 use talpid_time::sleep;
 

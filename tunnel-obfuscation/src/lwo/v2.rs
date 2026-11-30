@@ -8,7 +8,7 @@
 
 use fearless_simd::*;
 use fearless_simd_macros::simd;
-use rand::{Rng, RngCore};
+use rand::{Rng, RngExt};
 
 use crate::wireguard::{
     COOKIE_REPLY, DATA, DATA_OVERHEAD_SIZE, HANDSHAKE_INITIATION, HANDSHAKE_INITIATION_SIZE,
@@ -258,7 +258,6 @@ fn xor_data_protected_area<S: Simd>(
 #[cfg(test)]
 mod test {
     use super::*;
-    use rand::RngCore;
 
     const KEY: [u8; 32] = [0xef; 32];
 

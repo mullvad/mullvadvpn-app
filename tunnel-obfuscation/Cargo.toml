@@ -29,7 +29,7 @@ gotatun = { workspace = true, optional = true }
 itertools.workspace = true
 log = { workspace = true }
 mullvad-masque-proxy.workspace = true
-rand = { workspace = true, features = ["small_rng"] }
+rand.workspace = true
 safelog.workspace = true
 shadowsocks = { workspace = true }
 talpid-net.workspace = true

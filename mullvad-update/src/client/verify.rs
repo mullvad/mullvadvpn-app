@@ -60,7 +60,7 @@ impl Sha256Verifier {
 
 #[cfg(test)]
 mod test {
-    use rand::RngCore;
+    use rand::Rng;
     use sha2::Digest;
     use std::io::Cursor;
 

@@ -20,7 +20,7 @@ use std::{
 
 use itertools::Itertools;
 use rand::{
-    Rng,
+    RngExt,
     seq::{IndexedRandom, IteratorRandom},
 };
 

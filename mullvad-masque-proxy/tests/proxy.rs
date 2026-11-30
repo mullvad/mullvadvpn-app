@@ -8,7 +8,7 @@ use bytes::BytesMut;
 use mullvad_masque_proxy::MIN_IPV4_MTU;
 use mullvad_masque_proxy::server::AllowedIps;
 use mullvad_masque_proxy::server::ServerParams;
-use rand::RngCore;
+use rand::Rng;
 
 use mullvad_masque_proxy::client;
 use mullvad_masque_proxy::server;

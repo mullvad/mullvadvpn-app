@@ -1404,7 +1404,7 @@ dependencies = [
  "idna",
  "ipnet",
  "jni 0.22.4",
- "rand 0.10.2",
+ "rand 0.10.4",
  "rustls",
  "thiserror 2.0.18",
  "tinyvec",
@@ -1426,7 +1426,7 @@ dependencies = [
  "jni 0.22.4",
  "once_cell",
  "prefix-trie",
- "rand 0.10.2",
+ "rand 0.10.4",
  "ring",
  "thiserror 2.0.18",
  "tinyvec",
@@ -1448,7 +1448,7 @@ dependencies = [
  "moka",
  "once_cell",
  "parking_lot",
- "rand 0.10.2",
+ "rand 0.10.4",
  "rustls",
  "smallvec",
  "thiserror 2.0.18",
@@ -2392,7 +2392,7 @@ dependencies = [
  "itertools 0.14.0",
  "log",
  "mullvad-types",
- "rand 0.9.4",
+ "rand 0.10.4",
  "talpid-types",
  "thiserror 2.0.18",
  "vec1",
@@ -2437,7 +2437,7 @@ dependencies = [
  "mullvad-api-constants",
  "mullvad-tls-client",
  "mullvad-version",
- "rand 0.9.4",
+ "rand 0.10.4",
  "serde",
  "serde_json",
  "sha2 0.10.9",
@@ -3020,9 +3020,9 @@ dependencies = [
 
 [[package]]
 name = "rand"
-version = "0.10.2"
+version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c7f5fa3a058cd35567ef9bfa5e75732bee0f9e4c55fa90477bef2dfcdbc4be80"
+checksum = "8f6fa277c67e6ea590466f04c3fe82cb509f0864fe470643e5570de9514a9b11"
 dependencies = [
  "chacha20 0.10.2",
  "getrandom 0.4.2",
@@ -3425,7 +3425,7 @@ dependencies = [
  "ctr",
  "hkdf",
  "md-5",
- "rand 0.10.2",
+ "rand 0.10.4",
  "sha1",
 ]
 
@@ -3673,7 +3673,7 @@ dependencies = [
 name = "talpid-future"
 version = "0.0.0"
 dependencies = [
- "rand 0.9.4",
+ "rand 0.10.4",
  "talpid-time",
 ]
 
@@ -3746,7 +3746,7 @@ dependencies = [
  "opentelemetry",
  "opentelemetry-semantic-conventions",
  "pin-project",
- "rand 0.10.2",
+ "rand 0.10.4",
  "serde",
  "static_assertions",
  "tarpc-plugins",
@@ -3866,7 +3866,7 @@ dependencies = [
  "mullvad-paths",
  "nix 0.30.1",
  "plist",
- "rand 0.10.2",
+ "rand 0.10.4",
  "rs-release",
  "serde_json",
  "socket2 0.5.10",
