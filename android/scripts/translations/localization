@@ -98,14 +98,17 @@ function download_app_translations {
     log_header "Downloading app translations from crowdin"
     crowdin download
 
+    gradle_args=()
     if [ "$skip_missing_check" = false ]; then
         log "Checking for missing translations"
-        pushd "$ANDROID_ROOT"
-        ./gradlew -Pmullvad.app.lint.failOnMissingTranslations=true :lib:ui:resource:lintDebug
-        popd
+        gradle_args+=("-Pmullvad.app.lint.failOnMissingTranslations=true")
     else
         log_warn "Skipping check for missing translations"
     fi
+
+    pushd "$ANDROID_ROOT"
+    ./gradlew "${gradle_args[@]}" :lib:ui:resource:lintDebug
+    popd
 
     log "Committing app translations"
     commit_all_changes "Update app translations"
