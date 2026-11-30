@@ -22,12 +22,16 @@ import org.junit.jupiter.api.Test
 class RelayListRepositoryTest {
     private val mockManagementService: ManagementService = mockk()
     private val mockTranslationRepository: RelayLocationTranslationRepository = mockk()
+    private val mockLanguageRepository: LanguageRepository = mockk()
 
     private lateinit var relayListRepository: RelayListRepository
     private lateinit var defaultLocale: Locale
 
     private val countriesFlow = MutableStateFlow<List<RelayItem.Location.Country>>(emptyList())
-    private val translationsFlow = MutableStateFlow<Translations>(emptyMap())
+    private val translationsFlow =
+        MutableStateFlow(
+            LocationTranslations(target = Locale.ENGLISH, emptyMap()),
+        )
 
     @BeforeEach
     fun setup() {
@@ -40,6 +44,7 @@ class RelayListRepositoryTest {
             RelayListRepository(
                 managementService = mockManagementService,
                 translationRepository = mockTranslationRepository,
+                languageRepository = mockLanguageRepository,
                 dispatcher = UnconfinedTestDispatcher(),
             )
     }
@@ -52,10 +57,12 @@ class RelayListRepositoryTest {
     @Test
     fun countriesShouldBeSortedUsingTheCurrentLocale() = runTest {
         // Arrange
-        Locale.setDefault(Locale.forLanguageTag("pt"))
+        val portuguese = Locale.forLanguageTag("pt")
+        Locale.setDefault(portuguese)
         val countries = listOf(country("Zimbabwe"), country("Áustria"), country("Albânia"))
         countriesFlow.value = countries
-        translationsFlow.value = countries.identityTranslations()
+        translationsFlow.value = countries.identityTranslations(portuguese)
+        every { mockLanguageRepository.getSupportedLocaleOrEnglish(any()) } returns portuguese
 
         // Act, Assert
         relayListRepository.relayList.test {
@@ -68,10 +75,12 @@ class RelayListRepositoryTest {
     @Test
     fun citiesShouldBeSortedUsingTheCurrentLocale() = runTest {
         // Arrange
-        Locale.setDefault(Locale.forLanguageTag("pt"))
+        val portuguese = Locale.forLanguageTag("pt")
+        Locale.setDefault(portuguese)
         val countries = listOf(country("Espanha", listOf("Zaragoza", "Ávila", "Barcelona")))
         countriesFlow.value = countries
-        translationsFlow.value = countries.identityTranslations()
+        translationsFlow.value = countries.identityTranslations(portuguese)
+        every { mockLanguageRepository.getSupportedLocaleOrEnglish(any()) } returns portuguese
 
         // Act, Assert
         relayListRepository.relayList.test {
@@ -98,9 +107,14 @@ class RelayListRepositoryTest {
             countryName = countryName,
         )
 
-    private fun List<RelayItem.Location.Country>.identityTranslations(): Translations =
-        flatMap { country ->
-            listOf(country.name) + country.cities.map { it.name }
-        }
-        .associateWith { it }
+    private fun List<RelayItem.Location.Country>.identityTranslations(
+        locale: Locale,
+    ): LocationTranslations =
+        LocationTranslations(
+            target = locale,
+            translations = flatMap { country ->
+                    listOf(country.name) + country.cities.map { it.name }
+                }
+                    .associateWith { it },
+        )
 }

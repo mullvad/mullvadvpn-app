@@ -19,17 +19,20 @@ class ConnectionProxy(
     val tunnelState =
         combine(managementService.tunnelState, translationRepository.translations) {
             tunnelState,
-            translations ->
-            tunnelState.translateLocations(translations)
+            locationTranslations ->
+            tunnelState.translateLocations(locationTranslations)
         }
 
-    private fun TunnelState.translateLocations(translations: Map<String, String>): TunnelState {
+    private fun TunnelState.translateLocations(
+        locationTranslations: LocationTranslations,
+    ): TunnelState {
+        val translations = locationTranslations.translations
         return when (this) {
             is TunnelState.Connecting -> copy(location = location?.translate(translations))
             is TunnelState.Disconnected -> copy(location = location?.translate(translations))
-            is TunnelState.Disconnecting -> this
-            is TunnelState.Error -> this
             is TunnelState.Connected -> copy(location = location?.translate(translations))
+            is TunnelState.Disconnecting,
+            is TunnelState.Error -> this
         }
     }
 
