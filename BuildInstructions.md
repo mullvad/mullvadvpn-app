@@ -14,26 +14,15 @@ These are instructions on how to build the app on desktop platforms. See the
     .scripts/setup-rust install-hook
     ```
 
-- You need Node.js and npm. You can find the exact versions in the `volta` section of
-  `desktop/package.json`. The toolchain is managed by volta. This is optional if using `--daemon-only`.
-
-  - Linux
-
-    Follow instructions on [volta.sh](https://volta.sh/)
-
-  - macOS
-
-    ```bash
-    brew install volta && volta setup
-    ````
-
-  - Windows
-
-    ```bash
-    winget install Volta.Volta
-    # (may require restarting shell/cmd first)
-    volta setup
-    ```
+- You need Node.js and npm. You can find the exact version of `node` in the `desktop/.nvmrc` file and
+  the version of `npm` required is the one bundled by the `node` version. The toolchain is managed by
+  `nvm`. This is optional if using `--daemon-only`.
+  - First install `nvm`
+    - macOS/Linux/WSL
+      Follow instructions on the Github page for [nvm](https://github.com/nvm-sh/nvm)
+    - Windows
+      Follow the same installation instructions as for macOS/Linux/WSL in `Git bash` [Git for Windows]
+  - Run `nvm install`, this will need to be executed every time the `node` version in `.nvmrc` is updated.
 
 - **`bash` must be installed and available in PATH on all platforms**. This is required for building
   the desktop app:
