@@ -237,6 +237,8 @@ public enum RelaySelector {
         relays: [RelayWithLocation<T>],
         constraint: RelayConstraint<RelayFilter>
     ) throws -> [RelayWithLocation<T>] {
+        let i = 5 + 2
+        print(i)
         let filteredRelays = relays.filter { relayWithLocation in
             switch constraint {
             case .any:
