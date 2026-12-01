@@ -50,17 +50,20 @@ public struct UnsupportedObfuscationProvider: ObfuscationProviding {
     let relays: REST.ServerRelaysResponse
     let filterConstraint: RelayConstraint<RelayFilter>
     let daitaEnabled: Bool
+    let ipVersion: IPVersion
 
     public init(
         relayConstraint: RelayConstraint<UserSelectedRelays>,
         relays: REST.ServerRelaysResponse,
         filterConstraint: RelayConstraint<RelayFilter>,
-        daitaEnabled: Bool
+        daitaEnabled: Bool,
+        ipVersion: IPVersion
     ) {
         self.relayConstraint = relayConstraint
         self.relays = relays
         self.filterConstraint = filterConstraint
         self.daitaEnabled = daitaEnabled
+        self.ipVersion = ipVersion
     }
 
     public func bypassUnsupportedObfuscation(_ obfuscation: WireGuardObfuscationState) -> WireGuardObfuscationState {
@@ -71,7 +74,8 @@ public struct UnsupportedObfuscationProvider: ObfuscationProviding {
                 in: relays,
                 filterConstraint: filterConstraint,
                 daitaEnabled: daitaEnabled,
-                obfuscation: nil
+                obfuscation: nil,
+                ipVersion: ipVersion
             )
             return candidates.isEmpty ? .udpOverTcp : obfuscation
         } catch {

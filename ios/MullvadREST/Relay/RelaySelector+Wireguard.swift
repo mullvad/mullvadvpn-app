@@ -21,7 +21,8 @@ extension RelaySelector {
             filterConstraint: RelayConstraint<RelayFilter>,
             daitaEnabled: Bool,
             obfuscation: RelayObfuscation?,
-            includeInactive: Bool = false
+            includeInactive: Bool = false,
+            ipVersion: IPVersion
         ) throws -> [RelayWithLocation<REST.ServerRelay>] {
             let mappedRelays = RelayWithLocation.locateRelays(
                 relays: relays.wireguard.relays,
