@@ -18,8 +18,8 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 class SplashViewModel(
     private val accountRepository: AccountRepository,
     private val deviceRepository: DeviceRepository,
-    private val splashCompleteRepository: SplashCompleteRepository,
     private val preferencesRepository: UserPreferencesRepository,
+    splashCompleteRepository: SplashCompleteRepository,
 ) : ViewModel() {
 
     val uiSideEffect = flow {

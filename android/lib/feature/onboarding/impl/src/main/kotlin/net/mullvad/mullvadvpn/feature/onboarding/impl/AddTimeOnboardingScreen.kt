@@ -29,6 +29,7 @@ import net.mullvad.mullvadvpn.feature.addtime.api.VerificationPendingNavKey
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingStep
+import net.mullvad.mullvadvpn.feature.redeemvoucher.api.RedeemVoucherNavKey
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
 import net.mullvad.mullvadvpn.lib.common.compose.dropUnlessResumed
 import net.mullvad.mullvadvpn.lib.payment.model.PaymentStatus
@@ -55,7 +56,7 @@ private fun PreviewAddTimeOnboardingScreen() {
 
 @Composable
 @Suppress("LongMethod")
-fun AddTimeOnboarding(navKey: OnboardingNavKey, navigator: Navigator) {
+fun AddTimeOnboarding(navigator: Navigator) {
     val activity = LocalActivity.current as ComponentActivity
     val vm: AddTimeOnboardingViewModel = koinViewModel { parametersOf(activity.lifecycle) }
     val state by vm.uiState.collectAsStateWithLifecycle()
@@ -72,9 +73,11 @@ fun AddTimeOnboarding(navKey: OnboardingNavKey, navigator: Navigator) {
         }
     }
 
-    val isTopOfBackStack = navigator.state.backStack.lastOrNull() == navKey
-    LaunchedEffect(timeAdded, isTopOfBackStack) {
-        if (!timeAdded || !isTopOfBackStack) {
+    val backstackTop = navigator.topOrNull()
+    LaunchedEffect(timeAdded, backstackTop) {
+        // Redeem Voucher shows its own confirmation dialog so only navigate when the user has
+        // dismissed it.
+        if (!timeAdded || backstackTop == RedeemVoucherNavKey) {
             return@LaunchedEffect
         }
         // Consume the event before navigating so a recomposition cannot navigate twice.

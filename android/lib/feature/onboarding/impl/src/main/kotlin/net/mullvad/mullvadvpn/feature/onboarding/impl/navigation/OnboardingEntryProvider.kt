@@ -18,7 +18,7 @@ fun EntryProviderScope<NavKey2>.onboardingEntry(navigator: Navigator) {
         metadata = slideInHorizontalTransition(),
     ) { navKey ->
         when (navKey.step) {
-            OnboardingStep.AddTime -> AddTimeOnboarding(navKey = navKey, navigator = navigator)
+            OnboardingStep.AddTime -> AddTimeOnboarding(navigator = navigator)
             OnboardingStep.Notifications -> NotificationsOnboarding(navigator = navigator)
             GoodToKnowStep.GoodToKnow1 -> GoodToKnowOnboarding1(navigator = navigator)
             GoodToKnowStep.GoodToKnow2 -> GoodToKnowOnboarding2(navigator = navigator)
