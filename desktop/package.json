@@ -34,10 +34,6 @@
     "node": ">=16",
     "npm": ">=8.3"
   },
-  "volta": {
-    "node": "24.22.3",
-    "npm": "12.2.3"
-  },
   "packageManager": "npm@12.2.3+sha512.a2f98d4517bbe89bdca7513a88e78f43a1fd66be1730eaea81f69e18d86d46f3f75d29762e8fdaf42d4de7f8d194b2ebb2a09e9bfa268067591e96796baca7d5",
   "overrides": {
     "styled-components": {
