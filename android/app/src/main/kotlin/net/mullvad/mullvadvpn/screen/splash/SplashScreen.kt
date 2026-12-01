@@ -55,7 +55,10 @@ fun Splash(navigator: Navigator) {
             SplashUiSideEffect.NavigateToOutOfTime ->
                 navigator.navigate(OutOfTimeNavKey, clearBackStack = true)
             SplashUiSideEffect.NavigateToWelcome ->
-                navigator.navigate(WelcomeNavKey, clearBackStack = true)
+                navigator.navigate(
+                    WelcomeNavKey(showPasswordManager = false),
+                    clearBackStack = true,
+                )
             is SplashUiSideEffect.NavigateToOnboarding -> {
                 navigator.navigate(OnboardingNavKey(it.step), clearBackStack = true)
             }

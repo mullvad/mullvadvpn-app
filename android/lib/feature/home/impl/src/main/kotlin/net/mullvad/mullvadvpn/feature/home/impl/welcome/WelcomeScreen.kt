@@ -64,6 +64,7 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Content|TunnelConnected")
 @Composable
@@ -83,8 +84,8 @@ private fun PreviewWelcomeScreen(
 }
 
 @Composable
-fun Welcome(navigator: Navigator) {
-    val vm = koinViewModel<WelcomeViewModel>()
+fun Welcome(navigator: Navigator, showPasswordManager: Boolean) {
+    val vm = koinViewModel<WelcomeViewModel> { parametersOf(showPasswordManager) }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }

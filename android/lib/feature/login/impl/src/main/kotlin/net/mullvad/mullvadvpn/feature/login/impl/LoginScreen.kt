@@ -184,7 +184,7 @@ fun Login(
     CollectSideEffectWithLifecycle(vm.uiSideEffect) {
         when (it) {
             LoginUiSideEffect.NavigateToWelcome ->
-                navigator.navigate(WelcomeNavKey, clearBackStack = true)
+                navigator.navigate(WelcomeNavKey(showPasswordManager = true), clearBackStack = true)
             is LoginUiSideEffect.NavigateToConnect ->
                 navigator.navigate(ConnectNavKey, clearBackStack = true)
             is LoginUiSideEffect.TooManyDevices ->
