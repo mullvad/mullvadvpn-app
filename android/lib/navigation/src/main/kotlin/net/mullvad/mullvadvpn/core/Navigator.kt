@@ -95,6 +95,9 @@ class Navigator(
         return didPop
     }
 
+    /** Returns the current top entry of the backstack or null if the stack is empty. */
+    fun topOrNull(): NavKey2? = state.backStack.lastOrNull()
+
     private fun tryPop(): Boolean =
         if (state.backStack.size > 1) {
             state.backStack.removeLastOrNull()

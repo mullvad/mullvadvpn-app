@@ -6,7 +6,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -49,7 +48,7 @@ class AddTimeOnboardingViewModel(
                 AddTimeOnboardingUiState(),
             )
 
-    val uiSideEffect: SharedFlow<UiSideEffect> =
+    val uiSideEffect: Flow<UiSideEffect> =
         combine(
                 accountRepository.accountData,
                 userPreferencesRepository.onboardingCheckpoint(),
@@ -66,10 +65,6 @@ class AddTimeOnboardingViewModel(
                 paymentUseCase.resetPurchaseResult()
                 accountRepository.resetIsNewAccount()
             }
-            .shareIn(
-                viewModelScope,
-                started = SharingStarted.WhileSubscribed(VIEW_MODEL_STOP_TIMEOUT),
-            )
 
     init {
         viewModelScope.launch {

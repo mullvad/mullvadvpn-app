@@ -12,6 +12,7 @@ dependencies {
     implementation(projects.lib.feature.onboarding.api)
     implementation(projects.lib.feature.home.api)
     implementation(projects.lib.feature.addtime.api)
+    implementation(projects.lib.feature.redeemvoucher.api)
     implementation(projects.lib.repository)
     implementation(projects.lib.usecase)
     implementation(projects.lib.userPreferences)
