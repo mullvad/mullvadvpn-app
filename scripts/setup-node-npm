@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+#
+# Installs the node and npm toolchains .
+# To use this script `nvm`` must be installed first.
+
+set -eu
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/.."
+
+source scripts/utils/log
+
+function main {
+    if [[ $# -eq 0 ]]; then
+        print_usage
+        exit 1
+    fi
+
+    case "$1" in
+    "bootstrap")
+        bootstrap
+        ;;
+    "install-hook")
+        install_hook
+        ;;
+    "manage")
+        manage
+        ;;
+    "manage-node")
+        manage_node
+        ;;
+    "manage-npm")
+        manage_npm
+        ;;
+    "--help")
+        print_usage
+        exit 0
+        ;;
+    *)
+        log_error "Invalid argument: \`$1\`"
+        print_usage
+        exit 1
+        ;;
+    esac
+}
+
+function print_usage {
+    log "Setup automatic management of node and npm versions"
+    log ""
+    log "Usage: setup-node-npm bootstrap|manage|manage-node|manage-npm|install-hook"
+    log "  bootstrap                  Run setup to bootstrap managed node and npm environment"
+    log "  install-hook               Copies the setup-node-npm-post-checkout file to .git/hooks/post-checkout"
+    log "  manage                     Run setup to automatically manage both node and npm versions"
+    log "  manage-node                Run setup to automatically manage node version"
+    log "  manage-npm                 Run setup to automatically manage npm for the current version of node"
+}
+
+function bootstrap {
+    # Copy default-packages to the NVM_DIR in order for nvm to automatically
+    # install them globally after node version is changed
+    cp desktop/.nvm/default-packages $NVM_DIR
+}
+
+function install_hook {
+    local hook=$SCRIPT_DIR/../.git/hooks/post-checkout
+    if [[ -f "$hook" ]]; then
+        log_error "$(realpath "$hook") file already exists - will not overwrite"
+        exit 1
+    else
+        cp "$SCRIPT_DIR/setup-node-npm-post-checkout" "$hook"
+        chmod +x "$hook"
+        log "Hook installed."
+    fi
+}
+
+function manage {
+    log "Installing node and npm versions"
+
+    bootstrap
+    manage_node
+    manage_npm
+}
+
+function manage_node {
+    pushd desktop
+    # Use nvm to install and switch to the specified node version
+    nvm install
+    nvm use
+    popd
+} 
+
+function manage_npm {
+    pushd desktop
+    # Enable corepack to manage npm for this node version
+    corepack enable npm
+    # Install and switch to the specified npm version
+    corepack install
+    popd
+}
+
+if [[ ! -d "$NVM_DIR" ]]; then
+    echo "Unable to detect nvm installation directory. Make sure nvm is installed and NVM_DIR is set correctly."
+    echo "If you just installed nvm you might need to restart your shell."
+    exit 1
+else
+    # Source nvm.sh to make sure the `nvm` function is available
+    . $NVM_DIR/nvm.sh
+fi
+
+# Run script
+main "$@"
