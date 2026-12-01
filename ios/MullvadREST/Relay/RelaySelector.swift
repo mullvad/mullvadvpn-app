@@ -72,6 +72,7 @@ public enum RelaySelector {
         daitaEnabled: Bool,
         relays: [RelayWithLocation<T>],
         obfuscation: RelayObfuscation?,
+        ipVersion: IPVersion,
         includeInactive: Bool = false
     ) throws -> [RelayWithLocation<T>] {
         // Filter on various settings and constraints.
@@ -79,7 +80,7 @@ public enum RelaySelector {
         filteredRelays = try filterByFilterConstraint(relays: filteredRelays, constraint: filterConstraint)
         filteredRelays = try filterByLocationConstraint(relays: filteredRelays, constraint: relayConstraint)
         filteredRelays = try filterByDaita(relays: filteredRelays, daitaEnabled: daitaEnabled)
-        filteredRelays = try filterByObfuscation(relays: filteredRelays, obfuscation: obfuscation)
+        filteredRelays = try filterByObfuscation(relays: filteredRelays, obfuscation: obfuscation, ipVersion: ipVersion)
         return filterByCountryInclusion(relays: filteredRelays, constraint: relayConstraint)
     }
 
@@ -213,7 +214,8 @@ public enum RelaySelector {
 
     private static func filterByObfuscation<T: AnyRelay>(
         relays: [RelayWithLocation<T>],
-        obfuscation: RelayObfuscation?
+        obfuscation: RelayObfuscation?,
+        ipVersion: IPVersion,
     ) throws -> [RelayWithLocation<T>] {
         guard let obfuscation, ![.automatic, .off].contains(obfuscation.method) else {
             return relays
