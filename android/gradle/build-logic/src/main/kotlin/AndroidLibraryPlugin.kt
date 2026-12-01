@@ -6,7 +6,6 @@ import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
-import utilities.libs
 
 class AndroidLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) {
@@ -15,15 +14,7 @@ class AndroidLibraryPlugin : Plugin<Project> {
             apply(plugin = "mullvad.kotlin-toolchain")
             apply(plugin = "mullvad.detekt-config")
 
-            extensions.configure<LibraryExtension> {
-                compileSdk = libs.findVersion("compile-sdk-major").get().toString().toInt()
-                compileSdkMinor = libs.findVersion("compile-sdk-minor").get().toString().toInt()
-                buildToolsVersion = libs.findVersion("build-tools").get().toString()
-
-                defaultConfig { minSdk = libs.findVersion("min-sdk").get().toString().toInt() }
-
-                buildFeatures { buildConfig = true }
-            }
+            extensions.configure<LibraryExtension> { buildFeatures { buildConfig = true } }
             extensions.configure<KotlinAndroidProjectExtension> {
                 compilerOptions { allWarningsAsErrors = true }
             }

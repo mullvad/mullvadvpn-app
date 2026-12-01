@@ -46,15 +46,9 @@ val appVersion = appVersionProvider.get()
 
 android {
     namespace = "net.mullvad.mullvadvpn"
-    compileSdk = libs.versions.compile.sdk.major.get().toInt()
-    compileSdkMinor = libs.versions.compile.sdk.minor.get().toInt()
-    buildToolsVersion = libs.versions.build.tools.get()
-    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         applicationId = "net.mullvad.mullvadvpn"
-        minSdk = libs.versions.min.sdk.get().toInt()
-        targetSdk = libs.versions.target.sdk.get().toInt()
         versionCode = appVersion.code
         versionName = appVersion.name.value
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
