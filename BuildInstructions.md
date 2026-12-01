@@ -14,6 +14,13 @@ These are instructions on how to build the app on desktop platforms. See the
     .scripts/setup-rust install-hook
     ```
 
+- **`bash` must be installed and available in PATH on all platforms**. This is required for building
+  the desktop app:
+- Bash version 4.2 or later is required for all platforms and must be added to your PATH environment variable.
+  - Linux: Bash is typically installed by default, otherwise refer to your distribution for instructions on how to install it.
+  - macOS: The default installed version (3.2.5) is not supported. Install a newer version via Homebrew: `brew install bash`
+  - Windows: Install [Git for Windows] which includes Git Bash and other required unix utilities.
+
 - You need Node.js and npm. You can find the exact version of `node` in the `desktop/.nvmrc` file and
   the exact version of `npm` in the `packageManager` section in `desktop/package.json`. The toolchain
   is managed by `nvm` and `corepack` for `node` and `npm` respectively. This is optional if using `--daemon-only`.
@@ -38,16 +45,8 @@ These are instructions on how to build the app on desktop platforms. See the
   - `protobuf-devel` on Fedora.
   - `libprotobuf-dev` and `protobuf-compiler` on Debian/Ubuntu.
 
-- **`bash` must be installed and available in PATH on all platforms**. This is required for building
-  the desktop app:
-- Bash version 4.2 or later is required for all platforms and must be added to your PATH environment variable.
-  - Linux: Bash is typically installed by default, otherwise refer to your distribution for instructions on how to install it.
-  - macOS: The default installed version (3.2.5) is not supported. Install a newer version via Homebrew: `brew install bash`
-  - Windows: Install [Git for Windows] which includes Git Bash and other required unix utilities.
-
 - Install `podman`: https://podman.io/
   - Used to generate gRPC bindings for the Electron app.
-
 
 [Git for Windows]: https://git-scm.com/download/win
 
@@ -76,9 +75,9 @@ sudo dnf install rpm-build
 This is supported on Linux (x86_64) as well as macOS (x86_64 and aarch64).
 [Install nix](./android/docs/BuildInstructions.md#Build-using-nix-devshell) if you haven't already.
 
-   ```bash
-   nix develop
-   ```
+```bash
+nix develop
+```
 
 #### direnv
 
@@ -140,7 +139,7 @@ for ARM64 on x64. This requires:
 rustup target add aarch64-pc-windows-msvc
 ```
 
-### Compiling *on* Windows Arm
+### Compiling _on_ Windows Arm
 
 In addition to the above requirements:
 
@@ -157,9 +156,11 @@ In addition to the above requirements:
 The simplest way to build the entire app and generate an installer is to just run the build script.
 `--optimize` can be added to enable compiler optimizations. This will take longer to build but will
 produce a smaller installer and installed binaries:
+
 ```bash
 ./build.sh [--optimize]
 ```
+
 This should produce an installer exe, pkg or rpm+deb file in the `dist/` directory.
 
 Building this requires at least 1GB of memory.
@@ -206,16 +207,19 @@ You may have to specify `USE_SYSTEM_FPM=true` to generate the deb/rpm packages.
 These instructions are for building, packaging and installing the Mullvad VPN daemon and CLI interface for use with RISC-V systems. It includes support for RVA22 and RVA23 profiles; for example, on Framework Laptop 13 with [DeepComputing RISC-V Mainboards](https://frame.work/marketplace/mainboards?search=risc-v) running Ubuntu.
 
 Build and package:
+
 ```bash
 ./build.sh --daemon-only --optimize
 ```
 
 Install on Debian/Ubuntu:
+
 ```bash
 sudo dpkg -i dist/mullvad-vpn-daemon_<version>_riscv64.deb
 ```
 
 Install on Fedora:
+
 ```bash
 sudo dnf install dist/mullvad-vpn-daemon_<version>_riscv64.rpm
 ```
@@ -223,6 +227,7 @@ sudo dnf install dist/mullvad-vpn-daemon_<version>_riscv64.rpm
 ### Cross-compiling for RISC-V from other hosts such as Debian/Ubuntu AMD64
 
 Install dependencies:
+
 ```bash
 # As root
 dpkg --add-architecture riscv64 && \
@@ -231,18 +236,21 @@ dpkg --add-architecture riscv64 && \
 ```
 
 Add target to Rust toolchain:
+
 ```bash
 rustup target add riscv64gc-unknown-linux-gnu
 ```
 
 Update your local Cargo configuration to use the correct linker and libraries, add the
 following `~/.cargo/config.toml`:
+
 ```
 [target.riscv64gc-unknown-linux-gnu]
 linker = "riscv64-linux-gnu-gcc"
 ```
 
 Build and package:
+
 ```bash
 TARGETS="riscv64gc-unknown-linux-gnu" ./build.sh --daemon-only --optimize
 ```
@@ -252,47 +260,52 @@ TARGETS="riscv64gc-unknown-linux-gnu" ./build.sh --daemon-only --optimize
 This section is for building the system service individually.
 
 1. On Windows, copy the `wintun.dll` next to the daemon binary:
-    ```bash
-    cp dist-assets/binaries/x86_64-pc-windows-msvc/wintun.dll target/debug/
-    ```
+
+   ```bash
+   cp dist-assets/binaries/x86_64-pc-windows-msvc/wintun.dll target/debug/
+   ```
 
 1. Build the system daemon plus the other Rust tools and programs:
-    ```bash
-    cargo build
-    ```
+
+   ```bash
+   cargo build
+   ```
 
 1. On Windows, the daemon must be run as the SYSTEM user. You can use
-    [PsExec](https://docs.microsoft.com/en-us/sysinternals/downloads/psexec) to launch
-    an elevated bash instance before starting the daemon in it:
-    ```
-    psexec64 -i -s bash.exe
-    ```
+   [PsExec](https://docs.microsoft.com/en-us/sysinternals/downloads/psexec) to launch
+   an elevated bash instance before starting the daemon in it:
+
+   ```
+   psexec64 -i -s bash.exe
+   ```
 
 1. Run the daemon with verbose logging (from the root directory of the project):
-    ```bash
-    sudo MULLVAD_RESOURCE_DIR="./dist-assets" ./target/debug/mullvad-daemon -vv
-    ```
-    Leave out `sudo` on Windows. The daemon must run as root since it modifies the firewall and sets
-    up virtual network interfaces etc.
+   ```bash
+   sudo MULLVAD_RESOURCE_DIR="./dist-assets" ./target/debug/mullvad-daemon -vv
+   ```
+   Leave out `sudo` on Windows. The daemon must run as root since it modifies the firewall and sets
+   up virtual network interfaces etc.
 
 # Building and running the desktop app
 
 This section is for building the desktop app individually.
 
 1. Go to the `desktop` directory
+
    ```bash
    cd desktop
    ```
 
 1. Install all the JavaScript dependencies by running:
-    ```bash
-    npm run install
-    ```
+
+   ```bash
+   npm run install
+   ```
 
 1. Start the Electron app in development mode by running:
-    ```bash
-    npm run -w mullvad-vpn develop
-    ```
+   ```bash
+   npm run -w mullvad-vpn develop
+   ```
 
 If you change any javascript file while the development mode is running it will automatically
 transpile and reload the file so that the changes are visible almost immediately.
