@@ -42,7 +42,7 @@ Android Studio, see the [debug instructions](DebugInstructions.md).
 
 1. Install the NDK. The build doesn't download it, so this is needed even if you already use Android
    Studio: in **Settings > Languages & Frameworks > Android SDK > SDK Tools**, check **Show Package
-   Details**, select **NDK (Side by side)** version `27.3.13750724` (the `ndk` version in
+   Details**, select **NDK (Side by side)** version `30.0.16248370` (the `ndk` version in
    [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)) and click **Apply**.
 
 1. Open the `android` directory in Android Studio and click **Run**.
@@ -117,7 +117,7 @@ This works on Linux and macOS.
    - Accept the SDK licenses and install the NDK:
       ```bash
       yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-      "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.3.13750724"
+      "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;30.0.16248370"
       ```
    The build downloads the SDK platform and build tools it needs.
 1. Build a debug APK from the `android` directory:
@@ -140,10 +140,10 @@ with the NDK installed. If you set it up as in the [quick start](#quick-start-wi
 that's `~/Library/Android/sdk` on macOS and `~/Android/Sdk` on Linux. The NDK toolchain directory
 is `darwin-x86_64` on macOS (also on Apple silicon) and `linux-x86_64` on Linux, which the `uname`
 call picks. The versions must match [`gradle/libs.versions.toml`](../gradle/libs.versions.toml):
-`27.3.13750724` is the `ndk` version and the `28` in the compiler names is the `min-sdk` version.
+`30.0.16248370` is the `ndk` version and the `28` in the compiler names is the `min-sdk` version.
 
 ```bash
-export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.3.13750724"
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/30.0.16248370"
 export NDK_TOOLCHAIN_DIR="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$(uname -s | tr '[:upper:]' '[:lower:]')-x86_64/bin"
 export AR_aarch64_linux_android="$NDK_TOOLCHAIN_DIR/llvm-ar"
 export AR_armv7_linux_androideabi="$NDK_TOOLCHAIN_DIR/llvm-ar"

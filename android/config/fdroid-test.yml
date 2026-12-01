@@ -50,7 +50,7 @@ Builds:
       # This is to increase stability of CI builds which could otherwise crash due to OOM.
       - export GRADLE_OPTS='-Dorg.gradle.jvmargs=-Xmx4096M -Dkotlin.daemon.jvm.options="-Xmx4096M"'
       - gradle --console plain fdroidRelease
-    ndk: 27.3.13750724
+    ndk: 30.0.16248370
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android/[0-9]{4}\.[0-9]+$
