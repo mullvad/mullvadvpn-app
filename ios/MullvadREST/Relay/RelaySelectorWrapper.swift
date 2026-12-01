@@ -54,15 +54,16 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
         ).obfuscate()
 
         let findCandidates:
-            (REST.ServerRelaysResponse, Bool, RelayConstraint, RelayConstraint, RelayObfuscation?) throws
-                -> [RelayWithLocation<REST.ServerRelay>] = { relays, daitaEnabled, locations, filter, obfuscation in
+            (REST.ServerRelaysResponse, Bool, RelayConstraint, RelayConstraint, RelayObfuscation?, IPVersion) throws
+                -> [RelayWithLocation<REST.ServerRelay>] = { relays, daitaEnabled, locations, filter, obfuscation, ipVersion in
                     try RelaySelector.WireGuard.findCandidates(
                         by: locations,
                         in: relays,
                         filterConstraint: filter,
                         daitaEnabled: daitaEnabled,
                         obfuscation: obfuscation,
-                        includeInactive: includeInactive
+                        includeInactive: includeInactive,
+                        ipVersion: ipVersion
                     )
                 }
 
@@ -75,14 +76,16 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.daita.isEnabled,
                     tunnelSettings.relayConstraints.entryLocations,
                     tunnelSettings.relayConstraints.entryFilter,
-                    obfuscation
+                    obfuscation,
+                    tunnelSettings.ipVersion
                 )) ?? [],
                 exitRelays: (try? findCandidates(
                     relays,
                     false,
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
-                    nil
+                    nil,
+                    .automatic
                 )) ?? []
             )
         } else if tunnelSettings.tunnelMultihopState.isAlways {
@@ -92,14 +95,16 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.daita.isEnabled,
                     tunnelSettings.relayConstraints.entryLocations,
                     tunnelSettings.relayConstraints.entryFilter,
-                    obfuscation
+                    obfuscation,
+                    tunnelSettings.ipVersion
                 )) ?? [],
                 exitRelays: (try? findCandidates(
                     relays,
                     false,
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
-                    nil
+                    nil,
+                    .automatic
                 )) ?? []
             )
         } else {
@@ -110,7 +115,8 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.daita.isEnabled,
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
-                    obfuscation
+                    obfuscation,
+                    .automatic
                 )) ?? []
             )
         }
