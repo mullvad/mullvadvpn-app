@@ -178,7 +178,7 @@ impl RelaySelector {
 
         let obfuscator = endpoint_set
             .get_wireguard_obfuscator(&entry_specific.obfuscation, entry_specific.ip_version)
-            .ok_or_else(|| Error::NoRelay(Box::new(query.clone())))?;
+            .ok_or_else(|| Error::NoRelay(Vec::default()))?;
 
         let server_override = has_overridden_address(entry, &obfuscator);
 
