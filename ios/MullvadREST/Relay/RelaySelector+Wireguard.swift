@@ -35,7 +35,6 @@ extension RelaySelector {
                 daitaEnabled: daitaEnabled,
                 relays: mappedRelays,
                 obfuscation: obfuscation,
-                ipVersion: ipVersion,
                 includeInactive: includeInactive
             )
         }

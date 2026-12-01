@@ -14,7 +14,6 @@ import MullvadREST
 import MullvadTypes
 import Operations
 import UIKit
-import Network
 
 protocol RelayCacheTrackerProtocol: RelayCacheTrackerProviding {
     func startPeriodicUpdates()
@@ -63,13 +62,6 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         do {
             cachedRelays = try cache.read()
             try hotfixRelaysThatDoNotHaveFeatures()
-            if let cachedRelays {
-                for wg in cachedRelays.relays.wireguard.relays {
-                    if wg.shadowsocksExtraAddrIn?.contains(where: { IPv6Address($0) != nil }) == false {
-                        print("🦀 node without IPv6 shadowsocks: \(wg.hostname)")
-                    }
-                }
-            }
 
             #if NEVER_IN_PRODUCTION
                 // If relay list is empty with no digest, fetch on next run loop (non-production builds only)
