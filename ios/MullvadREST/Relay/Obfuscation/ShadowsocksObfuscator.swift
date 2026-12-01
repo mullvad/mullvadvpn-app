@@ -19,7 +19,7 @@ struct ShadowsocksObfuscator: RelayObfuscating {
         RelayObfuscation(
             relays: filterShadowsocksRelays(
                 from: relays,
-                for: tunnelSettings.wireGuardObfuscation.shadowsocksPort
+                for: tunnelSettings.wireGuardObfuscation.shadowsocksPort,
             ),
             port: obfuscateShadowsocksPort(
                 tunnelSettings: tunnelSettings,
@@ -31,7 +31,7 @@ struct ShadowsocksObfuscator: RelayObfuscating {
 
     private func filterShadowsocksRelays(
         from relays: REST.ServerRelaysResponse,
-        for port: WireGuardObfuscationShadowsocksPort
+        for port: WireGuardObfuscationShadowsocksPort,
     ) -> REST.ServerRelaysResponse {
         let portRanges = RelaySelector.parseRawPortRanges(relays.wireguard.shadowsocksPortRanges)
 
