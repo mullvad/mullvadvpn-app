@@ -7,11 +7,11 @@ These are instructions on how to build the app on desktop platforms. See the
   - Install default targets and components needed for your platform:
     ```bash
     ./scripts/setup-rust android|ios|windows|linux|macos
-     ```
+    ```
   - (Optional) Run the following to install a git `post-checkout` hook that will automatically
     run the `setup-rust` script when the Rust version specified in the `rust-toolchain.toml` file changes:
     ```bash
-    .scripts/setup-rust install-hook
+    ./scripts/setup-rust install-hook
     ```
 
 - **`bash` must be installed and available in PATH on all platforms**. This is required for building
