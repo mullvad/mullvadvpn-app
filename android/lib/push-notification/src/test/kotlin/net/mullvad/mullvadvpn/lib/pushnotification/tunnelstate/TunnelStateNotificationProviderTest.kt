@@ -115,15 +115,15 @@ class TunnelStateNotificationProviderTest {
         runTest {
             provider.notifications().test {
                 val initialItem = awaitItem()
-                assertTrue(initialItem is NotificationUpdate.Notify)
-                assertTrue(initialItem.value.state is NotificationTunnelState.Disconnected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(initialItem)
+                assertInstanceOf<NotificationTunnelState.Disconnected>(initialItem.value.state)
 
                 // When device state changes to LoggedOut
                 deviceStateFlow.value = DeviceState.LoggedOut
 
                 // Then a Cancel notification update is emitted
                 val cancelItem = awaitItem()
-                assertTrue(cancelItem is NotificationUpdate.Cancel)
+                assertInstanceOf<NotificationUpdate.Cancel>(cancelItem)
             }
         }
 
@@ -137,8 +137,8 @@ class TunnelStateNotificationProviderTest {
 
             // Then a Connected notification update is emitted
             val update = awaitItem()
-            assertTrue(update is NotificationUpdate.Notify)
-            assertTrue(update.value.state is NotificationTunnelState.Connected)
+            assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update)
+            assertInstanceOf<NotificationTunnelState.Connected>(update.value.state)
         }
     }
 
@@ -196,12 +196,12 @@ class TunnelStateNotificationProviderTest {
 
                 // Then a Connected notification update is emitted
                 val update = awaitItem()
-                assertTrue(update is NotificationUpdate.Notify)
-                assertTrue(update.value.state is NotificationTunnelState.Connected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update)
+                assertInstanceOf<NotificationTunnelState.Connected>(update.value.state)
                 // but the location is null because showLocationInSystemNotification is false
                 assertEquals(
-                    (update.value.state as NotificationTunnelState.Connected).location,
                     null,
+                    (update.value.state as NotificationTunnelState.Connected).location,
                 )
 
                 // When show location in notification preference is changed to true
@@ -212,12 +212,13 @@ class TunnelStateNotificationProviderTest {
 
                 // Then the notification should be re-emitted
                 val update2 = awaitItem()
-                assertTrue(update2 is NotificationUpdate.Notify)
-                assertTrue(update2.value.state is NotificationTunnelState.Connected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update2)
+                val connected =
+                    assertInstanceOf<NotificationTunnelState.Connected>(update2.value.state)
                 // And the location is now present in the notification
                 assertEquals(
-                    (update2.value.state as NotificationTunnelState.Connected).location,
                     location,
+                    connected.location,
                 )
             }
         }
