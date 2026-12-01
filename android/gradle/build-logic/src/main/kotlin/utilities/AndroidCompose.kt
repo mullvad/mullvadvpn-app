@@ -15,7 +15,6 @@ internal fun Project.configureAndroidCompose(commonExtension: CommonExtension) {
             "implementation"(libs.findLibrary("compose-ui-tooling-preview").get())
             "debugImplementation"(libs.findLibrary("compose-ui-tooling").get())
 
-            "androidTestImplementation"(libs.findLibrary("junit5-android-test-compose").get())
             "androidTestImplementation"(libs.findLibrary("mockk").get())
             "androidTestImplementation"(libs.findLibrary("mockk-android").get())
             "androidTestImplementation"(libs.findLibrary("androidx-espresso").get())
