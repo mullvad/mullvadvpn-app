@@ -43,7 +43,7 @@ Android Studio, see the [debug instructions](DebugInstructions.md).
 1. Install the NDK. The build doesn't download it, so this is needed even if you already use Android
    Studio: in **Settings > Languages & Frameworks > Android SDK > SDK Tools**, check **Show Package
    Details**, select **NDK (Side by side)** version `30.0.16248370` (the `ndk` version in
-   [`gradle/libs.versions.toml`](../gradle/libs.versions.toml)) and click **Apply**.
+   [`settings.gradle.kts`](../settings.gradle.kts)) and click **Apply**.
 
 1. Open the `android` directory in Android Studio and click **Run**.
 
@@ -139,7 +139,7 @@ and set the variables, for example in `~/.zshrc` or `~/.bashrc`. Also set `ANDRO
 with the NDK installed. If you set it up as in the [quick start](#quick-start-with-android-studio),
 that's `~/Library/Android/sdk` on macOS and `~/Android/Sdk` on Linux. The NDK toolchain directory
 is `darwin-x86_64` on macOS (also on Apple silicon) and `linux-x86_64` on Linux, which the `uname`
-call picks. The versions must match [`gradle/libs.versions.toml`](../gradle/libs.versions.toml):
+call picks. The versions must match [`settings.gradle.kts`](../settings.gradle.kts):
 `30.0.16248370` is the `ndk` version and the `28` in the compiler names is the `min-sdk` version.
 
 ```bash

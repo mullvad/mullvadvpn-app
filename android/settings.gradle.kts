@@ -23,7 +23,21 @@ dependencyResolutionManagement {
     }
 }
 
+// nix/android-gradle-settings-versions.nix reads the versions below, so keep each on one line.
 android {
+    // Updating the sdk version requires updating the version used in the build container.
+    // See Bump SDK or container image template in Linear for more details.
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+    buildToolsVersion = "37.0.0"
+    // Updating the min sdk version also requires updating docker/Dockerfile, scripts/sign.sh and
+    // docs/BuildInstructions.md.
+    minSdk = 28
+    targetSdk = 37
+    // Updating the ndk version also requires updating docker/Dockerfile, config/fdroid-test.yml and
+    // docs/BuildInstructions.md. We also need to update the F-Droid fdroiddata repository once we
+    // release next stable version.
+    ndkVersion = "30.0.16248370"
+
     lint {
         lintConfig = settingsDir.resolve("config/lint.xml")
         abortOnError = true
