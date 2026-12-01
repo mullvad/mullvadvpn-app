@@ -417,6 +417,7 @@ play {
     track = "internal"
     releaseStatus = ReleaseStatus.COMPLETED
     userFraction = 1.0
+    isolatedSingleProject = true
 }
 
 dependencies {
