@@ -8,6 +8,7 @@ class UtilitiesPlugin : Plugin<Project> {
         with(project) {
             apply(plugin = "mullvad.kotlin-toolchain")
             apply(plugin = "mullvad.ktfmt-config")
+            apply(plugin = "io.github.ben-manes.versions.contributor")
         }
     }
 }
