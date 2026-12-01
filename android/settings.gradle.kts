@@ -166,4 +166,12 @@ gradle.lifecycle.beforeProject {
     tasks.configureEach {
         if (!name.contains("clean", ignoreCase = true)) mustRunAfter("clean", ":cleanAll")
     }
+
+    // Ensure the release preflight checks run first in release builds.
+    if (gradle.startParameter.taskNames.any { it.contains("release", ignoreCase = true) }) {
+        tasks.configureEach {
+            if (name != "releasePreflight" && !name.contains("clean", ignoreCase = true))
+                dependsOn(":releasePreflight")
+        }
+    }
 }
