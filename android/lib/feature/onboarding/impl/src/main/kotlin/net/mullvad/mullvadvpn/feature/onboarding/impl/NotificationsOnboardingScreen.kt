@@ -64,9 +64,7 @@ fun NotificationsOnboarding(navigator: Navigator) {
     val permissionState =
         notificationPermissionState(
             onGranted = ::goToGoodToKnow,
-            onDialogDenied = {
-                isNotificationDialogDenied = true
-            },
+            onDialogDenied = { isNotificationDialogDenied = true },
         )
 
     val context = LocalContext.current
@@ -137,6 +135,7 @@ private fun NotificationIllustration(modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
+@Suppress("ReturnCount")
 private fun notificationPermissionState(
     onGranted: () -> Unit,
     onDialogDenied: () -> Unit,

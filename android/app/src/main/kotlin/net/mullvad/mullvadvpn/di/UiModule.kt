@@ -426,10 +426,11 @@ val uiModule = module {
     viewModel { params -> VpnSettingsViewModel(navArgs = params.get(), get(), get(), get(), get()) }
     viewModel { params -> AntiCensorshipSettingsViewModel(isModal = params.get(), get()) }
     viewModel { params -> LocalNetworkSharingViewModel(isModal = params.get(), get()) }
-    viewModel {
+    viewModel { params ->
         WelcomeViewModel(
             deviceRepository = get(),
             connectionProxy = get(),
+            showPasswordManager = params.get(),
         )
     }
     viewModel { params ->

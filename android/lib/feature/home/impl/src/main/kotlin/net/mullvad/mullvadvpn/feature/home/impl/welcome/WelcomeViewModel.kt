@@ -23,6 +23,7 @@ import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 class WelcomeViewModel(
     private val connectionProxy: ConnectionProxy,
     deviceRepository: DeviceRepository,
+    showPasswordManager: Boolean,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<UiSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()
@@ -47,9 +48,11 @@ class WelcomeViewModel(
             )
 
     init {
-        viewModelScope.launch {
-            val accountNumber = uiState.mapNotNull { it.contentOrNull()?.accountNumber }.first()
-            _uiSideEffect.send(UiSideEffect.StoreCredentialsRequest(accountNumber))
+        if (showPasswordManager) {
+            viewModelScope.launch {
+                val accountNumber = uiState.mapNotNull { it.contentOrNull()?.accountNumber }.first()
+                _uiSideEffect.send(UiSideEffect.StoreCredentialsRequest(accountNumber))
+            }
         }
     }
 
