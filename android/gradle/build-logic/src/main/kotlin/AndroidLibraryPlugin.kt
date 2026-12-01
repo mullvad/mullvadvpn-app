@@ -13,6 +13,7 @@ class AndroidLibraryPlugin : Plugin<Project> {
             apply(plugin = "com.android.library")
             apply(plugin = "mullvad.kotlin-toolchain")
             apply(plugin = "mullvad.detekt-config")
+            apply(plugin = "mullvad.ktfmt-config")
 
             extensions.configure<LibraryExtension> { buildFeatures { buildConfig = true } }
             extensions.configure<KotlinAndroidProjectExtension> {

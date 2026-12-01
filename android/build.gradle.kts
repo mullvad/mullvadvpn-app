@@ -72,17 +72,6 @@ buildscript {
     }
 }
 
-allprojects {
-    apply(plugin = rootProject.libs.plugins.ktfmt.get().pluginId)
-
-    // Should be the same as ktfmt config in buildSrc/build.gradle.kts
-    configure<com.ncorti.ktfmt.gradle.KtfmtExtension> {
-        kotlinLangStyle()
-        maxWidth.set(100)
-        removeUnusedImports.set(true)
-    }
-}
-
 tasks.withType<DependencyUpdatesTask> {
     gradleReleaseChannel = "current"
     rejectVersionIf { candidate.version.isNonStableVersion() }
