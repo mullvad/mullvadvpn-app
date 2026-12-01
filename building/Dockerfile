@@ -82,25 +82,27 @@ RUN apt-get update -y && \
     cd .. && rm -rf protobuf && \
     apt-get autoremove -y
 
-# === Volta for npm + node ===
+# === nvm for npm + node ===
+
+ARG NVM_PATH=/root/.nvm
+ENV PATH=$NVM_PATH:$PATH
+
+# Pin and verify nvm version. nvm publishes no checksums, so compute it from ${NVM_URL}
+ARG NVM_VERSION=0.41.0
+ARG NVM_SHA256=532560c9ecc6ef484279fcc1c600e9346537bc7913b891ffd0ec0caca5072694
+ARG NVM_ARCHIVE_NAME=nvm.tar.gz
+
+ARG NVM_URL=https://github.com/nvm-sh/nvm/archive/refs/tags/v$NVM_VERSION.tar.gz
+
+COPY desktop/package.json .
+COPY desktop/.nvmrc .
+RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
+    # Validate SHA signature
+    echo "$NVM_SHA256  $NVM_ARCHIVE_NAME" | sha256sum -c - && \
+    mkdir -p $NVM_PATH && \
+    tar -xzf $NVM_ARCHIVE_NAME -C $NVM_PATH && \
+    rm $NVM_ARCHIVE_NAME && \
+    # Install node version specified in `.nvmrc`
+    nvm install
 
 ENV PATH=/root/.volta/bin:$PATH
-
-# Pin and verify volta version. volta publishes no checksums, so compute it from ${VOLTA_URL}
-ARG VOLTA_VERSION=2.0.2
-ARG VOLTA_SHA256=6cec054c911fb925b629a09455775af6e95dc0f5694a4c28b63979ab9ef18037
-
-ARG VOLTA_URL=https://github.com/volta-cli/volta/releases/download/v$VOLTA_VERSION/volta-$VOLTA_VERSION-linux.tar.gz
-
-# volta seemingly does not have a way to explicitly install the toolchain
-# versions from package.json, but `node --version` triggers an install
-COPY desktop/package.json .
-RUN curl --proto '=https' --tlsv1.2 -sSfL -o volta.tar.gz "$VOLTA_URL" && \
-    echo "$VOLTA_SHA256  volta.tar.gz" | sha256sum -c - && \
-    mkdir -p /root/.volta/bin && \
-    tar -xzf volta.tar.gz -C /root/.volta/bin && \
-    rm volta.tar.gz && \
-    volta setup && \
-    node --version && rm package.json
-
-WORKDIR /build
