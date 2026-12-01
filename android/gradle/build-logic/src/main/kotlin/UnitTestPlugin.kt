@@ -9,6 +9,7 @@ class UnitTestPlugin : Plugin<Project> {
         with(target) {
             apply(plugin = "mullvad.kotlin-toolchain")
             apply(plugin = "mullvad.detekt-config")
+            apply(plugin = "mullvad.ktfmt-config")
             apply(plugin = "de.mannodermaus.android-junit5")
             dependencies {
                 "testImplementation"(project(":lib:common-test"))

@@ -20,6 +20,7 @@ dependencies {
     implementation(libs.android.gradle.plugin)
     implementation(libs.kotlin.gradle.plugin)
     implementation(libs.android.gradle.junit5)
+    implementation(libs.ktfmt.gradle.plugin)
     compileOnly(libs.detekt.gradle.plugin)
     implementation(libs.cyclonedx.gradle.plugin)
     // Overrides the vulnerable Jackson version used by the CycloneDX plugin.
@@ -37,6 +38,12 @@ gradlePlugin {
         register("detekt-config") {
             id = "mullvad.detekt-config"
             implementationClass = "DetektConfigPlugin"
+        }
+    }
+    plugins {
+        register("ktfmt-config") {
+            id = "mullvad.ktfmt-config"
+            implementationClass = "KtfmtConfigPlugin"
         }
     }
     plugins {
