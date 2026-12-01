@@ -1,0 +1,3 @@
+# List of global packages that nvm will always install whenever it installs a
+# new version of itself.
+corepack
