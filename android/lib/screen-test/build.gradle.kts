@@ -11,6 +11,7 @@ dependencies {
     api(libs.androidx.ui.test)
 
     implementation(libs.androidx.core)
+    implementation(libs.androidx.espresso)
     implementation(libs.androidx.test.monitor)
     implementation(libs.androidx.ui.test.accessibility)
     implementation(libs.compose.ui.test.manifest)

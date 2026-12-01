@@ -25,6 +25,9 @@ RAAS_TRAFFIC_GENERATOR_TARGET_PORT="${RAAS_TRAFFIC_GENERATOR_TARGET_PORT:-}"
 REPORT_DIR="${REPORT_DIR:-}"
 IPERF_USERNAME="${IPERF_USERNAME:-}"
 IPERF_PASSWORD="${IPERF_PASSWORD:-}"
+DISABLE_ACCESSIBILITY_BASELINE="${DISABLE_ACCESSIBILITY_BASELINE:-false}"
+DISABLE_ACCESSIBILITY_FAILURES="${DISABLE_ACCESSIBILITY_FAILURES:-false}"
+ENABLE_ACCESSIBILITY_BASELINE_RECORDING="${ENABLE_ACCESSIBILITY_BASELINE_RECORDING:-false}"
 
 cleanup() {
     echo "Cleaning up..."
@@ -104,6 +107,20 @@ case "$TEST_TYPE" in
     PACKAGE_NAME="net.mullvad.mullvadvpn"
     TEST_PACKAGE_NAME="net.mullvad.mullvadvpn.test"
     TEST_APK_PATH="$APK_BASE_DIR/app/build/outputs/apk/androidTest/$BILLING_FLAVOR${INFRA_FLAVOR^}/debug/app-$BILLING_FLAVOR-$INFRA_FLAVOR-debug-androidTest.apk"
+
+    OPTIONAL_TEST_ARGUMENTS=""
+    if [[ ${DISABLE_ACCESSIBILITY_BASELINE} == "true" ]]; then
+        echo "Accessibility baseline disabled"
+        OPTIONAL_TEST_ARGUMENTS+=" -e mullvad.test.screen.accessibility.disableBaseline $DISABLE_ACCESSIBILITY_BASELINE"
+    fi
+    if [[ ${DISABLE_ACCESSIBILITY_FAILURES} == "true" ]]; then
+        echo "Accessibility failures disabled"
+        OPTIONAL_TEST_ARGUMENTS+=" -e mullvad.test.screen.accessibility.disableFailures $DISABLE_ACCESSIBILITY_FAILURES"
+    fi
+    if [[ ${ENABLE_ACCESSIBILITY_BASELINE_RECORDING} == "true" ]]; then
+        echo "Accessibility baseline recording enabled"
+        OPTIONAL_TEST_ARGUMENTS+=" -e mullvad.test.screen.accessibility.enableBaselineRecording $ENABLE_ACCESSIBILITY_BASELINE_RECORDING"
+    fi
     ;;
     mockapi)
 
@@ -286,6 +303,8 @@ else
     INSTRUMENTATION_COMMAND="\
     am instrument -w \
     -e runnerBuilder de.mannodermaus.junit5.AndroidJUnit5Builder \
+    ${OPTIONAL_TEST_ARGUMENTS:-""} \
+    -e additionalTestOutputDir $DEVICE_TEST_ATTACHMENTS_PATH \
     $TEST_PACKAGE_NAME/androidx.test.runner.AndroidJUnitRunner"
 fi
 adb shell "$INSTRUMENTATION_COMMAND" | tee "$INSTRUMENTATION_LOG_FILE_PATH"
@@ -306,6 +325,10 @@ if grep -q -E "$LOG_SUCCESS_REGEX" "$INSTRUMENTATION_LOG_FILE_PATH"; then
     echo "Success, no failures!"
     if [[ "$TEST_TYPE" == "benchmark" ]]; then
         echo "Collecting benchmark report..."
+        adb pull "$DEVICE_TEST_ATTACHMENTS_PATH" "$LOCAL_TEST_ATTACHMENTS_PATH" || echo "No test attachments"
+    elif [[ "$ENABLE_ACCESSIBILITY_BASELINE_RECORDING" == "true" ]]; then
+        echo "Collecting accessibility baseline..."
+        rm -rf "$LOCAL_TEST_ATTACHMENTS_PATH"
         adb pull "$DEVICE_TEST_ATTACHMENTS_PATH" "$LOCAL_TEST_ATTACHMENTS_PATH" || echo "No test attachments"
     fi
 else
