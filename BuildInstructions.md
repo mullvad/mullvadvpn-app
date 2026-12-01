@@ -14,22 +14,21 @@ These are instructions on how to build the app on desktop platforms. See the
     .scripts/setup-rust install-hook
     ```
 
-- You need Node.js and npm. You can find the exact versions in the `volta` section of
-  `desktop/package.json`. The toolchain is managed by volta. This is optional if using `--daemon-only`.
-
-  - Linux
-
-    Follow instructions on [volta.sh](https://volta.sh/)
-
-  - macOS
-
+- You need Node.js and npm. You can find the exact version of `node` in the `desktop/.nvmrc` file and
+  the exact version of `npm` in the `packageManager` section in `desktop/package.json`. The toolchain
+  is managed by `nvm` and `corepack` for `node` and `npm` respectively. This is optional if using `--daemon-only`.
+  - First install `nvm`
+    - macOS/Linux/WSL
+      Follow instructions on [nvmnode.com](https://www.nvmnode.com/)
+    - Windows
+      Follow the same installation instructions as for macOS/Linux/WSL in `Git bash` [Git for Windows]
+  - Run `desktop/scripts/setup-node-npm manage`, this will need to be executed every time the
+    node and npm version is updated.
+  - (Optional) Run the following to install a git `post-checkout` hook that will automatically
+    run the `setup-node-npm` script when the node or npm versions changes:
     ```bash
-    brew install volta && volta setup
-    ````
-
-  - Windows
-
-    Install the `msi` hosted here: https://github.com/volta-cli/volta
+    ./scripts/setup-node-npm install-hook
+    ```
 
 - Install a protobuf compiler (version 3.15 and up), it can be installed on most major Linux distros
   via the package name `protobuf-compiler`, `protobuf` on macOS via Homebrew, and on Windows
