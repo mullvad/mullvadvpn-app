@@ -16,8 +16,8 @@ class DetektConfigPlugin : Plugin<Project> {
             extensions.configure<DetektExtension> {
                 buildUponDefaultConfig.set(true)
                 allRules.set(false)
-                config.setFrom(rootProject.files("config/detekt.yml"))
-                baseline.set(rootProject.file("config/detekt-baseline.xml"))
+                config.setFrom(files("$rootDir/config/detekt.yml"))
+                baseline.set(file("$rootDir/config/detekt-baseline.xml"))
                 parallel.set(true)
                 ignoreFailures.set(false)
                 autoCorrect.set(true)
