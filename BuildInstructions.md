@@ -29,7 +29,11 @@ These are instructions on how to build the app on desktop platforms. See the
 
   - Windows
 
-    Install the `msi` hosted here: https://github.com/volta-cli/volta
+    ```bash
+    winget install Volta.Volta
+    # (may require restarting shell/cmd first)
+    volta setup
+    ```
 
 - Install a protobuf compiler (version 3.15 and up), it can be installed on most major Linux distros
   via the package name `protobuf-compiler`, `protobuf` on macOS via Homebrew, and on Windows
