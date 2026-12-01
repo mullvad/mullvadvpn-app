@@ -42,7 +42,6 @@ pub fn transport_factory(
 ///
 /// [`LwoVersion::V2`] peers must have [`lwo_timer_params`] applied.
 pub fn lwo_version(config: &Config) -> Option<LwoVersion> {
-    // TODO: Should we only handle the single obfuscation case?
     match &config.obfuscator_config[..] {
         [TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { version, .. })] => Some(*version),
         _ => None,
