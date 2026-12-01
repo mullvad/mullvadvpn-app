@@ -774,7 +774,8 @@ actor TunnelManager {
     }
 
     private func startNetworkMonitor() {
-        let pathMonitor = NWPathMonitor()
+        let pathMonitor = NWPathMonitor(
+            prohibitedInterfaceTypes: [.loopback, .other])
         pathMonitor.pathUpdateHandler = { path in
             Task {
                 await self.scheduleNetworkPathUpdate(path)
@@ -790,6 +791,7 @@ actor TunnelManager {
         pendingNetworkPathUpdate?.cancel()
 
         let workItem = DispatchWorkItem { [weak self] in
+            guard path.unsatisfiedReason != .notAvailable else { return }
             Task {
                 await self?.didUpdateNetworkPath(path)
             }
