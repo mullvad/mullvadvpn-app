@@ -12,6 +12,7 @@ dependencies {
     api(libs.junit.jupiter.api)
 
     implementation(libs.androidx.core)
+    implementation(libs.androidx.espresso)
     implementation(libs.androidx.test.monitor)
     implementation(libs.androidx.ui.test.accessibility)
     implementation(libs.compose.ui.test.manifest)
