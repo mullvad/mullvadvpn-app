@@ -132,13 +132,8 @@ fun SharedTransitionScope.DnsSettings(
     val snackbarHostState = remember { SnackbarHostState() }
 
     LocalResultStore.current.consumeResult<CustomDnsNavResult> { result ->
-        when (result) {
-            is CustomDnsNavResult.Success -> {
-                if (!result.isDnsListEmpty) {
-                    vm.onCustomDnsDialogSuccess()
-                }
-            }
-            CustomDnsNavResult.Error -> vm.showGenericErrorToast()
+        if (result == CustomDnsNavResult.Error) {
+            vm.showGenericErrorToast()
         }
     }
 
