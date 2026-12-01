@@ -47,18 +47,11 @@ function main {
 function print_usage {
     log "Setup automatic management of node and npm versions"
     log ""
-    log "Usage: setup-node-npm bootstrap|manage|manage-node|manage-npm|install-hook"
-    log "  bootstrap                  Run setup to bootstrap managed node and npm environment"
+    log "Usage: setup-node-npm manage|manage-node|manage-npm|install-hook"
     log "  install-hook               Copies the setup-node-npm-post-checkout file to .git/hooks/post-checkout"
     log "  manage                     Run setup to automatically manage both node and npm versions"
     log "  manage-node                Run setup to automatically manage node version"
     log "  manage-npm                 Run setup to automatically manage npm for the current version of node"
-}
-
-function bootstrap {
-    # Copy default-packages to the NVM_DIR in order for nvm to automatically
-    # install them globally after node version is changed
-    cp desktop/.nvm/default-packages $NVM_DIR
 }
 
 function install_hook {
@@ -76,7 +69,6 @@ function install_hook {
 function manage {
     log "Installing node and npm versions"
 
-    bootstrap
     manage_node
     manage_npm
 }
@@ -92,9 +84,9 @@ function manage_node {
 function manage_npm {
     pushd desktop
     # Enable corepack to manage npm for this node version
-    corepack enable npm
+    npx corepack enable npm
     # Install and switch to the specified npm version
-    corepack install
+    npx corepack install
     popd
 }
 

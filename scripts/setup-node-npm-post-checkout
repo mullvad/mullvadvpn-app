@@ -14,15 +14,8 @@ fi
 PREVIOUS_NPM_VERSION=git show "$1":desktop/package.json
 NEW_NPM_VERSION=git show "$2":desktop/package.json
 
-PREVIOUS_NVM_DEFAULT_PACKAGES=git show "$1":desktop/.nvm/default-packages
-NEW_NPM_DEFAULT_PACKAGES=git show "$2":desktop/.nvm/default-packages
-
 PREVIOUS_NODE_VERSION=git show "$1":desktop/.nvmrc
 NEW_NODE_VERSION=git show "$2":desktop/.nvmrc
-
-if [[ $PREVIOUS_NVM_DEFAULT_PACKAGES -ne $NEW_NPM_DEFAULT_PACKAGES ]]; then
-    $SETUP_NODE_NPM_SCRIPT bootstrap
-fi
 
 if [[ $PREVIOUS_NODE_VERSION -ne 1 $NEW_NODE_VERSION ]]; then
     $SETUP_NODE_NPM_SCRIPT manage-node
