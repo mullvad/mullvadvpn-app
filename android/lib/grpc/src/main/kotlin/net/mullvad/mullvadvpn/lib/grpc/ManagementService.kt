@@ -47,7 +47,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mullvad_daemon.management_interface.CustomVpnConfigError
 import mullvad_daemon.management_interface.CustomVpnRawImport
-import mullvad_daemon.management_interface.CustomVpnSettings
 import mullvad_daemon.management_interface.DaemonEvent
 import mullvad_daemon.management_interface.Device
 import mullvad_daemon.management_interface.DeviceRemoval
@@ -541,7 +540,10 @@ class ManagementService(
                 val updatedDnsOptions = currentDnsOptions.copy {
                     DnsOptions.customOptions.addresses set
                         currentDnsOptions.customOptions.addresses + address
-                    DnsOptions.state set currentDnsOptions.state
+                    // If it is the first address, then turn on Custom Dns
+                    DnsOptions.state set
+                        if (currentDnsOptions.customOptions.addresses.isEmpty()) DnsState.Custom
+                        else currentDnsOptions.state
                 }
                 grpc.SetDnsOptions().executeWithRetry(updatedDnsOptions.fromDomain())
                 updatedDnsOptions.customOptions.addresses.lastIndex
