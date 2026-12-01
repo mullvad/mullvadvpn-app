@@ -243,7 +243,7 @@ mod tests {
     /// see <https://docs.rs/tokio/latest/tokio/time/fn.pause.html#auto-advance> for details.
     mod timeout {
         use super::*;
-        use rand::{Rng, distr::Uniform};
+        use rand::{RngExt, distr::Uniform};
         use std::pin::Pin;
         use tokio::test;
 

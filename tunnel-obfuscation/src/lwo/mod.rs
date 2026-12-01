@@ -5,7 +5,7 @@ pub mod v2;
 use std::{io, net::SocketAddr, sync::Arc};
 
 use async_trait::async_trait;
-use rand::RngCore;
+use rand::Rng;
 use safelog::Sensitive;
 use talpid_net::bypass::{BypassSocket, SocketBypass};
 use talpid_types::net::{obfuscation::LwoVersion, wireguard::PublicKey};
@@ -143,7 +143,7 @@ impl ObfuscatedTransport for Lwo {
 /// Bit to set in the second byte of the WG header to enable LWO
 const OBFUSCATION_BIT: u8 = 0b10000000;
 
-pub fn obfuscate(rng: &mut impl RngCore, packet: &mut [u8], key: &[u8; 32]) {
+pub fn obfuscate(rng: &mut impl Rng, packet: &mut [u8], key: &[u8; 32]) {
     let Some(header_bytes) = header_mut(packet, 0) else {
         return;
     };
@@ -202,21 +202,26 @@ pub fn obfuscate_thread_local(packet: &mut [u8], key: &[u8; 32]) {
 
 #[cfg(test)]
 mod test {
+    use rand::{Rng, TryRng};
+
     use super::*;
 
     struct FixedByteRng(u8);
 
-    impl RngCore for FixedByteRng {
-        fn next_u32(&mut self) -> u32 {
-            u32::from(self.0)
+    impl TryRng for FixedByteRng {
+        type Error = !;
+
+        fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+            Ok(u32::from(self.0))
         }
 
-        fn next_u64(&mut self) -> u64 {
-            u64::from(self.0)
+        fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+            Ok(u64::from(self.0))
         }
 
-        fn fill_bytes(&mut self, dst: &mut [u8]) {
+        fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
             dst.fill(self.0);
+            Ok(())
         }
     }
 

@@ -79,6 +79,7 @@ clap = { version = "4.4.18", features = ["cargo", "derive"] }
 csv = "1.3.1"
 dirs = "6.0.0"
 duplicate = "2.0.1"
+ed25519-dalek = "3.0.0"
 either = "1.15.0"
 futures = "0.3.15"
 gotatun = { version = "0.10.3", default-features = false, features = ["aws-lc-rs"] }
@@ -133,7 +134,7 @@ quinn = { version = "0.11", default-features = false, features = [
   "rustls-aws-lc-rs"
 ] }
 quinn-proto = { version = "0.11", default-features = false }
-rand = "0.9.3"
+rand = "0.10.4"
 reqwest = { version = "0.12.23", default-features = false, features = [
   "rustls-tls-webpki-roots-no-provider"
 ] }
@@ -154,7 +155,7 @@ shadowsocks = { version = "1.25.0", default-features = false, features = [
   "stream-cipher"
 ] }
 shadowsocks-crypto = { version = "0.8.0", features = ["v1-stream"] }
-sigsum = "0.3.0"
+sigsum = "0.4.0"
 socket2 = "0.6.5"
 strum = { version = "0.27" }
 surge-ping = "0.8.4"

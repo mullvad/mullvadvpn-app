@@ -14,7 +14,7 @@ required-features = ["sign"]
 anyhow = { workspace = true }
 chrono = { workspace = true, features = ["now", "serde"] }
 clap = { workspace = true, optional = true }
-ed25519-dalek = { version = "2.1", features = ["rand_core", "zeroize"] }
+ed25519-dalek = { workspace = true, features = ["rand_core", "zeroize"] }
 hex = { workspace = true }
 itertools = { workspace = true }
 json-canon = "0.1"
@@ -24,9 +24,7 @@ mullvad-tls-client.workspace = true
 mullvad-version = { workspace = true, features = ["serde"] }
 # If a consumer enable the `proptest` feature, then we expose proptest generators in the public API
 proptest = { workspace = true, optional = true }
-rand = { workspace = true }
-# ed25519-dalek still depends on rand_core 0.6 as of ed25519-dalek 2.2.0
-rand_core = { version = "0.6", features = ["getrandom"], optional = true }
+rand.workspace = true
 reqwest = { workspace = true, optional = true }
 rustls = { workspace = true, features = ["aws-lc-rs", "std", "tls12"], optional = true }
 rustls-pki-types = { workspace = true, optional = true }
@@ -55,7 +53,7 @@ client = ["reqwest", "rustls", "rustls-pki-types", "thiserror", "tokio", "webpki
 # Fetching metadata straight from `releases.mullvad.net`, which only the release
 # tooling does. The app goes through the API instead.
 release-tooling = ["client", "mullvad-tls-client/releases-cdn"]
-sign = ["clap", "rand_core"]
+sign = ["clap"]
 
 [lints]
 workspace = true

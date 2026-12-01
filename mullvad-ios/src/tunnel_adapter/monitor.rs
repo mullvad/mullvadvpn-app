@@ -271,7 +271,7 @@ fn pings_due(probing_for: Duration) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rand::{Rng, SeedableRng, rngs::StdRng};
+    use rand::{RngExt, SeedableRng, rngs::StdRng};
 
     fn secs(s: f32) -> Duration {
         Duration::from_secs_f32(s)
