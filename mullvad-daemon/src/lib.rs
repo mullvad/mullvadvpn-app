@@ -838,7 +838,6 @@ impl Daemon {
                 config.endpoint.clone(),
                 internal_event_tx.to_unbounded_sender(),
             )
-            .await
             .map_err(Error::ApiConnectionModeError)?;
 
         let api_handle = api_runtime.mullvad_rest_handle(connection_mode_source);

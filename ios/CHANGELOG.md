@@ -23,8 +23,11 @@ Line wrap the file at 100 chars.                                              Th
 
 ## UNRELEASED
 ### Change
-- Block traffic to the internal GRPC server over TCP 
-  (`10.64.0.1:1337 | [fc00:bbbb:bbbb:bb01::1]:1337`)
+- Block traffic to the internal GRPC server over TCP
+  (`10.64.0.1:1337 | [fc00:bbbb:bbbb:bb01::1]:1337`).
+
+### Fixed
+- Fix issue where app takes 30 seconds to start.
 
 ## [2026.7]
 ### Changed
