@@ -42,5 +42,8 @@
     "grpc_tools_node_protoc_ts": {
       "handlebars": "^4.7.10"
     }
+  },
+  "dependencies": {
+    "corepack": "^0.36.0"
   }
 }
