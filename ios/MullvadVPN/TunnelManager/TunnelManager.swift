@@ -783,7 +783,8 @@ actor TunnelManager {
     }
 
     private func startNetworkMonitor() {
-        let pathMonitor = NWPathMonitor()
+        let pathMonitor = NWPathMonitor(
+            prohibitedInterfaceTypes: [.loopback, .other])
         pathMonitor.pathUpdateHandler = { path in
             Task {
                 await self.scheduleNetworkPathUpdate(path)
