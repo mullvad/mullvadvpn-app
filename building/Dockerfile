@@ -82,7 +82,7 @@ RUN apt-get update -y && \
     cd .. && rm -rf protobuf && \
     apt-get autoremove -y
 
-# === nvm for npm + node ===
+# === nvm + corepack for npm + node ===
 
 ARG NVM_PATH=/root/.nvm
 ENV PATH=$NVM_PATH:$PATH
@@ -95,6 +95,7 @@ ARG NVM_ARCHIVE_NAME=nvm.tar.gz
 ARG NVM_URL=https://github.com/nvm-sh/nvm/archive/refs/tags/v$NVM_VERSION.tar.gz
 
 COPY desktop/package.json .
+COPY desktop/package-lock.json .
 COPY desktop/.nvmrc .
 RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
     # Validate SHA signature
@@ -103,6 +104,11 @@ RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
     tar -xzf $NVM_ARCHIVE_NAME -C $NVM_PATH && \
     rm $NVM_ARCHIVE_NAME && \
     # Install node version specified in `.nvmrc`
-    nvm install
+    nvm install && \
+    # Install corepack to manage npm
+    npm install corepack && \
+    # Configure corepack
+    npx corepack enable npm && \
+    npx corepack install
 
 ENV PATH=/root/.volta/bin:$PATH
