@@ -51,6 +51,8 @@ extension CustomNavigationController: UIGestureRecognizerDelegate {
 
 extension UINavigationController {
     func pushViewControllerAddingNavigationButtons(_ viewController: UIViewController, animated: Bool = true) {
+        // Do not add a Back button if this will be the top view controller on the stack, with
+        // nothing to go back to.
         if !viewControllers.isEmpty {
             viewController.navigationItem.hidesBackButton = true
             viewController.navigationItem.leftBarButtonItem = UIBarButtonItem.mullvadBackButton(
