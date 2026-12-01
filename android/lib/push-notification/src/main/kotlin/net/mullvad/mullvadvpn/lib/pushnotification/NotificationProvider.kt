@@ -4,5 +4,5 @@ import kotlinx.coroutines.flow.Flow
 import net.mullvad.mullvadvpn.lib.model.NotificationUpdate
 
 interface NotificationProvider<D> {
-    val notifications: Flow<NotificationUpdate<D>>
+    fun notifications(): Flow<NotificationUpdate<D>>
 }

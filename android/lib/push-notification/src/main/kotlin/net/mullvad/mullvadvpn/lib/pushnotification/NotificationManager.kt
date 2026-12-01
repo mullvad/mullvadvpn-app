@@ -27,7 +27,7 @@ class NotificationManager(
     init {
         scope.launch {
             notificationProviders
-                .map { it.notifications.debounce(NOTIFICATION_DEBOUNCE) }
+                .map { it.notifications().debounce(NOTIFICATION_DEBOUNCE) }
                 .merge()
                 .collect { notificationUpdate ->
                     when (notificationUpdate) {

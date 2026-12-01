@@ -4,8 +4,10 @@ package net.mullvad.mullvadvpn.di
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
 import android.system.Os
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.getSystemService
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
@@ -86,9 +88,12 @@ val appModule = module {
         {
             createdAtStart()
         }
+
+    single { requireNotNull(androidContext().getSystemService<ConnectivityManager>()) }
     single {
         TunnelStateNotificationProvider(
             androidContext(),
+            get(),
             get(),
             get(),
             get(),

@@ -1,15 +1,16 @@
 package net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate
 
 import android.content.Context
+import android.net.ConnectivityManager
 import app.cash.turbine.test
 import arrow.core.left
 import arrow.core.right
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
+import io.mockk.verify
 import java.time.ZonedDateTime
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +36,7 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferences
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
 
@@ -44,6 +46,7 @@ class TunnelStateNotificationProviderTest {
     private lateinit var connectionProxy: ConnectionProxy
     private lateinit var deviceRepository: DeviceRepository
     private lateinit var userPreferencesRepository: UserPreferencesRepository
+    private lateinit var connectivityManager: ConnectivityManager
 
     private lateinit var tunnelStateFlow: MutableStateFlow<TunnelState>
     private lateinit var deviceStateFlow: MutableStateFlow<DeviceState>
@@ -74,8 +77,12 @@ class TunnelStateNotificationProviderTest {
         connectionProxy = mockk()
         deviceRepository = mockk()
         userPreferencesRepository = mockk()
+        connectivityManager = mockk()
         val userPreferences = mockk<UserPreferences>()
         every { userPreferences.showLocationInSystemNotification } returns false
+        every { connectivityManager.activeNetwork } returns mockk()
+        every { connectivityManager.getNetworkCapabilities(any())?.hasTransport(any()) } returns
+            false
 
         // Setup controllable StateFlows
         tunnelStateFlow = MutableStateFlow(TunnelState.Disconnected(null))
@@ -98,6 +105,7 @@ class TunnelStateNotificationProviderTest {
                 deviceRepository = deviceRepository,
                 preferences = userPreferencesRepository,
                 channelId = testChannelId,
+                connectivityManager = connectivityManager,
                 scope = CoroutineScope(UnconfinedTestDispatcher()),
             )
     }
@@ -105,7 +113,7 @@ class TunnelStateNotificationProviderTest {
     @Test
     fun `should emit cancel notification when device state is logged out and tunnel state is disconnected`() =
         runTest {
-            provider.notifications.test {
+            provider.notifications().test {
                 val initialItem = awaitItem()
                 assertTrue(initialItem is NotificationUpdate.Notify)
                 assertTrue(initialItem.value.state is NotificationTunnelState.Disconnected)
@@ -121,7 +129,7 @@ class TunnelStateNotificationProviderTest {
 
     @Test
     fun `should emit connected notification when tunnel state is connected`() = runTest {
-        provider.notifications.test {
+        provider.notifications().test {
             awaitItem() // Skip initial emission
 
             // When tunnel state becomes Connected
@@ -148,10 +156,11 @@ class TunnelStateNotificationProviderTest {
                 deviceRepository = deviceRepository,
                 preferences = userPreferencesRepository,
                 channelId = testChannelId,
+                connectivityManager = connectivityManager,
                 scope = CoroutineScope(UnconfinedTestDispatcher()),
             )
 
-        provider.notifications.test {
+        provider.notifications().test {
             val item = awaitItem() as NotificationUpdate.Notify<Notification.Tunnel>
 
             // Then a Disconnected notification update is emitted with the prepare error
@@ -178,7 +187,7 @@ class TunnelStateNotificationProviderTest {
                     entryLocation = null,
                 )
 
-            provider.notifications.test {
+            provider.notifications().test {
                 awaitItem() // Skip initial
 
                 // When tunnel state becomes Connected
@@ -212,6 +221,18 @@ class TunnelStateNotificationProviderTest {
                 )
             }
         }
+
+    @Test
+    fun `should not invoke prepareVpn if connected to a VPN`() = runTest {
+        // Simulate a VPN being active
+        every { connectivityManager.getNetworkCapabilities(any())?.hasTransport(any()) } returns
+            true
+
+        provider.notifications().test { awaitItem() }
+
+        // Ensure we don't invoke prepare
+        verify(exactly = 0) { mockContext.prepareVpnSafe() }
+    }
 
     companion object {
         const val VPN_SERVICE_UTILS = "net.mullvad.mullvadvpn.lib.common.util.VpnServiceUtilsKt"

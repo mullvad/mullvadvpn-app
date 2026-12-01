@@ -1,11 +1,11 @@
 package net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.model.ActionAfterDisconnect
 import net.mullvad.mullvadvpn.lib.model.DeviceState
@@ -24,43 +24,50 @@ import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 class TunnelStateNotificationProvider(
-    context: Context,
-    connectionProxy: ConnectionProxy,
-    deviceRepository: DeviceRepository,
-    preferences: UserPreferencesRepository,
-    channelId: NotificationChannelId,
-    scope: CoroutineScope,
+    val context: Context,
+    val connectivityManager: ConnectivityManager,
+    val connectionProxy: ConnectionProxy,
+    val deviceRepository: DeviceRepository,
+    val preferences: UserPreferencesRepository,
+    val channelId: NotificationChannelId,
+    val scope: CoroutineScope,
 ) : NotificationProvider<Notification.Tunnel> {
     val notificationId = NotificationId(2)
 
-    override val notifications: StateFlow<NotificationUpdate<Notification.Tunnel>> =
+    override fun notifications(): Flow<NotificationUpdate<Notification.Tunnel>> =
         combine(
-                connectionProxy.tunnelState,
-                deviceRepository.deviceState,
-                preferences.preferencesFlow(),
-            ) { tunnelState, deviceState, prefs ->
-                if (
-                    deviceState is DeviceState.LoggedOut && tunnelState is TunnelState.Disconnected
-                ) {
-                    return@combine NotificationUpdate.Cancel(notificationId)
-                }
-                val notificationTunnelState =
-                    tunnelState.toNotificationTunnelState(
-                        prepareError = context.prepareVpnSafe().leftOrNull(),
-                        showLocation = prefs.showLocationInSystemNotification,
-                    )
-
-                return@combine NotificationUpdate.Notify(
-                    notificationId,
-                    Notification.Tunnel(
-                        channelId = channelId,
-                        state = notificationTunnelState,
-                        actions = notificationTunnelState.toActions(),
-                        ongoing = notificationTunnelState is NotificationTunnelState.Connected,
-                    ),
-                )
+            connectionProxy.tunnelState,
+            deviceRepository.deviceState,
+            preferences.preferencesFlow(),
+        ) { tunnelState, deviceState, prefs ->
+            if (deviceState is DeviceState.LoggedOut && tunnelState is TunnelState.Disconnected) {
+                return@combine NotificationUpdate.Cancel(notificationId)
             }
-            .stateIn(scope, SharingStarted.Eagerly, NotificationUpdate.Cancel(notificationId))
+
+            // If a VPN is active we should not call prepare as it would end that connection
+            val vpnActive =
+                with(connectivityManager) {
+                    getNetworkCapabilities(activeNetwork)
+                        ?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) ?: true
+                }
+            println("VPN_ACTIVE = $vpnActive")
+            connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
+            val notificationTunnelState =
+                tunnelState.toNotificationTunnelState(
+                    prepareError = if (!vpnActive) context.prepareVpnSafe().leftOrNull() else null,
+                    showLocation = prefs.showLocationInSystemNotification,
+                )
+
+            return@combine NotificationUpdate.Notify(
+                notificationId,
+                Notification.Tunnel(
+                    channelId = channelId,
+                    state = notificationTunnelState,
+                    actions = notificationTunnelState.toActions(),
+                    ongoing = notificationTunnelState is NotificationTunnelState.Connected,
+                ),
+            )
+        }
 
     private fun TunnelState.toNotificationTunnelState(
         prepareError: PrepareError?,

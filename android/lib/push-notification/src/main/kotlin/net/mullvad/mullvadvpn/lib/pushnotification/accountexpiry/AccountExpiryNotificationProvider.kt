@@ -17,8 +17,8 @@ class AccountExpiryNotificationProvider(private val channelId: NotificationChann
     private val notificationChannel: Channel<NotificationUpdate<Notification.AccountExpiry>> =
         Channel(Channel.CONFLATED)
 
-    override val notifications: Flow<NotificationUpdate<Notification.AccountExpiry>>
-        get() = notificationChannel.receiveAsFlow()
+    override fun notifications(): Flow<NotificationUpdate<Notification.AccountExpiry>> =
+        notificationChannel.receiveAsFlow()
 
     fun showNotification(durationUntilExpiry: Duration) {
         val notification =
