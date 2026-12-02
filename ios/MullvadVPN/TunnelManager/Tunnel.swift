@@ -50,6 +50,9 @@ protocol TunnelProtocol: Actor {
     func start(options: [String: NSObject]?) throws
     func stop()
     func sendProviderMessage(_ messageData: Data) async throws -> Data?
+
+    func registerVPNNotifications()
+    func unregisterVPNNotifications()
 }
 
 /// Tunnel wrapper class.
@@ -134,7 +137,6 @@ actor Tunnel: TunnelProtocol {
     }
 
     func start(options: [String: NSObject]?) throws {
-        vpnStatusNotificationsHandler.start(onUpdate: handleConnectionStatusesUpdate)
         try tunnelProvider.connection.startVPNTunnel(options: options)
     }
 
@@ -150,6 +152,13 @@ actor Tunnel: TunnelProtocol {
 
     func stop() {
         tunnelProvider.connection.stopVPNTunnel()
+    }
+
+    func registerVPNNotifications() {
+        vpnStatusNotificationsHandler.start(onUpdate: handleConnectionStatusesUpdate)
+    }
+
+    func unregisterVPNNotifications() {
         vpnStatusNotificationsHandler.stop()
     }
 

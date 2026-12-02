@@ -82,11 +82,11 @@
         }
 
         func startVPNTunnel(options: [String: NSObject]?) throws {
-            SimulatorTunnelProvider.shared.delegate.connection = self
+            SimulatorTunnelProvider.shared.delegate?.connection = self
 
             status = .connecting
 
-            SimulatorTunnelProvider.shared.delegate.startTunnel(options: options) { error in
+            SimulatorTunnelProvider.shared.delegate?.startTunnel(options: options) { error in
                 if error == nil {
                     self.status = .connected
                     self.connectedDate = Date()
@@ -103,7 +103,7 @@
         func stopVPNTunnel() {
             status = .disconnecting
 
-            SimulatorTunnelProvider.shared.delegate.stopTunnel(with: .userInitiated) {
+            SimulatorTunnelProvider.shared.delegate?.stopTunnel(with: .userInitiated) {
                 self.status = .disconnected
                 self.connectedDate = nil
             }
