@@ -108,10 +108,7 @@ impl ConnectedState {
         let clients = AllowedClients::Root;
 
         #[cfg(target_os = "windows")]
-        let exit_endpoint_ip = self
-            .tunnel_parameters
-            .get_exit_hop_endpoint()
-            .map(|ep| ep.address.ip());
+        let exit_endpoint_ip = self.tunnel_endpoint.endpoint.address.ip();
 
         let peer_endpoints = AllowedEndpoint {
             endpoint,
