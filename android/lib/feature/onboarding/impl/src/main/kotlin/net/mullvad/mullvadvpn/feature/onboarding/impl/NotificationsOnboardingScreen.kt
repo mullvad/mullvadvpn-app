@@ -3,7 +3,6 @@ package net.mullvad.mullvadvpn.feature.onboarding.impl
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.LocalActivity
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -15,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
@@ -114,7 +112,10 @@ fun NotificationsOnboardingScreen(
     ) {
         OnboardingInfoIcon()
         OnboardingTitleText(text = stringResource(id = R.string.want_notifications))
-        NotificationIllustration(modifier = Modifier.padding(top = Dimens.smallPadding))
+        OnboardingIllustration(
+            modifier = Modifier.padding(top = Dimens.smallPadding),
+            drawableRes = R.drawable.onboarding_notifications,
+        )
         OnboardingBodyText(
             text = stringResource(id = R.string.onboarding_notifications_description),
         )
@@ -122,15 +123,6 @@ fun NotificationsOnboardingScreen(
             text = stringResource(id = R.string.onboarding_notifications_no_ads),
         )
     }
-}
-
-@Composable
-private fun NotificationIllustration(modifier: Modifier = Modifier) {
-    Image(
-        modifier = modifier,
-        painter = painterResource(R.drawable.onboarding_notifications),
-        contentDescription = null,
-    )
 }
 
 @OptIn(ExperimentalPermissionsApi::class)

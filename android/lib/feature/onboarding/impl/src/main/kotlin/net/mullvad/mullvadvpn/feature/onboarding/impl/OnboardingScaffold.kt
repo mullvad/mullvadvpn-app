@@ -1,5 +1,7 @@
 package net.mullvad.mullvadvpn.feature.onboarding.impl
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,7 +26,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import net.mullvad.mullvadvpn.lib.ui.component.ScaffoldWithSmallTopBar
@@ -126,5 +131,15 @@ fun ColumnScope.OnboardingBodyText(text: String, modifier: Modifier = Modifier) 
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.align(Alignment.Start).then(modifier),
+    )
+}
+
+@Composable
+fun OnboardingIllustration(modifier: Modifier = Modifier, @DrawableRes drawableRes: Int) {
+    Image(
+        contentScale = ContentScale.FillWidth,
+        modifier = modifier.widthIn(max = Dimens.settingsDetailsImageMaxWidth).fillMaxWidth(),
+        painter = painterResource(drawableRes),
+        contentDescription = null,
     )
 }
