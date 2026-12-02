@@ -70,18 +70,15 @@ extension TunnelProtocol {
     }
 
     /// Notify tunnel about private key rotation.
-    func notifyKeyRotation(
-        completionHandler: @escaping @Sendable (Result<TunnelReply, Error>) -> Void
-    ) -> Cancellable {
+    @discardableResult
+    func notifyKeyRotation() async throws -> TunnelReply {
         let messageService = SendTunnelMessageService(tunnel: self)
-        return messageService.send(message: .privateKeyRotation, completionHandler: completionHandler)
+        return try await messageService.send(message: .privateKeyRotation)
     }
 
     /// Request in-app log entries from the packet tunnel process.
-    func getInAppLogs(
-        completionHandler: @escaping @Sendable (Result<[InAppLogEntry], Error>) -> Void
-    ) -> Cancellable {
+    func getInAppLogs() async throws -> [InAppLogEntry] {
         let messageService = SendTunnelMessageService(tunnel: self)
-        return messageService.send(message: .getInAppLogs, completionHandler: completionHandler)
+        return try await messageService.send(message: .getInAppLogs)
     }
 }
