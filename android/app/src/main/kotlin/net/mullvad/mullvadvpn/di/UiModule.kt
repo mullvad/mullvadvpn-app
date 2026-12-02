@@ -419,6 +419,7 @@ val uiModule = module {
             paymentUseCase = get(),
             userPreferencesRepository = get(),
             activityLifecycle = params.get(),
+            isPlayBuild = IS_PLAY_BUILD,
         )
     }
     viewModel { NotificationsOnboardingViewModel(userPreferencesRepository = get()) }
@@ -535,14 +536,6 @@ val uiModule = module {
             accountRepository = get(),
             connectionProxy = get(),
             isPlayBuild = IS_PLAY_BUILD,
-        )
-    }
-    viewModel { params ->
-        AddTimeOnboardingViewModel(
-            paymentUseCase = get(),
-            accountRepository = get(),
-            userPreferencesRepository = get(),
-            activityLifecycle = params.get(),
         )
     }
     viewModel { params ->

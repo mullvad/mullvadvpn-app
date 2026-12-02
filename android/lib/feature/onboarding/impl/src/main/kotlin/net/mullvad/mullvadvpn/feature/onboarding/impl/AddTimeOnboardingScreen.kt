@@ -46,7 +46,11 @@ import org.koin.core.parameter.parametersOf
 private fun PreviewAddTimeOnboardingScreen() {
     AppTheme {
         AddTimeOnboardingScreen(
-            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PENDING),
+            state =
+                AddTimeOnboardingUiState(
+                    paymentStatus = PaymentStatus.PENDING,
+                    showSitePaymentText = true,
+                ),
             onBackClick = {},
             onAddTimeClick = {},
             onPaymentInfoClick = {},
@@ -138,10 +142,11 @@ fun AddTimeOnboardingScreen(
         OnboardingBodyText(
             text = stringResource(id = R.string.onboarding_add_time_first_paragraph),
         )
-        OnboardingBodyText(
-            text = stringResource(id = R.string.onboarding_add_time_second_paragraph),
-        )
-        OnboardingBodyText(text = stringResource(id = R.string.onboarding_add_time_third_paragraph))
+        if (state.showSitePaymentText) {
+            OnboardingBodyText(
+                text = stringResource(id = R.string.onboarding_add_time_second_paragraph),
+            )
+        }
     }
 }
 

@@ -30,22 +30,31 @@ import net.mullvad.mullvadvpn.lib.repository.PlayPaymentLogic.Companion.VERIFICA
 import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
-data class AddTimeOnboardingUiState(val paymentStatus: PaymentStatus? = null)
+data class AddTimeOnboardingUiState(
+    val paymentStatus: PaymentStatus? = null,
+    val showSitePaymentText: Boolean,
+)
 
 class AddTimeOnboardingViewModel(
     private val accountRepository: AccountRepository,
     private val paymentUseCase: PaymentLogic,
     userPreferencesRepository: UserPreferencesRepository,
     activityLifecycle: Lifecycle,
+    isPlayBuild: Boolean,
 ) : ViewModel() {
 
     val uiState: StateFlow<AddTimeOnboardingUiState> =
         paymentUseCase.paymentAvailability
-            .map { AddTimeOnboardingUiState(paymentStatus = it?.status()) }
+            .map {
+                AddTimeOnboardingUiState(
+                    showSitePaymentText = isPlayBuild,
+                    paymentStatus = it?.status(),
+                )
+            }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(VIEW_MODEL_STOP_TIMEOUT),
-                AddTimeOnboardingUiState(),
+                AddTimeOnboardingUiState(showSitePaymentText = isPlayBuild),
             )
 
     val uiSideEffect: Flow<UiSideEffect> =
