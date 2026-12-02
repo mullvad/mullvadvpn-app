@@ -189,7 +189,13 @@ actor TunnelManager {
 
                 switch result {
                 case .success:
-                    await completionHandler(await self.notifyTunnelKeyRotated())
+                    do {
+                        try await self.notifyTunnelKeyRotated()
+                        await completionHandler(nil)
+                    } catch {
+                        await completionHandler(error)
+                    }
+                    await completionHandler(nil)
                 case .failure(let error):
                     await self.handleRestError(error)
                     await completionHandler(error)
@@ -198,19 +204,8 @@ actor TunnelManager {
         }
     }
 
-    private func notifyTunnelKeyRotated() async -> Error? {
-        await withCheckedContinuation { continuation in
-            guard let tunnel else {
-                continuation.resume(returning: nil)
-                return
-            }
-
-            Task {
-                _ = await tunnel.notifyKeyRotation { result in
-                    continuation.resume(returning: result.error)
-                }
-            }
-        }
+    private func notifyTunnelKeyRotated() async throws {
+        try await tunnel?.notifyKeyRotation()
     }
 
     // MARK: - Periodic private key rotation
@@ -413,16 +408,6 @@ actor TunnelManager {
 
     func setOnInAppLogHandler(_ handler: (@Sendable ([InAppLogEntry]) -> Void)?) {
         onInAppLogEntries = handler
-    }
-
-    func getInAppLogs(completionHandler: @escaping @Sendable (Result<[InAppLogEntry], Error>) -> Void) {
-        Task {
-            guard let tunnel else {
-                completionHandler(.success([]))
-                return
-            }
-            _ = await tunnel.getInAppLogs(completionHandler: completionHandler)
-        }
     }
 
     func reapplyTunnelConfiguration() {
@@ -978,12 +963,12 @@ actor TunnelManager {
 
         #if NEVER_IN_PRODUCTION
             Task {
-                _ = await tunnel?.getInAppLogs { result in
-                    if case let .success(entries) = result, !entries.isEmpty {
-                        Task {
-                            await self.onInAppLogEntries?(entries)
-                        }
-                    }
+                do {
+                    guard let tunnel else { return }
+                    let appLogs = try await tunnel.getInAppLogs()
+                    self.onInAppLogEntries?(appLogs)
+                } catch {
+                    self.onInAppLogEntries?([])
                 }
             }
         #endif
