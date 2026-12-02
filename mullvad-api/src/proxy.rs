@@ -28,7 +28,6 @@ const CURRENT_CONFIG_FILENAME: &str = "api-endpoint.json";
 pub enum ConnectionModeSource {
     Static(ApiConnectionMode),
     Dynamic {
-        initial: ApiConnectionMode,
         handle: AccessModeSelectorHandle,
         change_rx: mpsc::UnboundedReceiver<ApiConnectionMode>,
     },
@@ -42,9 +41,18 @@ impl From<ApiConnectionMode> for ConnectionModeSource {
 
 impl ConnectionModeSource {
     /// Initial connection mode
-    pub fn initial(&self) -> ApiConnectionMode {
+    pub async fn initial(&self) -> ApiConnectionMode {
         match self {
-            Self::Static(mode) | Self::Dynamic { initial: mode, .. } => mode.clone(),
+            Self::Static(mode) => mode.clone(),
+            Self::Dynamic { handle, .. } => match handle.get_current().await {
+                Ok(resolved_mode) => resolved_mode.connection_mode,
+                Err(err) => {
+                    tracing::error!(
+                        "Failed to resolve an access method, falling back to DIRECT: {err}"
+                    );
+                    ApiConnectionMode::Direct
+                }
+            },
         }
     }
 

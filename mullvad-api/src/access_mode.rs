@@ -202,7 +202,7 @@ pub struct AccessModeSelector<B: AccessMethodResolver> {
 }
 
 impl<B: AccessMethodResolver + 'static> AccessModeSelector<B> {
-    pub async fn spawn(
+    pub fn spawn(
         mut method_resolver: B,
         #[cfg_attr(not(feature = "api-override"), expect(unused_mut))]
         mut access_method_settings: Settings,
@@ -210,6 +210,7 @@ impl<B: AccessMethodResolver + 'static> AccessModeSelector<B> {
         access_method_event_sender: mpsc::UnboundedSender<(AccessMethodEvent, oneshot::Sender<()>)>,
     ) -> Result<(AccessModeSelectorHandle, ConnectionModeSource)> {
         let (cmd_tx, cmd_rx) = mpsc::unbounded();
+        let (change_tx, change_rx) = mpsc::unbounded();
 
         #[cfg(feature = "api-override")]
         {
@@ -220,31 +221,29 @@ impl<B: AccessMethodResolver + 'static> AccessModeSelector<B> {
         }
 
         // Always start looking from the position of `Direct`.
-        let (index, next) = Self::find_next_active(0, &access_method_settings);
-        let initial_connection_mode = Self::resolve_with_default(&next, &mut method_resolver).await;
 
-        let (change_tx, change_rx) = mpsc::unbounded();
+        tokio::spawn(async move {
+            let (index, next) = Self::find_next_active(0, &access_method_settings);
+            let initial_connection_mode =
+                Self::resolve_with_default(&next, &mut method_resolver).await;
 
-        let api_connection_mode = initial_connection_mode.connection_mode.clone();
-
-        let selector = AccessModeSelector {
-            #[cfg(feature = "api-override")]
-            api_endpoint,
-            cmd_rx,
-            method_resolver,
-            access_method_settings,
-            access_method_event_sender,
-            connection_mode_provider_sender: change_tx,
-            current: initial_connection_mode,
-            index,
-        };
-
-        tokio::spawn(selector.into_future());
+            let selector = AccessModeSelector {
+                #[cfg(feature = "api-override")]
+                api_endpoint,
+                cmd_rx,
+                method_resolver,
+                access_method_settings,
+                access_method_event_sender,
+                connection_mode_provider_sender: change_tx,
+                current: initial_connection_mode,
+                index,
+            };
+            selector.into_future().await
+        });
 
         let handle = AccessModeSelectorHandle { cmd_tx };
 
         let connection_mode_source = ConnectionModeSource::Dynamic {
-            initial: api_connection_mode,
             handle: handle.clone(),
             change_rx,
         };
@@ -571,7 +570,6 @@ mod tests {
             ApiEndpoint::new("mullvad.net".into(), "127.0.0.1:1234".parse().unwrap()).disable_tls(),
             event_tx,
         )
-        .await
         .expect("Failed to spawn AccessModeSelector");
 
         // Make the resolver block on the next call so we can cancel the caller mid-flight.

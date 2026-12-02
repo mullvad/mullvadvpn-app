@@ -202,37 +202,41 @@ impl RequestService {
         #[cfg(any(feature = "api-override", test))] disable_tls: bool,
     ) -> RequestServiceHandle {
         let connection_mode_source = connection_mode_source.into();
-        let connection_mode = connection_mode_source.initial();
-
-        let connector = HttpsConnector::new(
-            connection_mode,
-            #[cfg(target_os = "android")]
-            socket_bypass_tx.clone(),
-            #[cfg(any(feature = "api-override", test))]
-            disable_tls,
-        );
 
         let (command_tx, command_rx) = mpsc::unbounded();
-        let command_tx = Arc::new(command_tx);
         let reset = Arc::new(Notify::new());
         let host = host.into();
-        let service = Self {
-            host: Arc::clone(&host),
-            dns_resolver,
-            requests_rx: command_rx,
-            reset: Arc::clone(&reset),
-            connector,
-            connection_mode_source,
-            api_availability,
-            connection: None,
-            access_tokens: Default::default(),
-        };
+        let command_tx = Arc::new(command_tx);
+
         let handle = RequestServiceHandle {
-            host,
+            host: host.clone(),
             tx: command_tx,
-            reset,
+            reset: reset.clone(),
         };
-        tokio::spawn(service.run());
+
+        tokio::spawn(async move {
+            let connection_mode = connection_mode_source.initial().await;
+            let connector = HttpsConnector::new(
+                connection_mode,
+                #[cfg(target_os = "android")]
+                socket_bypass_tx.clone(),
+                #[cfg(any(feature = "api-override", test))]
+                disable_tls,
+            );
+
+            let service = Self {
+                host,
+                dns_resolver,
+                requests_rx: command_rx,
+                reset,
+                connector,
+                connection_mode_source,
+                api_availability,
+                connection: None,
+                access_tokens: Default::default(),
+            };
+            service.run().await
+        });
         handle
     }
 

@@ -200,7 +200,6 @@ impl ApiContext {
                 endpoint.clone(),
                 tx,
             )
-            .await
             .expect("Could now spawn AccessModeSelector");
             let rest_client = api_client.mullvad_rest_handle(access_mode_provider);
 
