@@ -1,4 +1,4 @@
-use anyhow::{Context, anyhow, bail, ensure};
+use anyhow::{Context, bail, ensure};
 use futures::StreamExt;
 use mullvad_management_interface::{MullvadProxyClient, client::DaemonEvent};
 use mullvad_relay_selector::query::builder::RelayQueryBuilder;
@@ -7,7 +7,7 @@ use mullvad_types::{
     constraints::Constraint, relay_constraints::GeographicLocationConstraint, states::TunnelState,
 };
 use talpid_types::tunnel::ActionAfterDisconnect;
-use talpid_types::{net::TunnelEndpoint, tunnel::ErrorStateCause};
+use talpid_types::tunnel::ErrorStateCause;
 use test_macro::test_function;
 use test_rpc::ServiceClient;
 
@@ -79,9 +79,18 @@ pub async fn test_daita(
             .await
             .context("Failed to connect with 'direct only' disabled")?;
 
-        let endpoint: &TunnelEndpoint = state.endpoint().ok_or(anyhow!("No endpoint"))?;
-        ensure!(endpoint.daita, "DAITA must be used");
-        ensure!(endpoint.entry_endpoint.is_some(), "multihop must be used");
+        ensure!(
+            match state {
+                TunnelState::Connecting { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_some()
+                }
+                TunnelState::Connected { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_some()
+                }
+                _ => false,
+            },
+            "DAITA must be used and multihop must be used"
+        );
 
         log::info!("Successfully multihopped with 'direct only' disabled");
     }
@@ -97,13 +106,18 @@ pub async fn test_daita(
             .await
             .context("Failed to connect to daita location with 'direct_only' disabled")?;
 
-        let endpoint = state.endpoint().context("No endpoint")?;
-        ensure!(endpoint.daita, "DAITA must be used");
         ensure!(
-            endpoint.entry_endpoint.is_none(),
-            "multihop must not be used"
+            match state {
+                TunnelState::Connecting { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_none()
+                }
+                TunnelState::Connected { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_none()
+                }
+                _ => false,
+            },
+            "DAITA must be used and multihop must not be used"
         );
-
         log::info!("Successfully singlehopped with 'direct_only' disabled");
     }
 
@@ -121,10 +135,18 @@ pub async fn test_daita(
             .await
             .context("Failed to connect via daita location with multihop enabled")?;
 
-        let endpoint = state.endpoint().context("No endpoint")?;
-        ensure!(endpoint.daita, "DAITA must be used");
-        ensure!(endpoint.entry_endpoint.is_some(), "multihop must be used");
-
+        ensure!(
+            match state {
+                TunnelState::Connecting { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_some()
+                }
+                TunnelState::Connected { endpoint, .. } => {
+                    endpoint.daita && endpoint.entry_endpoint.is_some()
+                }
+                _ => false,
+            },
+            "DAITA must be used and multihop must be used"
+        );
         log::info!("Successfully connected with multihop");
     }
 
