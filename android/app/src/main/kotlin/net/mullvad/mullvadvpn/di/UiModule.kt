@@ -60,10 +60,10 @@ import net.mullvad.mullvadvpn.feature.managedevices.impl.ManageDevicesViewModel
 import net.mullvad.mullvadvpn.feature.multihop.impl.MultihopViewModel
 import net.mullvad.mullvadvpn.feature.multihopmigration.impl.MultihopMigrationViewModel
 import net.mullvad.mullvadvpn.feature.notification.impl.NotificationSettingsViewModel
-import net.mullvad.mullvadvpn.feature.onboarding.impl.AddTimeOnboardingViewModel
-import net.mullvad.mullvadvpn.feature.onboarding.impl.GoodToKnowOnboardingViewModel
-import net.mullvad.mullvadvpn.feature.onboarding.impl.NotificationsOnboardingViewModel
-import net.mullvad.mullvadvpn.feature.onboarding.impl.ReadyToConnectOnboardingViewModel
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingViewModel
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingViewModel
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboardingViewModel
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectOnboardingViewModel
 import net.mullvad.mullvadvpn.feature.problemreport.impl.ReportProblemViewModel
 import net.mullvad.mullvadvpn.feature.problemreport.impl.viewlogs.ViewLogsViewModel
 import net.mullvad.mullvadvpn.feature.redeemvoucher.impl.VoucherDialogViewModel

@@ -5,6 +5,8 @@ import io.mockk.mockk
 import kotlin.test.assertEquals
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingPage
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingViewModel
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
 import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository

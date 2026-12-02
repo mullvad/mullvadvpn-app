@@ -1,6 +1,6 @@
 @file:Suppress("MatchingDeclarationName")
 
-package net.mullvad.mullvadvpn.feature.onboarding.impl
+package net.mullvad.mullvadvpn.feature.onboarding.impl.part1
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes

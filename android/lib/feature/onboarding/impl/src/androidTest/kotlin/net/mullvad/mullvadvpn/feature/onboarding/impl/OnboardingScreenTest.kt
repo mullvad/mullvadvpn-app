@@ -7,6 +7,13 @@ import androidx.compose.ui.test.performClick
 import de.mannodermaus.junit5.compose.ComposeContext
 import io.mockk.mockk
 import io.mockk.verify
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingScreen
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingUiState
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingPage
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingScreen
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowUiState
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectOnboardingScreen
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectUiState
 import net.mullvad.mullvadvpn.lib.payment.model.PaymentStatus
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_ADD_TIME_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_CONNECT_BUTTON_TEST_TAG
@@ -55,7 +62,11 @@ class OnboardingScreenTest {
         // Arrange
         val onPaymentInfoClick: (PaymentStatus) -> Unit = mockk(relaxed = true)
         setAddTimeScreen(
-            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED, showSitePaymentText = true),
+            state =
+                AddTimeOnboardingUiState(
+                    paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED,
+                    showSitePaymentText = true,
+                ),
             onPaymentInfoClick = onPaymentInfoClick,
         )
 
@@ -70,7 +81,13 @@ class OnboardingScreenTest {
     @Test
     fun testShowVerificationInProgress() = composeExtension.use {
         // Arrange
-        setAddTimeScreen(state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PENDING, showSitePaymentText = true))
+        setAddTimeScreen(
+            state =
+                AddTimeOnboardingUiState(
+                    paymentStatus = PaymentStatus.PENDING,
+                    showSitePaymentText = true,
+                ),
+        )
 
         // Assert
         onNodeWithText("Google Play payment pending").assertExists()
@@ -80,7 +97,11 @@ class OnboardingScreenTest {
     fun testShowVerificationFailed() = composeExtension.use {
         // Arrange
         setAddTimeScreen(
-            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED, showSitePaymentText = true),
+            state =
+                AddTimeOnboardingUiState(
+                    paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED,
+                    showSitePaymentText = true,
+                ),
         )
 
         // Assert
