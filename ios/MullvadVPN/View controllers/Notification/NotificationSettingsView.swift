@@ -16,59 +16,53 @@ struct NotificationSettingsView<ViewModel>: View where ViewModel: NotificationSe
     var didUpdateNotificationSettings: ((NotificationSettings) -> Void)?
 
     var body: some View {
-        GeometryReader { geo in
+        VStack(alignment: .leading) {
             SettingsContainerView {
-                VStack(alignment: .leading) {
-                    GroupedRowView {
-                        ForEach(NotificationKeys.allCases, id: \.self) { key in
-                            SwitchRowView(
-                                isOn: viewModel.binding(for: key),
-                                disabled: !viewModel.isNotificationsAllowed,
-                                text: NSLocalizedString(key.title, comment: ""),
-                                accessibilityId: key.identifier
-                            )
-                            RowSeparator()
-                        }
+                GroupedRowView {
+                    ForEach(NotificationKeys.allCases, id: \.self) { key in
+                        SwitchRowView(
+                            isOn: viewModel.binding(for: key),
+                            disabled: !viewModel.isNotificationsAllowed,
+                            text: NSLocalizedString(key.title, comment: ""),
+                            accessibilityId: key.identifier
+                        )
+                        RowSeparator()
                     }
-
-                    Spacer()
-
-                    Text(
-                        "Notifications for Mullvad VPN are disabled on this device. Please change your system settings for Mullvad VPN if you wish to enable them again."
-                    )
-                    .font(.mullvadSmall)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.6))
-                    .padding(.bottom, 16)
-                    .showIf(viewModel.isNotificationsDisabled)
-
-                    // Show the button if notifications are allowed or disabled
-                    MullvadButton(
-                        text: "Open system settings",
-                        style: .primary,
-                        action: {
-                            viewModel.openAppSettings()
-                        }
-                    )
-                    .showIf(viewModel.isNotificationsDisabled || viewModel.isNotificationsAllowed)
-
-                    // Show the button if notifications are not set
-                    MullvadButton(
-                        text: "Enable notifications",
-                        style: .primary,
-                        action: {
-                            viewModel.enableNotifications()
-                        }
-                    )
-                    .showIf(!viewModel.isNotificationsAllowed && !viewModel.isNotificationsDisabled)
-
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-                .frame(minHeight: geo.size.height)
-
             }
+
+            Text(
+                "Notifications for Mullvad VPN are disabled on this device. Please change your system settings for Mullvad VPN if you wish to enable them again."
+            )
+            .font(.mullvadSmall)
+            .multilineTextAlignment(.center)
+            .foregroundStyle(.white.opacity(0.6))
+            .padding(.bottom, 16)
+            .showIf(viewModel.isNotificationsDisabled)
+
+            // Show the button if notifications are allowed or disabled
+            MullvadButton(
+                text: "Open system settings",
+                style: .primary,
+                action: {
+                    viewModel.openAppSettings()
+                }
+            )
+            .showIf(viewModel.isNotificationsDisabled || viewModel.isNotificationsAllowed)
+
+            // Show the button if notifications are not set
+            MullvadButton(
+                text: "Enable notifications",
+                style: .primary,
+                action: {
+                    viewModel.enableNotifications()
+                }
+            )
+            .showIf(!viewModel.isNotificationsAllowed && !viewModel.isNotificationsDisabled)
         }
+        .padding(.horizontal, 16.0)
+        .padding(.bottom, 16.0)
+        .background(Color.mullvadBackground.ignoresSafeArea())
         .onAppear {
             viewModel.checkNotificationPermission()
         }
