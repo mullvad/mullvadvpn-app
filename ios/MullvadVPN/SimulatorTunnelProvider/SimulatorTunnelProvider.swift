@@ -50,6 +50,7 @@ import NetworkExtension
         private init() {}
 
         func handleAppMessage(_ messageData: Data, completionHandler: ((Data?) -> Void)? = nil) {
+            guard let delegate else { return }
             delegate.handleAppMessage(messageData, completionHandler: completionHandler)
         }
     }
