@@ -29,7 +29,7 @@ struct APITransportMonitor: APITransportProviderProtocol, Sendable {
 
         return if let tunnel, let tunnelManager, await shouldRouteThroughTunnel(manager: tunnelManager, tunnel: tunnel)
         {
-            PacketTunnelAPITransport(tunnel: tunnel)
+            PacketTunnelAPITransport(name: "packet-tunnel-transport", tunnel: tunnel)
         } else {
             APITransport(requestFactory: requestFactory)
         }
