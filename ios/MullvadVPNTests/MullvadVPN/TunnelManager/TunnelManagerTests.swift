@@ -62,6 +62,8 @@ class TunnelManagerTests: XCTestCase {
 
     override func tearDown() async throws {
         tunnelObserver = nil
+        settingsManager.resetStore(policy: .all)
+        SimulatorTunnelProvider.shared.delegate = nil
     }
 
     func testLogInStartsKeyRotations() async throws {
@@ -174,6 +176,13 @@ class TunnelManagerTests: XCTestCase {
             timeout: .UnitTest.timeout,
             enforceOrder: true
         )
+
+        let disconnectExpectation = expectation(description: "Disconnected tunnel")
+        tunnelManager.stopTunnel { _ in
+            disconnectExpectation.fulfill()
+        }
+        await fulfillment(of: [disconnectExpectation], timeout: .UnitTest.timeout)
+        tunnelManager.removeObserver(tunnelObserver)
     }
 
     /// This test verifies that a refresh tunnel status operation is scheduled whenever the tunnel is being restarted
@@ -253,7 +262,6 @@ class TunnelManagerTests: XCTestCase {
 
     /// This test verifies tunnel gets disconnected and reconnected on config reapply.
     func testReapplyingConfigDisconnectsAndReconnects() async throws {
-        throw XCTSkip("TODO: Fix this flaky test or relieve it of its misery")
         var connectedExpectation = expectation(description: "Connected!")
         let disconnectedExpectation = expectation(description: "Disconnected!")
 
@@ -307,12 +315,20 @@ class TunnelManagerTests: XCTestCase {
 
         tunnelManager.startTunnel()
         await fulfillment(of: [connectedExpectation])
-        await tunnelManager.reapplyTunnelConfiguration()
+
         connectedExpectation = expectation(description: "Connected!")
+        await tunnelManager.reapplyTunnelConfiguration()
         await fulfillment(
             of: [disconnectedExpectation, connectedExpectation],
             timeout: .UnitTest.timeout,
             enforceOrder: true
         )
+
+        let disconnectExpectation = expectation(description: "Disconnected tunnel")
+        tunnelManager.stopTunnel { _ in
+            disconnectExpectation.fulfill()
+        }
+        await fulfillment(of: [disconnectExpectation], timeout: .UnitTest.timeout)
+        tunnelManager.removeObserver(tunnelObserver)
     }
 }

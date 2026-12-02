@@ -33,6 +33,10 @@ class DummyTunnelStatusObserver: TunnelStatusObserver, @unchecked Sendable {
 }
 
 actor TunnelStub: TunnelProtocol, Equatable {
+    func registerVPNNotifications() {}
+
+    func unregisterVPNNotifications() {}
+
     typealias TunnelManagerProtocol = SimulatorTunnelProviderManager
 
     static func == (lhs: TunnelStub, rhs: TunnelStub) -> Bool {
