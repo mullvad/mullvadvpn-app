@@ -30,10 +30,8 @@ import net.mullvad.mullvadvpn.test.common.page.selectRelayUsingSearch
 import net.mullvad.mullvadvpn.test.common.page.setObfuscationStory
 import net.mullvad.mullvadvpn.test.common.page.toggleInTunnelIpv6Story
 import net.mullvad.mullvadvpn.test.common.rule.ForgetAllVpnAppsInSettingsTestRule
-import net.mullvad.mullvadvpn.test.e2e.annotations.HasDependencyOnLocalAPI
+import net.mullvad.mullvadvpn.test.e2e.annotations.RequiresRaas
 import net.mullvad.mullvadvpn.test.e2e.misc.AccountTestRule
-import net.mullvad.mullvadvpn.test.e2e.misc.ClearFirewallRules
-import net.mullvad.mullvadvpn.test.e2e.misc.LocalNetworkPermission
 import net.mullvad.mullvadvpn.test.e2e.router.firewall.DropRule
 import net.mullvad.mullvadvpn.test.e2e.router.firewall.FirewallClient
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -49,10 +47,6 @@ class ConnectionTest : EndToEndTest() {
     @RegisterExtension
     @JvmField
     val forgetAllVpnAppsInSettingsTestRule = ForgetAllVpnAppsInSettingsTestRule()
-
-    // Required on Android 17+ to allow access to the RASS router API.
-    // It does not use the GrantPermissionExtension due to a crash.
-    @RegisterExtension @JvmField val localNetworkPermission = LocalNetworkPermission()
 
     private val connCheckClient = ConnectionCheckApi(BuildConfig.INFRASTRUCTURE_BASE_DOMAIN)
     private val relayClient =
@@ -126,8 +120,7 @@ class ConnectionTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testWireGuardObfuscationAutomatic() =
         runTest(timeout = 2.minutes) {
             app.launchAndLogIn(accountTestRule.validAccountNumber)
@@ -162,8 +155,7 @@ class ConnectionTest : EndToEndTest() {
         }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testWireGuardObfuscationOff() =
         runTest(timeout = 2.minutes) {
             app.launchAndLogIn(accountTestRule.validAccountNumber)
@@ -235,8 +227,7 @@ class ConnectionTest : EndToEndTest() {
         }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testUDPOverTCP() = runTest {
         app.launchAndLogIn(accountTestRule.validAccountNumber)
         app.applySettings(localNetworkSharing = true)
@@ -270,8 +261,7 @@ class ConnectionTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testQuic() = runTest {
         app.launchAndLogIn(accountTestRule.validAccountNumber)
         app.applySettings(localNetworkSharing = true)
@@ -308,8 +298,7 @@ class ConnectionTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testLwo() = runTest {
         app.launchAndLogIn(accountTestRule.validAccountNumber)
 
@@ -347,8 +336,7 @@ class ConnectionTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testShadowsocks() =
         runTest(timeout = 2.minutes) {
             app.launchAndLogIn(accountTestRule.validAccountNumber)
@@ -384,8 +372,7 @@ class ConnectionTest : EndToEndTest() {
         }
 
     @Test
-    @HasDependencyOnLocalAPI
-    @ClearFirewallRules
+    @RequiresRaas
     fun testApiUnavailable() = runTest {
         val testRelayIp = relayClient.getDefaultRelayIpAddress()
 
