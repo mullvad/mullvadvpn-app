@@ -181,8 +181,8 @@ private fun WelcomeInfo(
                 Modifier.fillMaxWidth()
                     .padding(
                         top = Dimens.screenTopMargin,
-                        start = Dimens.sideMargin,
-                        end = Dimens.sideMargin,
+                        start = Dimens.sideMarginNew,
+                        end = Dimens.sideMarginNew,
                     ),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
@@ -194,7 +194,7 @@ private fun WelcomeInfo(
                 MullvadCircularProgressIndicatorMedium(
                     modifier =
                         Modifier.padding(
-                            horizontal = Dimens.sideMargin,
+                            horizontal = Dimens.sideMarginNew,
                             vertical = Dimens.smallPadding,
                         ),
                 )
@@ -205,19 +205,19 @@ private fun WelcomeInfo(
                     AccountNumberRow(snackbarHostState, state.value)
                 }
                 Text(
-                    modifier = Modifier.padding(horizontal = Dimens.sideMargin),
+                    modifier = Modifier.padding(horizontal = Dimens.sideMarginNew),
                     text = stringResource(R.string.account_number_explanation),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(Dimens.largeSpacer))
                 Text(
-                    modifier = Modifier.padding(horizontal = Dimens.sideMargin),
+                    modifier = Modifier.padding(horizontal = Dimens.sideMarginNew),
                     text = stringResource(R.string.new_device_added_to_your_account),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
-                    modifier = Modifier.padding(horizontal = Dimens.sideMargin),
+                    modifier = Modifier.padding(horizontal = Dimens.sideMarginNew),
                     text = stringResource(R.string.up_to_five_devices_explanation),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -243,7 +243,7 @@ private fun AccountNumberRow(snackbarHostState: SnackbarHostState, state: Welcom
                 .padding(
                     top = Dimens.mediumSpacer,
                 ),
-        contentPadding = PaddingValues(horizontal = Dimens.sideMargin),
+        contentPadding = PaddingValues(horizontal = Dimens.sideMarginNew),
         onClick = onCopyToClipboard,
     ) {
         Text(
@@ -259,7 +259,7 @@ private fun AccountNumberRow(snackbarHostState: SnackbarHostState, state: Welcom
 @Composable
 fun DeviceName(deviceName: String) {
     Text(
-        modifier = Modifier.padding(horizontal = Dimens.sideMargin),
+        modifier = Modifier.padding(horizontal = Dimens.sideMarginNew),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         text =
@@ -291,8 +291,8 @@ private fun ButtonPanel(
             Modifier.fillMaxWidth()
                 .padding(
                     top = Dimens.mediumPadding,
-                    start = Dimens.sideMargin,
-                    end = Dimens.sideMargin,
+                    start = Dimens.sideMarginNew,
+                    end = Dimens.sideMarginNew,
                 ),
     ) {
         Spacer(modifier = Modifier.padding(top = Dimens.screenTopMargin))
