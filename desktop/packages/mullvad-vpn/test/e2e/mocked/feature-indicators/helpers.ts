@@ -12,7 +12,6 @@ const endpoint: ITunnelEndpoint = {
   address: 'wg10:80',
   protocol: 'tcp',
   quantumResistant: false,
-  obfuscation: [],
   daita: false,
 };
 
@@ -36,7 +35,7 @@ export const createHelpers = ({
   const connectWithFeatures = async (featureIndicators: FeatureIndicator[] | undefined) => {
     await utils.ipc.tunnel[''].notify({
       state: 'connected',
-      details: { endpoint, location: mockConnectedLocation },
+      details: { endpoint, obfuscation: [], location: mockConnectedLocation },
       featureIndicators: featureIndicators,
     });
   };
