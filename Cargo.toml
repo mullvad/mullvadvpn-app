@@ -209,7 +209,7 @@ zbus = "6.0.0"
 # We cannot use zerocopy "0.8.32" or above due to https://github.com/google/zerocopy/issues/2880
 # TODO: Update the version when the issue is resolved
 zerocopy = "=0.8.31"
-zeroize = "1.8.2"
+zeroize = "1.9.2"
 
 [workspace.lints.clippy]
 allow_attributes = "warn"
