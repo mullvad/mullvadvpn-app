@@ -11,10 +11,15 @@
 import SwiftUI
 
 struct SettingsContainerView<Content: View>: View {
+    @Binding var scrollId: String?
     let content: Content
 
-    init(@ViewBuilder _ content: () -> Content) {
+    init(
+        scrollId: Binding<String?> = .constant(nil),
+        @ViewBuilder _ content: () -> Content
+    ) {
         self.content = content()
+        self._scrollId = scrollId
     }
 
     var body: some View {
@@ -25,8 +30,10 @@ struct SettingsContainerView<Content: View>: View {
                     .padding(.bottom, UIMetrics.contentInsets.bottom)
             }
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollPosition(id: $scrollId, anchor: .center)
         .accessibilityIdentifier(.settingsInfoView)
-        .background(Color(.secondaryColor))
+        .background(Color.mullvadBackground.ignoresSafeArea())
     }
 }
 
