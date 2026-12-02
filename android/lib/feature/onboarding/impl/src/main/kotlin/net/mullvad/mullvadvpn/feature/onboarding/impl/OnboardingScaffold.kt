@@ -96,7 +96,7 @@ fun OnboardingBottomBar(content: @Composable ColumnScope.() -> Unit) {
                 )
                 .padding(
                     horizontal = Dimens.sideMarginNew,
-                    vertical = Dimens.screenBottomMargin,
+                    vertical = Dimens.screenBottomMarginNew,
                 ),
         verticalArrangement = Arrangement.spacedBy(Dimens.buttonSpacing),
         horizontalAlignment = Alignment.CenterHorizontally,
