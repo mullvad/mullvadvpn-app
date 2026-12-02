@@ -5,8 +5,7 @@ use futures::stream::Fuse;
 
 use talpid_error::{BoxedError, ErrorExt};
 use talpid_tunnel::{TunnelEvent, TunnelMetadata, TunnelMonitorCommand};
-use talpid_types::net::ObfuscationEndpoint;
-use talpid_types::net::{AllowedClients, AllowedEndpoint, wireguard::TunnelParameters};
+use talpid_types::net::{AllowedClients, AllowedEndpoint, ObfuscationEndpoint, TunnelEndpoint};
 use talpid_types::tunnel::{ErrorStateCause, FirewallPolicyError};
 
 use super::connecting_state::TunnelCloseEvent;
@@ -29,7 +28,7 @@ pub(crate) type TunnelEventsReceiver =
 pub struct ConnectedState {
     metadata: TunnelMetadata,
     tunnel_events: TunnelEventsReceiver,
-    tunnel_parameters: TunnelParameters,
+    tunnel_endpoint: TunnelEndpoint<ObfuscationEndpoint>,
     tunnel_close_event: TunnelCloseEvent,
     command_tx: UnboundedSender<TunnelMonitorCommand>,
 }
@@ -39,30 +38,14 @@ impl ConnectedState {
         shared_values: &mut SharedTunnelStateValues,
         metadata: TunnelMetadata,
         tunnel_events: TunnelEventsReceiver,
-        tunnel_parameters: TunnelParameters,
+        tunnel_endpoint: TunnelEndpoint<ObfuscationEndpoint>,
         tunnel_close_event: TunnelCloseEvent,
         command_tx: UnboundedSender<TunnelMonitorCommand>,
-        selected_obfuscation: ObfuscationEndpoint,
     ) -> (Box<dyn TunnelState>, TunnelStateTransition) {
-        let tunnel_parameters = tunnel_parameters.clone();
-        let tunnel_endpoint = talpid_types::net::TunnelEndpoint {
-            tunnel_interface: Some(metadata.interface.clone()),
-            daita: tunnel_parameters.options.daita,
-            endpoint: tunnel_parameters
-                .connection
-                .get_exit_endpoint()
-                .unwrap_or_else(|| tunnel_parameters.connection.get_endpoint()),
-            obfuscation: selected_obfuscation,
-            entry_endpoint: tunnel_parameters
-                .connection
-                .get_exit_endpoint()
-                .map(|_| tunnel_parameters.connection.get_endpoint()),
-            quantum_resistant: tunnel_parameters.options.quantum_resistant,
-        };
         let connected_state = ConnectedState {
             metadata,
             tunnel_events,
-            tunnel_parameters,
+            tunnel_endpoint: tunnel_endpoint.clone(),
             tunnel_close_event,
             command_tx,
         };
@@ -116,7 +99,7 @@ impl ConnectedState {
     }
 
     fn get_firewall_policy(&self, shared_values: &SharedTunnelStateValues) -> FirewallPolicy {
-        let endpoints = self.tunnel_parameters.get_next_hop_endpoints();
+        let endpoint = self.tunnel_endpoint.obfuscation.endpoint;
 
         #[cfg(target_os = "windows")]
         let clients = AllowedClients::from(vec![std::env::current_exe().unwrap()]);
@@ -130,13 +113,10 @@ impl ConnectedState {
             .get_exit_hop_endpoint()
             .map(|ep| ep.address.ip());
 
-        let peer_endpoints = endpoints
-            .into_iter()
-            .map(|endpoint| AllowedEndpoint {
-                endpoint,
-                clients: clients.clone(),
-            })
-            .collect();
+        let peer_endpoints = AllowedEndpoint {
+            endpoint,
+            clients: clients.clone(),
+        };
 
         #[cfg(target_os = "macos")]
         let redirect_interface = shared_values
@@ -144,7 +124,7 @@ impl ConnectedState {
             .block_on(shared_values.split_tunnel.interface());
 
         FirewallPolicy::Connected {
-            peer_endpoints,
+            peer_endpoint: peer_endpoints,
             #[cfg(target_os = "windows")]
             exit_endpoint_ip,
             tunnel: self.metadata.clone(),

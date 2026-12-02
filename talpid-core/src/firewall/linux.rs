@@ -657,15 +657,12 @@ impl<'a> PolicyBatch<'a> {
                 *allow_lan
             }
             FirewallPolicy::Connected {
-                peer_endpoints,
+                peer_endpoint,
                 tunnel,
                 allow_lan,
                 dns_config,
             } => {
-                for endpoint in peer_endpoints {
-                    self.add_allow_tunnel_endpoint_rules(endpoint, fwmark);
-                }
-
+                self.add_allow_tunnel_endpoint_rules(peer_endpoint, fwmark);
                 for server in dns_config.tunnel_config() {
                     self.add_allow_tunnel_dns_rule(
                         &tunnel.interface,

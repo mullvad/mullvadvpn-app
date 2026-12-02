@@ -278,7 +278,7 @@ fn policy_connected(
     dns_config: DnsConfig,
 ) -> FirewallPolicy {
     FirewallPolicy::Connected {
-        peer_endpoints: vec![allowed_endpoint(relay_endpoint)],
+        peer_endpoint: allowed_endpoint(relay_endpoint),
         tunnel: tunnel_metadata(),
         allow_lan,
         dns_config: dns_config.resolve(&[]),

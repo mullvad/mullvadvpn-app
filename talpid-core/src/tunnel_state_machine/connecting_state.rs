@@ -10,6 +10,7 @@ use talpid_error::ErrorExt;
 use talpid_routing::RouteManagerHandle;
 use talpid_tunnel::tun_provider::TunProvider;
 use talpid_tunnel::{EventHook, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand};
+use talpid_types::net::TunnelEndpoint;
 use talpid_types::net::{
     AllowedClients, AllowedEndpoint, AllowedTunnelTraffic, wireguard::TunnelParameters,
 };
@@ -607,15 +608,33 @@ impl ConnectingState {
                     selected_obfuscation,
                 },
                 _,
-            )) => NewState(ConnectedState::enter(
-                shared_values,
-                metadata,
-                self.tunnel_events,
-                self.tunnel_parameters,
-                self.tunnel_close_event,
-                self.command_tx,
-                selected_obfuscation,
-            )),
+            )) => {
+                let tunnel_endpoint = TunnelEndpoint {
+                    tunnel_interface: Some(metadata.interface.clone()),
+                    daita: self.tunnel_parameters.options.daita,
+                    endpoint: self
+                        .tunnel_parameters
+                        .connection
+                        .get_exit_endpoint()
+                        .unwrap_or_else(|| self.tunnel_parameters.connection.get_endpoint()),
+                    obfuscation: selected_obfuscation,
+                    entry_endpoint: self
+                        .tunnel_parameters
+                        .connection
+                        .get_exit_endpoint()
+                        .map(|_| self.tunnel_parameters.connection.get_endpoint()),
+                    quantum_resistant: self.tunnel_parameters.options.quantum_resistant,
+                };
+
+                NewState(ConnectedState::enter(
+                    shared_values,
+                    metadata,
+                    self.tunnel_events,
+                    tunnel_endpoint,
+                    self.tunnel_close_event,
+                    self.command_tx,
+                ))
+            }
             Some((TunnelEvent::Down, _)) => {
                 // It is important to reset this before the tunnel device is down,
                 // or else commands that reapply the firewall rules will fail since
