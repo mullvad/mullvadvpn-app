@@ -138,10 +138,12 @@ pub enum FirewallPolicy {
 
 impl FirewallPolicy {
     /// Return the tunnel peer endpoint, if available
-    pub fn peer_endpoints(&self) -> Option<Vec<AllowedEndpoint>> {
+    pub fn peer_endpoints(&self) -> Option<&[AllowedEndpoint]> {
         match self {
-            FirewallPolicy::Connecting { peer_endpoints, .. } => Some(peer_endpoints.clone()),
-            FirewallPolicy::Connected { peer_endpoint, .. } => Some(vec![peer_endpoint.clone()]),
+            FirewallPolicy::Connecting { peer_endpoints, .. } => Some(peer_endpoints),
+            FirewallPolicy::Connected { peer_endpoint, .. } => {
+                Some(std::slice::from_ref(peer_endpoint))
+            }
             _ => None,
         }
     }
