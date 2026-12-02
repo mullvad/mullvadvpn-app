@@ -104,8 +104,8 @@ pub enum FirewallPolicy {
 
     /// Allow traffic only to server and over tunnel interface
     Connected {
-        /// The peer endpoints that should be allowed.
-        peer_endpoints: Vec<AllowedEndpoint>,
+        /// The peer endpoint that should be allowed.
+        peer_endpoint: AllowedEndpoint,
         /// IP of the exit endpoint, iff it differs from `peer_endpoint`
         #[cfg(target_os = "windows")]
         exit_endpoint_ip: Option<IpAddr>,
@@ -138,10 +138,10 @@ pub enum FirewallPolicy {
 
 impl FirewallPolicy {
     /// Return the tunnel peer endpoint, if available
-    pub fn peer_endpoints(&self) -> Option<&[AllowedEndpoint]> {
+    pub fn peer_endpoints(&self) -> Option<Vec<AllowedEndpoint>> {
         match self {
-            FirewallPolicy::Connecting { peer_endpoints, .. }
-            | FirewallPolicy::Connected { peer_endpoints, .. } => Some(peer_endpoints),
+            FirewallPolicy::Connecting { peer_endpoints, .. } => Some(peer_endpoints.clone()),
+            FirewallPolicy::Connected { peer_endpoint, .. } => Some(vec![peer_endpoint.clone()]),
             _ => None,
         }
     }
@@ -269,13 +269,12 @@ impl fmt::Display for FirewallPolicy {
                 }
             }
             FirewallPolicy::Connected {
-                peer_endpoints,
+                peer_endpoint,
                 tunnel,
                 allow_lan,
                 ..
             } => {
-                write!(f, "Connected to ")?;
-                print_peer_endpoints(f, peer_endpoints)?;
+                write!(f, "Connected to {{ {peer_endpoint} }}")?;
                 write!(
                     f,
                     " over \"{}\" (ip: {}, v4 gw: {}, v6 gw: {:?}), {} LAN",
