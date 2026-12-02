@@ -32,6 +32,9 @@ extension TunnelProtocol {
         return messageService.send(message: .getTunnelStatus, completionHandler: completionHandler)
     }
 
+    @available(
+        *, deprecated, renamed: "sendAPIRequest", message: "Please use the async version of this function if possible"
+    )
     /// Send API request via packet tunnel process bypassing VPN.
     func sendAPIRequest(
         _ proxyRequest: ProxyAPIRequest,
@@ -50,6 +53,20 @@ extension TunnelProtocol {
             message: .sendAPIRequest(proxyRequest),
             completionHandler: completionHandler,
             cancelHandler: cancelHandler)
+    }
+
+    func sendAPIRequest(_ proxyRequest: ProxyAPIRequest) async throws -> ProxyAPIResponse {
+        let messageService = SendTunnelMessageService(tunnel: self)
+
+        return try await withTaskCancellationHandler(
+            operation: {
+                try await messageService.send(message: .sendAPIRequest(proxyRequest))
+            },
+            onCancel: {
+                Task {
+                    _ = try? await messageService.send(message: .cancelAPIRequest(proxyRequest.id)) as ProxyAPIResponse
+                }
+            })
     }
 
     /// Notify tunnel about private key rotation.
