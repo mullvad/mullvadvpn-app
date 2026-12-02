@@ -220,7 +220,7 @@ fun ConnectionDetails(
 fun List<ObfuscationEndpoint>.toInAddress(): String? {
     // The obfuscation endpoint always contains first hop (or hops when multiplexing), this true
     // also when connecting without obfuscation (in which case it matches the tunnel endpoint
-    // address). When multiplexing serveral endpoints we return null to leave the field empty.
+    // address). When multiplexing several endpoints we return null to leave the field empty.
     val soleObfuscationEndpoint = singleOrNull() ?: return null
 
     val host = soleObfuscationEndpoint.endpoint.address.address.hostAddress.orEmpty()
