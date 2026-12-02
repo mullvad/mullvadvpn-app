@@ -168,9 +168,12 @@ internal fun TunnelState.toDomain(): ModelTunnelState =
         null -> error("TunnelState not be set")
     }
 
-private fun TunnelState.Connecting.toDomain(): ModelTunnelState.Connecting =
+internal fun TunnelState.Connecting.toDomain(): ModelTunnelState.Connecting =
     ModelTunnelState.Connecting(
-        endpoint = relay_info?.tunnel_endpoint?.toDomain(),
+        endpoint =
+            relay_info?.tunnel_endpoint?.toDomain(
+                obfuscation_multiplexer?.endpoints.orEmpty().map { it.toDomain() },
+            ),
         location = relay_info?.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
@@ -181,7 +184,10 @@ private fun TunnelState.Disconnected.toDomain(): ModelTunnelState.Disconnected =
 @Suppress("UnsafeCallOnNullableType")
 private fun TunnelState.Connected.toDomain(): ModelTunnelState.Connected =
     ModelTunnelState.Connected(
-        endpoint = relay_info!!.tunnel_endpoint!!.toDomain(),
+        endpoint =
+            relay_info!!.tunnel_endpoint!!.toDomain(
+                listOfNotNull(selected_obfuscation?.toDomain()),
+            ),
         location = relay_info.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
@@ -248,7 +254,9 @@ internal fun GeoIpLocation.toDomain(): ModelGeoIpLocation =
         entryLocation = entry_location?.toDomain() as? ModelGeoLocationId.Hostname,
     )
 
-internal fun TunnelEndpoint.toDomain(): ModelTunnelEndpoint =
+internal fun TunnelEndpoint.toDomain(
+    obfuscation: List<ModelObfuscationEndpoint>,
+): ModelTunnelEndpoint =
     ModelTunnelEndpoint(
         endpoint =
             ModelEndpoint(address = address.toInetSocketAddress(), protocol = protocol.toDomain()),
@@ -260,7 +268,7 @@ internal fun TunnelEndpoint.toDomain(): ModelTunnelEndpoint =
                 )
             },
         quantumResistant = quantum_resistant,
-        obfuscation = obfuscation?.transports.orEmpty().map { it.toDomain() },
+        obfuscation = obfuscation,
         daita = daita,
     )
 

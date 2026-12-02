@@ -818,18 +818,19 @@ data class ConnectionDetails(
 
 @Composable
 fun TunnelState.toConnectionsDetails(): ConnectionDetails? {
-    val endpoint =
-        when (this) {
-            is TunnelState.Connected -> endpoint
-            is TunnelState.Connecting -> endpoint
+    val obfuscation =
+        when (val state = this) {
+            is TunnelState.Connected -> state.endpoint.obfuscation
+            is TunnelState.Connecting -> state.endpoint?.obfuscation
             else -> null
         }
 
-    if (endpoint == null) return null
-
     return ConnectionDetails(
-        // Only show in ip address when connected because otherwise it is likely incorrect
-        inAddress = if (this is TunnelState.Connected) endpoint.toInAddress() else null,
+        // Only show the in address when it is known for sure: when a single obfuscation endpoint
+        // is used. While connecting with a multiplexer that has several candidates we don't know
+        // which one will be used, so leave it empty rather than showing an address that may not
+        // be used.
+        inAddress = obfuscation?.toInAddress(),
         outIpv4Address = location()?.ipv4?.hostAddress,
         outIpv6Address = location()?.ipv6?.hostAddress,
     )
