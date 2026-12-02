@@ -1,4 +1,4 @@
-package net.mullvad.mullvadvpn.feature.onboarding.impl
+package net.mullvad.mullvadvpn.feature.onboarding.impl.part1
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity

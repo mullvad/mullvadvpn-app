@@ -13,6 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingUiState
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingViewModel
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
 import net.mullvad.mullvadvpn.lib.common.test.runAndCancelContextTest
 import net.mullvad.mullvadvpn.lib.model.AccountData

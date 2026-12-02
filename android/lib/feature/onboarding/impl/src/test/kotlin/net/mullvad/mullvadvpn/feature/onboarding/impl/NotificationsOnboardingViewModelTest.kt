@@ -3,6 +3,7 @@ package net.mullvad.mullvadvpn.feature.onboarding.impl
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboardingViewModel
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
 import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
