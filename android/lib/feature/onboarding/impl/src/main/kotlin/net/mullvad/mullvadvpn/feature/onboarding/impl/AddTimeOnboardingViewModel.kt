@@ -47,14 +47,14 @@ class AddTimeOnboardingViewModel(
         paymentUseCase.paymentAvailability
             .map {
                 AddTimeOnboardingUiState(
-                    showSitePaymentText = isPlayBuild,
+                    showSitePaymentText = !isPlayBuild,
                     paymentStatus = it?.status(),
                 )
             }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(VIEW_MODEL_STOP_TIMEOUT),
-                AddTimeOnboardingUiState(showSitePaymentText = isPlayBuild),
+                AddTimeOnboardingUiState(showSitePaymentText = !isPlayBuild),
             )
 
     val uiSideEffect: Flow<UiSideEffect> =
