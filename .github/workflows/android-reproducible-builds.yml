@@ -229,7 +229,7 @@ jobs:
         run: |
           git fetch --no-tags origin 'refs/tags/android/*:refs/tags/android/*'
 
-      - uses: cachix/install-nix-action@ab739621df7a23f52766f9ccc97f38da6b7af14f  # v31.10.5
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877  # v32.1.0
 
       # Running cargo directly relies on the devshell's NDK toolchain variables, which the Gradle
       # build doesn't use since the rust-android-gradle plugin sets them itself.
