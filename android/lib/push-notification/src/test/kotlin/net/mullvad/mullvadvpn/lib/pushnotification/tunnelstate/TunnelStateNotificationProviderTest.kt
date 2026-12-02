@@ -1,21 +1,15 @@
 package net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate
 
-import android.content.Context
 import app.cash.turbine.test
-import arrow.core.left
-import arrow.core.right
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import java.time.ZonedDateTime
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.model.AccountNumber
 import net.mullvad.mullvadvpn.lib.model.Device
 import net.mullvad.mullvadvpn.lib.model.DeviceId
@@ -23,11 +17,9 @@ import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.GeoIpLocation
 import net.mullvad.mullvadvpn.lib.model.Notification
 import net.mullvad.mullvadvpn.lib.model.NotificationChannelId
-import net.mullvad.mullvadvpn.lib.model.NotificationId
 import net.mullvad.mullvadvpn.lib.model.NotificationTunnelState
 import net.mullvad.mullvadvpn.lib.model.NotificationUpdate
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.model.Prepared
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
@@ -35,12 +27,11 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferences
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
 
 class TunnelStateNotificationProviderTest {
-
-    private lateinit var mockContext: Context
     private lateinit var connectionProxy: ConnectionProxy
     private lateinit var deviceRepository: DeviceRepository
     private lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -49,7 +40,6 @@ class TunnelStateNotificationProviderTest {
     private lateinit var deviceStateFlow: MutableStateFlow<DeviceState>
     private lateinit var preferencesFlow: MutableStateFlow<UserPreferences>
 
-    private val testNotificationId = NotificationId(2)
     private val testChannelId = NotificationChannelId("test_channel")
 
     private lateinit var provider: TunnelStateNotificationProvider
@@ -67,10 +57,8 @@ class TunnelStateNotificationProviderTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @BeforeEach
     fun setup() {
-        mockkStatic(VPN_SERVICE_UTILS)
 
         // Initialize mocks and default behaviors
-        mockContext = mockk()
         connectionProxy = mockk()
         deviceRepository = mockk()
         userPreferencesRepository = mockk()
@@ -87,13 +75,9 @@ class TunnelStateNotificationProviderTest {
         every { deviceRepository.deviceState } returns deviceStateFlow
         every { userPreferencesRepository.preferencesFlow() } returns preferencesFlow
 
-        // Default behavior for prepareSafe()
-        every { mockContext.prepareVpnSafe() } returns Prepared.right()
-
         // Initialize the class under test
         provider =
             TunnelStateNotificationProvider(
-                context = mockContext,
                 connectionProxy = connectionProxy,
                 deviceRepository = deviceRepository,
                 preferences = userPreferencesRepository,

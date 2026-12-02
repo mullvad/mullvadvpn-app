@@ -4236,6 +4236,9 @@ msgstr ""
 msgid "Remove custom port"
 msgstr ""
 
+msgid "Request permission"
+msgstr ""
+
 msgid "Reset"
 msgstr ""
 

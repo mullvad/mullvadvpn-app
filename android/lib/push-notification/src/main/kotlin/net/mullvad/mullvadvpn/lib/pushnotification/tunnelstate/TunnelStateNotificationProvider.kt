@@ -1,12 +1,12 @@
 package net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate
 
-import android.content.Context
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.model.ActionAfterDisconnect
 import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.ErrorStateCause
@@ -24,7 +24,6 @@ import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 class TunnelStateNotificationProvider(
-    context: Context,
     connectionProxy: ConnectionProxy,
     deviceRepository: DeviceRepository,
     preferences: UserPreferencesRepository,
@@ -33,20 +32,35 @@ class TunnelStateNotificationProvider(
 ) : NotificationProvider<Notification.Tunnel> {
     val notificationId = NotificationId(2)
 
+    // Adds a prepare error when a connection attempt was skipped due to missing permission. It is
+    // valid for as long as the tunnel state is Disconnected, and is cleared as soon as the daemon
+    // reports any tunnel state change.
+    private val attachPrepareError = MutableStateFlow<PrepareError?>(null)
+
+    fun onPrepareError(prepareError: PrepareError) {
+        this.attachPrepareError.value = prepareError
+    }
+
     override val notifications: StateFlow<NotificationUpdate<Notification.Tunnel>> =
         combine(
-                connectionProxy.tunnelState,
+                connectionProxy.tunnelState.onEach {
+                    if (it !is TunnelState.Disconnected) {
+                        attachPrepareError.value = null
+                    }
+                },
                 deviceRepository.deviceState,
                 preferences.preferencesFlow(),
-            ) { tunnelState, deviceState, prefs ->
+                attachPrepareError,
+            ) { tunnelState, deviceState, prefs, prepareError ->
                 if (
                     deviceState is DeviceState.LoggedOut && tunnelState is TunnelState.Disconnected
                 ) {
                     return@combine NotificationUpdate.Cancel(notificationId)
                 }
+
                 val notificationTunnelState =
                     tunnelState.toNotificationTunnelState(
-                        prepareError = context.prepareVpnSafe().leftOrNull(),
+                        prepareError = prepareError,
                         showLocation = prefs.showLocationInSystemNotification,
                     )
 
@@ -60,7 +74,7 @@ class TunnelStateNotificationProvider(
                     ),
                 )
             }
-            .stateIn(scope, SharingStarted.Eagerly, NotificationUpdate.Cancel(notificationId))
+            .stateIn(scope, SharingStarted.Lazily, NotificationUpdate.Cancel(notificationId))
 
     private fun TunnelState.toNotificationTunnelState(
         prepareError: PrepareError?,
