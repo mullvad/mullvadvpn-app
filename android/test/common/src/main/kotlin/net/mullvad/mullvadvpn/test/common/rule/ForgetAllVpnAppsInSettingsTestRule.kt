@@ -12,12 +12,12 @@ import net.mullvad.mullvadvpn.test.common.constant.DEFAULT_TIMEOUT
 import net.mullvad.mullvadvpn.test.common.extension.findObjectByCaseInsensitiveText
 import net.mullvad.mullvadvpn.test.common.extension.findObjectWithTimeout
 import net.mullvad.mullvadvpn.test.common.extension.hasObjectWithTimeout
-import org.junit.jupiter.api.extension.BeforeTestExecutionCallback
+import org.junit.jupiter.api.extension.BeforeEachCallback
 import org.junit.jupiter.api.extension.ExtensionContext
 import org.junit.jupiter.api.fail
 
-class ForgetAllVpnAppsInSettingsTestRule : BeforeTestExecutionCallback {
-    override fun beforeTestExecution(context: ExtensionContext) {
+class ForgetAllVpnAppsInSettingsTestRule : BeforeEachCallback {
+    override fun beforeEach(context: ExtensionContext?) {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         val targetContext = InstrumentationRegistry.getInstrumentation().targetContext
         targetContext.startActivity(
