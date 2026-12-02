@@ -13,6 +13,10 @@ import MullvadTypes
 import NetworkExtension
 
 actor MockTunnel: TunnelProtocol {
+    func registerVPNNotifications() {}
+
+    func unregisterVPNNotifications() {}
+
     typealias TunnelManagerProtocol = SimulatorTunnelProviderManager
 
     var status: NEVPNStatus

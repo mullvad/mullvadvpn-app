@@ -436,8 +436,22 @@ actor TunnelManager {
 
                 await tunnel.setConfiguration(configuration)
                 try? await tunnel.saveToPreferences()
-                if case .disconnected = await tunnel.status {
-                    self.startTunnel()
+                stopTunnel(isOnDemandEnabled: true) { _ in
+                    Task {
+                        let tunnelStatus = await tunnel.status
+                        if case .disconnected = tunnelStatus {
+                            self.startTunnel()
+                        }
+                        /// A real device will have the `PacketTunnel`  automatically restart
+                        /// on network activity due to the `connectOnDemand` option
+                        /// The simulator cannot do that, and the `StopTunnelOperation` is considered successful
+                        /// on the `disconnecting` state as well. Give it a hand by manually restarting here
+                        #if targetEnvironment(simulator)
+                            if case .disconnecting = tunnelStatus {
+                                self.startTunnel()
+                            }
+                        #endif
+                    }
                 }
             }
         }
@@ -536,14 +550,6 @@ actor TunnelManager {
     /// Nonisolation is safe long as `ObserverList.remove` keeps its locks.
     nonisolated func removeObserver(_ observer: TunnelObserver) {
         observerList.remove(observer)
-    }
-
-    private func clearObserver() {
-        if let observer = observer {
-            removeObserver(observer)
-        }
-
-        observer = nil
     }
 
     // MARK: - TunnelInteractor
