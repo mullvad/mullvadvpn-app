@@ -24,7 +24,7 @@ class OnboardingScreenTest {
     @JvmField @RegisterExtension val composeExtension = createEdgeToEdgeComposeExtension()
 
     private fun ComposeContext.setAddTimeScreen(
-        state: AddTimeOnboardingUiState = AddTimeOnboardingUiState(),
+        state: AddTimeOnboardingUiState = AddTimeOnboardingUiState(showSitePaymentText = true),
         onAddTimeClick: () -> Unit = {},
         onPaymentInfoClick: (PaymentStatus) -> Unit = {},
     ) = setContentWithTheme {
@@ -55,7 +55,7 @@ class OnboardingScreenTest {
         // Arrange
         val onPaymentInfoClick: (PaymentStatus) -> Unit = mockk(relaxed = true)
         setAddTimeScreen(
-            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED),
+            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED, showSitePaymentText = true),
             onPaymentInfoClick = onPaymentInfoClick,
         )
 
@@ -70,7 +70,7 @@ class OnboardingScreenTest {
     @Test
     fun testShowVerificationInProgress() = composeExtension.use {
         // Arrange
-        setAddTimeScreen(state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PENDING))
+        setAddTimeScreen(state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PENDING, showSitePaymentText = true))
 
         // Assert
         onNodeWithText("Google Play payment pending").assertExists()
@@ -80,7 +80,7 @@ class OnboardingScreenTest {
     fun testShowVerificationFailed() = composeExtension.use {
         // Arrange
         setAddTimeScreen(
-            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED),
+            state = AddTimeOnboardingUiState(paymentStatus = PaymentStatus.PURCHASED_UNVERIFIED, showSitePaymentText = true),
         )
 
         // Assert
