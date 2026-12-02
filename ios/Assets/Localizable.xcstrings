@@ -7737,6 +7737,9 @@
         }
       }
     },
+    "Attempts both IPv4 and IPv6 but connects via prefered method unless it's not available. " : {
+
+    },
     "Attention: In this mode, filters are ignored for the additional server." : {
       "localizations" : {
         "da" : {
@@ -16703,6 +16706,9 @@
           }
         }
       }
+    },
+    "Connection protocol" : {
+
     },
     "Continue" : {
       "comment" : "Title of an action button in an alert that lets the user continue with a multihop configuration.",
@@ -53060,6 +53066,9 @@
         }
       }
     },
+    "Preference" : {
+
+    },
     "Previous" : {
       "localizations" : {
         "da" : {
@@ -71877,6 +71886,9 @@
           }
         }
       }
+    },
+    "todo: Automatic" : {
+
     },
     "Tokyo" : {
       "localizations" : {
