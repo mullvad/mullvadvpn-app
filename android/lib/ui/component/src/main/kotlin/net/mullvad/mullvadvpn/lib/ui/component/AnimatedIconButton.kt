@@ -38,7 +38,7 @@ fun AnimatedIconButton(
     isToggleButton: Boolean = false,
     contentPadding: PaddingValues? = null,
     onClick: () -> Unit,
-    leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    content: (@Composable RowScope.() -> Unit)? = null,
 ) {
     var state by remember { mutableStateOf(ButtonState.IDLE) }
     if (state == ButtonState.PRESSED) {
@@ -68,7 +68,7 @@ fun AnimatedIconButton(
             modifier = Modifier.fillMaxWidth().applyIfNotNull(contentPadding) { padding(it) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            leadingContent?.invoke(this)
+            content?.invoke(this)
             AnimatedContent(targetState = state, label = contentDescription) { targetState ->
                 val imageVector: ImageVector
                 val tint: Color

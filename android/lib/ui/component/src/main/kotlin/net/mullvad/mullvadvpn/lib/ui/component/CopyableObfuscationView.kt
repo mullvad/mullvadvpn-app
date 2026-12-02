@@ -93,7 +93,7 @@ fun CopyAnimatedIconButton(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues? = null,
     onClick: () -> Unit,
-    leadingContent: (@Composable RowScope.() -> Unit)? = null,
+    content: (@Composable RowScope.() -> Unit)? = null,
 ) {
     AnimatedIconButton(
         modifier = modifier,
@@ -105,6 +105,6 @@ fun CopyAnimatedIconButton(
         contentDescription = stringResource(id = R.string.copy_account_number),
         contentPadding = contentPadding,
         onClick = onClick,
-        leadingContent = leadingContent,
+        content = content,
     )
 }

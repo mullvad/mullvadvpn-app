@@ -52,7 +52,7 @@ class WelcomeViewModelTest {
             WelcomeViewModel(
                 deviceRepository = mockDeviceRepository,
                 connectionProxy = mockConnectionProxy,
-                showPasswordManager = true
+                showPasswordManager = true,
             )
     }
 
