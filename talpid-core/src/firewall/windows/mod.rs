@@ -242,7 +242,7 @@ impl Firewall {
         dns_config: &ResolvedDnsConfig,
     ) -> Result<(), Error> {
         log::trace!("Applying 'connected' firewall policy");
-        let relays = vec![peer_endpoints.endpoint];
+        let relays = vec![peer_endpoint.endpoint];
         let tunnel = talpid_winfw::TunnelParameters {
             alias: tunnel_metadata.interface.clone(),
             exit_ip: exit_endpoint_ip,
