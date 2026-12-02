@@ -110,6 +110,12 @@ COPY building/install-rust.sh rust-toolchain.toml /tmp/rust/
 RUN /tmp/rust/install-rust.sh android && rm -r /tmp/rust
 ENV PATH=/root/.cargo/bin:$PATH
 
+# Keep using the installed toolchain when HOME is changed, like in GitHub container jobs.
+# Also disable automatic installation since the container should already include relevant
+# toolchains.
+ENV RUSTUP_HOME=/root/.rustup \
+    RUSTUP_AUTO_INSTALL=0
+
 # === Install SBOM tools ===
 
 RUN --mount=type=bind,source=building/install-cyclonedx.sh,target=/tmp/install-cyclonedx.sh,z \
