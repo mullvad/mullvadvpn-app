@@ -5,9 +5,11 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -75,12 +77,13 @@ fun OnboardingScaffold(
                     .verticalScroll(rememberScrollState())
                     .padding(
                         horizontal = Dimens.sideMarginNew,
-                        vertical = Dimens.screenTopMargin,
                     ),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = verticalArrangement,
-            content = content,
-        )
+        ) {
+            Spacer(Modifier.height(Dimens.screenTopMargin))
+            content()
+        }
     }
 }
 
