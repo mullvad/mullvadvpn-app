@@ -137,6 +137,18 @@ extension Color {
         static let button = Color.MullvadWhite._80
     }
 
+    enum InAppNotification {
+        enum Indicator {
+            static let error = mullvadDangerColor
+            static let success = mullvadSuccessColor
+            static let warning = mullvadWarningColor
+        }
+        
+        static let title = MullvadWhite._100
+        static let bodyText = MullvadWhite._60
+        static let actiomnButton = MullvadWhite._80
+    }
+
     enum MullvadOther {
         static let divider: Color = MullvadWhite._20
     }
