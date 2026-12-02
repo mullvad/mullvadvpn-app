@@ -4,7 +4,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.ObfuscationMode
@@ -19,11 +18,10 @@ import net.mullvad.mullvadvpn.test.common.page.enableDAITAStory
 import net.mullvad.mullvadvpn.test.common.page.on
 import net.mullvad.mullvadvpn.test.common.page.selectRelayUsingSearch
 import net.mullvad.mullvadvpn.test.common.rule.ForgetAllVpnAppsInSettingsTestRule
-import net.mullvad.mullvadvpn.test.e2e.annotations.HasDependencyOnLocalAPI
+import net.mullvad.mullvadvpn.test.e2e.annotations.RequiresRaas
 import net.mullvad.mullvadvpn.test.e2e.constant.getTrafficGeneratorHost
 import net.mullvad.mullvadvpn.test.e2e.constant.getTrafficGeneratorPort
 import net.mullvad.mullvadvpn.test.e2e.misc.AccountTestRule
-import net.mullvad.mullvadvpn.test.e2e.misc.LocalNetworkPermission
 import net.mullvad.mullvadvpn.test.e2e.misc.NetworkTrafficChecker
 import net.mullvad.mullvadvpn.test.e2e.misc.NoTrafficToHostRule
 import net.mullvad.mullvadvpn.test.e2e.misc.SomeTrafficToHostRule
@@ -31,7 +29,6 @@ import net.mullvad.mullvadvpn.test.e2e.misc.SomeTrafficToOtherHostsRule
 import net.mullvad.mullvadvpn.test.e2e.misc.TrafficGenerator
 import net.mullvad.mullvadvpn.test.e2e.router.packetCapture.PacketCapture
 import net.mullvad.mullvadvpn.test.e2e.router.packetCapture.PacketCaptureResult
-import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
@@ -43,32 +40,19 @@ class LeakTest : EndToEndTest() {
     @JvmField
     val forgetAllVpnAppsInSettingsTestRule = ForgetAllVpnAppsInSettingsTestRule()
 
-    // Required on Android 17+ to allow access to the RASS router API.
-    // It does not use the GrantPermissionExtension due to a crash.
-    @RegisterExtension @JvmField val localNetworkPermission = LocalNetworkPermission()
-
     val relayProvider = RelayProvider(BuildConfig.FLAVOR_billing)
 
-    @BeforeEach
-    fun setupVPNSettings() {
+    @Test
+    @RequiresRaas
+    fun testEnsureNoLeaksToSpecificHost() = runTest {
         app.launchAndLogIn(accountTestRule.validAccountNumber)
         app.clickAllowOnNotificationPermissionPromptIfApiLevel33AndAbove()
 
-        runBlocking {
-            app.applySettings(
-                localNetworkSharing = true,
-                obfuscationMode = ObfuscationMode.WireguardPort,
-                wireguardPort = Constraint.Only(Port(51820)),
-            )
-        }
-
-        on<ConnectPage>()
-    }
-
-    @Test
-    @HasDependencyOnLocalAPI
-    fun testEnsureNoLeaksToSpecificHost() = runTest {
-        app.launch()
+        app.applySettings(
+            localNetworkSharing = true,
+            obfuscationMode = ObfuscationMode.WireguardPort,
+            wireguardPort = Constraint.Only(Port(51820)),
+        )
 
         on<ConnectPage> {
             waitForDisconnectedLabel()
@@ -110,9 +94,16 @@ class LeakTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
+    @RequiresRaas
     fun testEnsureLeaksToSpecificHost() = runTest {
-        app.launch()
+        app.launchAndLogIn(accountTestRule.validAccountNumber)
+        app.clickAllowOnNotificationPermissionPromptIfApiLevel33AndAbove()
+
+        app.applySettings(
+            localNetworkSharing = true,
+            obfuscationMode = ObfuscationMode.WireguardPort,
+            wireguardPort = Constraint.Only(Port(51820)),
+        )
 
         on<ConnectPage> {
             waitForDisconnectedLabel()
@@ -165,12 +156,18 @@ class LeakTest : EndToEndTest() {
     }
 
     @Test
-    @HasDependencyOnLocalAPI
+    @RequiresRaas
     fun testEnsureNoLeaksToSpecificHostWhenSwitchingBetweenVariousVpnSettings() =
         runTest(timeout = 2.minutes) {
-            app.launch()
+            app.launchAndLogIn(accountTestRule.validAccountNumber)
+            app.clickAllowOnNotificationPermissionPromptIfApiLevel33AndAbove()
+
             // Obfuscation and Post-Quantum are by default set to automatic. Explicitly set to off.
-            app.applySettings(pq = QuantumResistantState.Off, obfuscationMode = ObfuscationMode.Off)
+            app.applySettings(
+                localNetworkSharing = true,
+                pq = QuantumResistantState.Off,
+                obfuscationMode = ObfuscationMode.Off,
+            )
 
             on<ConnectPage> { clickSelectLocation() }
 
