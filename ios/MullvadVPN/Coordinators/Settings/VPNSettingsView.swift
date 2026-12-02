@@ -29,8 +29,13 @@ struct VPNSettingsView: View {
     @State private var alert: MullvadAlert?
     private let quantumResistantTunnelLabel = NSLocalizedString("Quantum-resistant tunnel", comment: "")
 
+    private enum IPVersionOption {
+        case ipv4
+        case ipv6
+        case automatic
+    }
     private struct IPSettingOption: Identifiable {
-        let id: IPVersion
+        let id: IPVersionOption
         let label: String
         let accessibilityIdentifier: AccessibilityIdentifier
     }
@@ -207,14 +212,49 @@ struct VPNSettingsView: View {
                 isLastInList: index == IPOptions.count - 1,
                 accessibilityIdentifier: option.accessibilityIdentifier,
                 leading: {
-                    itemFactory.leading(
+                    let isSelected =
+                        switch (settings.tunnelSettings.ipVersion, option.id) {
+                        case (.ipv4, .ipv4): true
+                        case (.ipv6, .ipv6): true
+                        case (.automaticIpv4, .automatic): true
+                        case (.automaticIpv6, .automatic): true
+                        case _: false
+                        }
+                    let subtitle: String? =
+                        switch (option.id, settings.tunnelSettings.ipVersion) {
+                        case (.automatic, .automaticIpv4): "todo: Prefer IPv4"
+                        case (.automatic, .automaticIpv6): "todo: Prefer IPv6"
+                        case _: nil
+                        }
+
+                    return itemFactory.leading(
                         for: .generic(
-                            title: option.label, level: 1,
-                            isSelected: settings.tunnelSettings.ipVersion == option.id))
+                            title: option.label,
+                            subtitle: subtitle,
+                            level: 1,
+                            isSelected: isSelected))
+                },
+                segment: {
+                    if option.id == .automatic {
+                        NavigationLink {
+                            ConnectionProtocolView(
+                                settingsInteractor: settingsInteractor,
+                                settings: settings
+                            )
+                            .navigationTitle("Preference")
+                        } label: {
+                            itemFactory.image(for: .chevron)
+                                .accessibilityIdentifier("temp")
+                        }
+                    } else {
+                        EmptyView()
+                    }
                 },
                 onSelect: {
                     Task {
-                        settings.tunnelSettings.ipVersion = option.id
+                        guard .automatic != option.id else { return }
+                        settings.tunnelSettings.ipVersion =
+                            option.id == .ipv4 ? .ipv4 : .ipv6
                         await settingsInteractor.tunnelManager.updateSettings(
                             [.ipVersion(settings.tunnelSettings.ipVersion)]
                         )
@@ -244,7 +284,7 @@ struct VPNSettingsView: View {
                 userInteraction: .enabledWithoutHighlight,
                 accessibilityIdentifier: .ipVersionCell,
                 leading: {
-                    itemFactory.leading(for: .generic(title: NSLocalizedString("IP version", comment: "")))
+                    itemFactory.leading(for: .generic(title: NSLocalizedString("Connection protocol", comment: "")))
                 },
                 trailing: {
                     itemFactory.segment(
