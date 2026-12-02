@@ -55,7 +55,7 @@ class AddTimeOnboardingViewModelTest {
                 paymentUseCase = mockPaymentUseCase,
                 userPreferencesRepository = mockPreferencesRepository,
                 activityLifecycle = mockActivityLifecycle,
-                isPlayBuild = false
+                isPlayBuild = false,
             )
     }
 
