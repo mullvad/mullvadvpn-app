@@ -24,6 +24,11 @@ Line wrap the file at 100 chars.                                              Th
 ## [Unreleased]
 
 
+## [android/2026.13] - 2026-12-03
+### Fixed
+- Fix list sorting by only respecting locale for languages with existing translations.
+
+
 ## [android/2026.13-beta2] - 2026-11-26
 ### Fixed
 - Fix a crash related to work manager that could happen on boot with some devices.
