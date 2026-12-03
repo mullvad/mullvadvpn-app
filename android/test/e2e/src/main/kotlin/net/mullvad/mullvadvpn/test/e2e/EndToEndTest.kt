@@ -77,6 +77,16 @@ abstract class EndToEndTest {
         fun clearFirewallRules() {
             runBlocking {
                 try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+                        InstrumentationRegistry.getInstrumentation()
+                            .uiAutomation
+                            .grantRuntimePermission(
+                                InstrumentationRegistry.getInstrumentation()
+                                    .targetContext
+                                    .packageName,
+                                Manifest.permission.ACCESS_LOCAL_NETWORK,
+                            )
+                    }
                     firewallClient.removeAllRules()
                 } catch (e: Exception) {
                     // If the router can't be reached we ignore the error because the e2e
