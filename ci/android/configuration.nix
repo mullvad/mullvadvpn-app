@@ -478,7 +478,7 @@ in
   # enough time to finish the upgrade.
   system.autoUpgrade = {
     enable = true;
-    dates = "21:00";
+    dates = "Mon 00:00";
     randomizedDelaySec = "15min";
     allowReboot = true;
   };
