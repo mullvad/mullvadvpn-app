@@ -88,7 +88,7 @@ function add_release {
     $MULLVAD_RELEASE pull --assume-yes
 
     log_header "Backing up released data"
-    cp -r "$WORK_DIR" "$PUBLISHED_DIR"
+    cp -R "$WORK_DIR" "$PUBLISHED_DIR"
 
     log_header "Adding new release $version"
     $MULLVAD_RELEASE add-release "$version"
@@ -109,7 +109,7 @@ function set_latest_stable_version {
     $MULLVAD_RELEASE pull --assume-yes --latest-file
 
     log_header "Backing up released data"
-    cp -r "$WORK_DIR" "$PUBLISHED_DIR"
+    cp -R "$WORK_DIR" "$PUBLISHED_DIR"
 
     log_header "Set stable $version in latest.json"
     $MULLVAD_RELEASE set-latest-stable-version "$version"
@@ -130,7 +130,7 @@ function remove_release {
     $MULLVAD_RELEASE pull --assume-yes
 
     log_header "Backing up released data"
-    cp -r "$WORK_DIR" "$PUBLISHED_DIR"
+    cp -R "$WORK_DIR" "$PUBLISHED_DIR"
 
     log_header "Removing new release $version"
     $MULLVAD_RELEASE remove-release "$version"
