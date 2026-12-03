@@ -472,7 +472,7 @@ in
     };
   };
 
-  # The time should be aligned with the time for nightly build so that 
+  # The time should be aligned with the time for nightly build so that
   # nightly builds do not fail due to system reboot or upgrade.
   # Currently the nightly starts at 00:00 UTC so this should give
   # enough time to finish the upgrade.
