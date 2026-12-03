@@ -12,6 +12,7 @@ struct MullvadProgressViewStyle: ProgressViewStyle {
         Image.mullvadIconSpinner
             .resizable()
             .frame(maxWidth: size, maxHeight: size)
+            .aspectRatio(contentMode: .fit)
             .rotationEffect(.degrees(isAnimating ? 360 : 0))
             .onAppear {
                 withAnimation(

@@ -10,8 +10,16 @@
 
 import SwiftUI
 
-struct OutOfTimeView<ViewModel: OutOfTimeViewModelProtocol>: View {
-    @State var viewModel: ViewModel
+struct OutOfTimeView: View {
+    enum SheetType: Identifiable {
+        var id: Self { self }
+        case payment
+    }
+
+    var outOfTimeViewModel: OutOfTimeViewModelProtocol
+    var paymentViewModel: PaymentViewModelProtocol
+
+    @State private var presentedSheet: SheetType?
 
     var body: some View {
         VStack {
@@ -26,7 +34,7 @@ struct OutOfTimeView<ViewModel: OutOfTimeViewModelProtocol>: View {
                     .padding(.top, 16)
 
                 Group {
-                    if viewModel.isConnected {
+                    if outOfTimeViewModel.isConnected {
                         Text(
                             "You have no more VPN time left on this account. To add more, you will need to disconnect and access the Internet with an unsecure connection."
                         )
@@ -50,36 +58,67 @@ struct OutOfTimeView<ViewModel: OutOfTimeViewModelProtocol>: View {
         .scrollable(fill: .vertical)
         .scrollBounceBehavior(.basedOnSize)
         .background(Color.mullvadBackground.ignoresSafeArea())
-        .onAppear {
-            viewModel.startAccountPolling()
+        .onAppear { outOfTimeViewModel.startAccountPolling() }
+        .onDisappear { outOfTimeViewModel.stopAccountPolling() }
+        .sheet(item: $presentedSheet) { sheetType in
+            switch sheetType {
+            case .payment:
+                PaymentView(
+                    paymentViewModel: paymentViewModel,
+                    onClose: {
+                        presentedSheet = nil
+                    }
+                )
+                .presentationDetents(.sizeToFit)
+            }
         }
-        .onDisappear {
-            viewModel.stopAccountPolling()
-        }
+        .onChange(
+            of: paymentViewModel.state,
+            { oldValue, newValue in
+                if oldValue.progress == nil && newValue.progress != nil {
+                    presentedSheet = .payment
+                }
+            }
+        )
     }
 
     private var buttonContainer: some View {
         VStack(spacing: 16) {
-            MullvadButton(text: "Disconnect", style: .destructive, action: viewModel.disconnect)
-                .disabled(!viewModel.disconnectButtonIsEnabled)
-                .showIf(viewModel.isConnected)
-
-            MullvadButton(text: "Add time", style: .success, action: { viewModel.showInAppPurchase?(.purchase) })
-                .disabled(viewModel.isConnected)
-                .accessibilityIdentifier(AccessibilityIdentifier.purchaseButton)
+            MullvadButton(text: "Disconnect", style: .destructive, action: outOfTimeViewModel.disconnect)
+                .disabled(!outOfTimeViewModel.disconnectButtonIsEnabled)
+                .showIf(outOfTimeViewModel.isConnected)
 
             MullvadButton(
-                text: "Restore purchases", style: .primary, action: { viewModel.showInAppPurchase?(.restorePurchase) }
+                text: "Add time", style: .success,
+                action: {
+                    Task { await paymentViewModel.initPurchase() }
+                }
             )
-            .accessibilityIdentifier(AccessibilityIdentifier.restorePurchasesButton)
+            .disabled(
+                outOfTimeViewModel.isConnected
+                    || paymentViewModel.state.isProcessing
+            )
+            .accessibilityIdentifier(AccessibilityIdentifier.purchaseButton)
         }
     }
 }
 
 #Preview("Connected") {
-    OutOfTimeView(viewModel: OutOfTimeViewModelMock(isConnected: true, disconnectButtonIsEnabled: true))
+    OutOfTimeView(
+        outOfTimeViewModel: OutOfTimeViewModelMock(
+            isConnected: true,
+            disconnectButtonIsEnabled: true
+        ),
+        paymentViewModel: PaymentViewModelMock()
+    )
 }
 
 #Preview("Disconnected") {
-    OutOfTimeView(viewModel: OutOfTimeViewModelMock(isConnected: false, disconnectButtonIsEnabled: false))
+    OutOfTimeView(
+        outOfTimeViewModel: OutOfTimeViewModelMock(
+            isConnected: false,
+            disconnectButtonIsEnabled: false
+        ),
+        paymentViewModel: PaymentViewModelMock()
+    )
 }
