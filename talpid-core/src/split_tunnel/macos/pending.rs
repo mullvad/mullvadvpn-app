@@ -3,14 +3,10 @@ use std::{
     time::Instant,
 };
 
-// Account conservatively for both PID maps and the ordering deque, including
-// retained spare capacity after removals. The factor of four covers table load,
-// control bytes and growth at the 4096-packet upper bound; it is an estimate,
-// not a guarantee about allocator bookkeeping outside Rust's reported capacity.
-fn index_reservation<T>() -> usize {
-    4096 * 4 * (std::mem::size_of::<(i32, Bucket<T>)>() + std::mem::size_of::<(i32, u64)>() + 32)
-        + 4096 * 2 * std::mem::size_of::<i32>()
-}
+const MAX_PACKETS_PER_PID: usize = 64;
+const MAX_PACKETS: usize = 4096;
+const MAX_BYTES_PER_PID: usize = 256 * 1024;
+const MAX_BYTES: usize = 8 * 1024 * 1024;
 
 pub(super) struct Pending<T> {
     buckets: HashMap<i32, Bucket<T>>,
@@ -109,73 +105,40 @@ impl<T> Pending<T> {
             buckets: HashMap::new(),
             order: VecDeque::new(),
             count: 0,
-            bytes: index_reservation::<T>(),
+            bytes: 0,
             deadline: None,
             deadline_dirty: false,
         }
     }
     pub(super) fn push(&mut self, pid: i32, packet: T, bytes: usize, deadline: Instant) -> bool {
-        if pid <= 0 || self.count >= 4096 {
-            return false;
-        }
         let bucket = self.buckets.get(&pid);
-        let count = bucket.map_or(0, |bucket| bucket.entries.len());
-        let mut new_bucket = None;
-        let pid_bytes = match bucket {
-            Some(bucket) => bucket.bytes,
-            None => {
-                let Some(minimum) = 64usize
-                    .checked_mul(std::mem::size_of::<(T, usize, Instant)>())
-                    .and_then(|v| v.checked_add(256))
-                else {
-                    return false;
-                };
-                if minimum.checked_add(bytes).is_none_or(|v| v > 256 * 1024)
-                    || self
-                        .bytes
-                        .checked_add(minimum)
-                        .and_then(|v| v.checked_add(bytes))
-                        .is_none_or(|v| v > 8 * 1024 * 1024)
-                {
-                    return false;
-                }
-                let entries = VecDeque::with_capacity(64);
-                let Some(reserved) = entries
-                    .capacity()
-                    .checked_mul(std::mem::size_of::<(T, usize, Instant)>())
-                    .and_then(|v| v.checked_add(256))
-                else {
-                    return false;
-                };
-                new_bucket = Some(Bucket {
-                    entries,
-                    bytes: reserved,
-                    deadline,
-                });
-                reserved
-            }
-        };
-        let added = bytes.saturating_add(if new_bucket.is_some() { pid_bytes } else { 0 });
         if pid <= 0
-            || count >= 64
-            || self.count >= 4096
-            || pid_bytes.checked_add(bytes).is_none_or(|v| v > 256 * 1024)
+            || self.count >= MAX_PACKETS
+            || bucket.is_some_and(|bucket| bucket.entries.len() >= MAX_PACKETS_PER_PID)
+            || bucket
+                .map_or(0, |bucket| bucket.bytes)
+                .checked_add(bytes)
+                .is_none_or(|total| total > MAX_BYTES_PER_PID)
             || self
                 .bytes
-                .checked_add(added)
-                .is_none_or(|v| v > 8 * 1024 * 1024)
+                .checked_add(bytes)
+                .is_none_or(|total| total > MAX_BYTES)
         {
             return false;
         }
         let bucket = self.buckets.entry(pid).or_insert_with(|| {
             self.order.push_back(pid);
-            new_bucket.unwrap()
+            Bucket {
+                entries: VecDeque::new(),
+                bytes: 0,
+                deadline,
+            }
         });
         bucket.entries.push_back((packet, bytes, deadline));
         bucket.bytes += bytes;
         bucket.deadline = bucket.deadline.min(deadline);
         self.count += 1;
-        self.bytes += added;
+        self.bytes += bytes;
         if !self.deadline_dirty {
             self.deadline = Some(self.deadline.map_or(deadline, |old| old.min(deadline)));
         }
@@ -219,13 +182,7 @@ mod tests {
                 .take_pid(17, now + Duration::from_millis(200))
                 .is_empty()
         );
-        let reservation = 64 * std::mem::size_of::<(i32, usize, Instant)>() + 256;
-        assert!(pending.push(
-            17,
-            3,
-            256 * 1024 - reservation,
-            now + Duration::from_millis(201)
-        ));
+        assert!(pending.push(17, 3, 256 * 1024, now + Duration::from_millis(201)));
         assert!(!pending.push(17, 4, 1, now + Duration::from_millis(201)));
         assert!(!pending.push(0, 5, 1, now + Duration::from_millis(201)));
     }
@@ -292,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn expired_entries_do_not_release_charge_for_retained_bucket_capacity() {
+    fn expired_entries_release_payload_budget() {
         let now = Instant::now();
         let mut pending = Pending::new();
         for _ in 0..63 {
@@ -301,10 +258,8 @@ mod tests {
         assert!(pending.push(1, 0u8, 1, now + Duration::from_secs(1)));
         pending.expire_pid(1, now);
         let bucket = pending.buckets.get(&1).unwrap();
-        assert!(
-            bucket.bytes >= bucket.entries.capacity() * std::mem::size_of::<(u8, usize, Instant)>()
-        );
-        assert!(pending.bytes >= bucket.bytes);
+        assert_eq!(bucket.bytes, 1);
+        assert_eq!(pending.bytes, 1);
     }
 
     #[test]

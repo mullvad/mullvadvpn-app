@@ -89,17 +89,6 @@ pub enum Error {
     PktapStreamStopped,
 }
 
-/// Routing decision made for an outbound packet
-#[derive(Debug, Clone, Copy)]
-pub enum RoutingDecision {
-    /// Send outgoing packets through the default interface
-    DefaultInterface,
-    /// Send outgoing packets through the VPN tunnel
-    VpnTunnel,
-    /// Drop the packet
-    Drop,
-}
-
 /// VPN tunnel interface details
 #[derive(Debug, Clone)]
 pub struct VpnInterface {
@@ -226,18 +215,14 @@ async fn add_ipv6_address(iface: &str, addr: Ipv6Addr) -> Result<(), Error> {
 }
 
 type PktapStream = std::pin::Pin<Box<dyn Stream<Item = Result<PktapPacket, Error>> + Send>>;
-/// A function that is used to classify whether packets should be VPN-tunneled or excluded
+/// Process state used to classify outgoing packets.
 pub(super) struct ClassifyFn {
-    classify: Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>,
     states: ProcessStates,
 }
 
 impl ClassifyFn {
-    pub(super) fn new(
-        states: ProcessStates,
-        classify: Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>,
-    ) -> Self {
-        Self { states, classify }
+    pub(super) fn new(states: ProcessStates) -> Self {
+        Self { states }
     }
 }
 
@@ -614,15 +599,8 @@ async fn run_egress_task(
                     }
                 };
                 let pid = packet.header.pth_pid;
-                // Account for packet storage as well as a conservative allowance for
-                // queue entries, buckets, and the pktap header. Count limits provide
-                // an additional bound on container overhead.
-                let size = packet
-                    .frame
-                    .packet()
-                    .len()
-                    .saturating_add(std::mem::size_of::<PktapPacket>())
-                    .saturating_add(256);
+                // Packet count limits independently bound container overhead.
+                let size = packet.frame.packet().len();
                 let mut packet = Some(packet);
                 let can_queue = vpn_interface.is_some() && vpn_dev.is_some();
                 let status = classify.states.classify_or_admit(pid, || {
@@ -669,8 +647,15 @@ async fn run_egress_task(
                             (Some(interface), Some(device)) => Some((interface, device)),
                             _ => None,
                         };
+                        // Refresh excluded decisions after draining pending work so a
+                        // policy update during the drain cannot use a stale bypass.
+                        let status = if matches!(status, ExclusionStatus::Excluded) {
+                            classify.states.get_process_status(pid)
+                        } else {
+                            status
+                        };
                         classify_and_send(
-                            &classify,
+                            status,
                             &mut packet,
                             &default_interface,
                             &mut default_write,
@@ -752,14 +737,14 @@ fn open_vpn_bpf(vpn_interface: &VpnInterface) -> Result<bpf::Bpf, Error> {
 }
 
 fn classify_and_send(
-    classify: &ClassifyFn,
+    status: ExclusionStatus,
     packet: &mut PktapPacket,
     default_interface: &DefaultInterface,
     default_write: &mut bpf::WriteHalf,
     vpn_interface: Option<(&VpnInterface, &mut bpf::Bpf)>,
 ) {
-    match (classify.classify)(packet) {
-        RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
+    match status {
+        ExclusionStatus::Excluded => match packet.frame.get_ethertype() {
             EtherTypes::Ipv4 => {
                 let Some(ref addrs) = default_interface.v4_addrs else {
                     log::trace!("dropping IPv4 packet since there's no default route");
@@ -816,10 +801,10 @@ fn classify_and_send(
             }
             other => log::error!("unknown ethertype: {other}"),
         },
-        RoutingDecision::VpnTunnel => {
+        ExclusionStatus::Included => {
             let _ = send_vpn(packet, vpn_interface, None);
         }
-        RoutingDecision::Drop => {
+        ExclusionStatus::Unknown => {
             log::trace!("Dropped packet from pid {}", packet.header.pth_pid);
         }
     }

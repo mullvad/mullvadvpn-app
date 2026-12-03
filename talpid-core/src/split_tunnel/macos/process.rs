@@ -168,72 +168,34 @@ async fn parse_logger_status(
     }
 }
 
-#[derive(Default)]
-struct SequenceStats {
-    gaps: u64,
-    missing: u64,
-    malformed: u64,
-    recoveries: u64,
-}
-
-impl Drop for SequenceStats {
-    fn drop(&mut self) {
-        log::debug!(
-            "Split tunnel pending monitor summary: gaps={} missing={} malformed={} recoveries={}",
-            self.gaps,
-            self.missing,
-            self.malformed,
-            self.recoveries
-        );
-    }
-}
-
 /// Read process events until the output closes or fails.
 async fn read_eslogger_output(
     stdout: impl AsyncRead + Unpin,
     states: ProcessStates,
 ) -> Result<(), Error> {
     let mut lines = BufReader::new(stdout).lines();
-    let mut previous_sequence: Option<u64> = None;
-    let mut stats = SequenceStats::default();
     let reason = loop {
         let line = match lines.next_line().await {
             Ok(Some(line)) => line,
             Ok(None) => break io::Error::other("eslogger output closed"),
             Err(error) => break error,
         };
-        match serde_json::from_str::<SequencedMessage>(&line) {
+        match serde_json::from_str::<ESMessage>(&line) {
             Ok(message) => {
-                let consecutive = previous_sequence
-                    .is_some_and(|previous| previous.checked_add(1) == message.global_seq_num)
-                    && message.global_seq_num.is_some();
                 let mut inner = states.inner.lock().unwrap();
-                if message.global_seq_num.is_none() {
-                    stats.missing = stats.missing.saturating_add(1);
-                    inner.invalidate_pending();
-                } else if previous_sequence
-                    .is_some_and(|previous| previous.checked_add(1) != message.global_seq_num)
-                {
-                    stats.gaps = stats.gaps.saturating_add(1);
-                    inner.invalidate_pending();
+                let affected_pid = match &message.event {
+                    ESEvent::Fork(event) => event.child.audit_token.checked_pid(),
+                    ESEvent::Exec(_) | ESEvent::Exit {} => {
+                        message.process.audit_token.checked_pid()
+                    }
+                };
+                let notify = affected_pid.is_some_and(|pid| inner.pending.contains_key(&pid));
+                inner.handle_message(message);
+                if notify {
+                    states.changes.send_replace(());
                 }
-                previous_sequence = message.global_seq_num;
-                inner.handle_message(message.message);
-                if consecutive && !inner.monitor_healthy {
-                    inner.monitor_healthy = true;
-                    stats.recoveries = stats.recoveries.saturating_add(1);
-                }
-                drop(inner);
-                states.changes.send_replace(());
             }
-            Err(error) => {
-                stats.malformed = stats.malformed.saturating_add(1);
-                states.inner.lock().unwrap().invalidate_pending();
-                previous_sequence = None;
-                states.changes.send_replace(());
-                log_parse_error_throttled(&line, error);
-                continue;
-            }
+            Err(error) => log_parse_error_throttled(&line, error),
         }
     };
     states.invalidate_pending("monitor output closed");
@@ -251,7 +213,7 @@ async fn handle_eslogger_output(
     // Store the most recent stderr line in case we need to return an error
     let last_stderr = Arc::new(Mutex::new(None));
     let stderr_slot = last_stderr.clone();
-    let stderr_task = tokio::spawn(async move {
+    let mut stderr_task = tokio::spawn(async move {
         let reader = BufReader::new(stderr);
         let mut lines = reader.lines();
 
@@ -263,6 +225,14 @@ async fn handle_eslogger_output(
     // Wait for a stop signal or process exit
     let result = tokio::select! {
         result = read_eslogger_output(stdout, states.clone()) => {
+            // EOF can arrive before the child writes its final diagnostic to stderr.
+            // Pending work was invalidated by the reader; bound the remaining wait.
+            if tokio::time::timeout(SHUTDOWN_TIMEOUT, async {
+                let _ = proc.wait().await;
+                let _ = (&mut stderr_task).await;
+            }).await.is_err() {
+                stderr_task.abort();
+            }
             if let Some(last_error) = last_stderr.lock().unwrap().as_ref() {
                 log::error!("eslogger error: {last_error}");
                 if let Some(error) = parse_eslogger_error(last_error) {
@@ -806,14 +776,6 @@ struct ESMessage {
     process: ESProcess,
 }
 
-#[derive(Deserialize)]
-struct SequencedMessage {
-    #[serde(default)]
-    global_seq_num: Option<u64>,
-    #[serde(flatten)]
-    message: ESMessage,
-}
-
 /// An `i32`-wrapper that verifies that the [ESMessage] version is supported.
 #[derive(Debug)]
 #[expect(dead_code)]
@@ -1011,7 +973,7 @@ mod test {
     }
 
     #[tokio::test]
-    async fn malformed_event_disables_pending_but_later_events_still_update_processes() {
+    async fn malformed_event_does_not_prevent_later_process_events() {
         let states = ProcessStates::new().unwrap();
         {
             let mut inner = states.inner.lock().unwrap();
@@ -1037,162 +999,91 @@ mod test {
         command
             .args([
                 "-c",
-                "echo ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED >&2; sleep 0.05; exec 1>&-; sleep 1",
+                "exec 1>&-; IFS= read -r signal; echo ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED >&2",
             ])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .kill_on_drop(true);
-        let child = command.spawn().unwrap();
+        let mut child = command.spawn().unwrap();
+        let mut stdin = child.stdin.take().unwrap();
         let (_tx, rx) = oneshot::channel();
-        let result = tokio::time::timeout(
-            Duration::from_millis(120),
-            handle_eslogger_output(child, ProcessStates::new().unwrap(), rx),
-        )
-        .await
-        .expect("monitor failure was delayed");
+        let states = ProcessStates::new().unwrap();
+        let mut changes = states.subscribe_changes();
+        let monitor = tokio::spawn(handle_eslogger_output(child, states, rx));
+        tokio::time::timeout(Duration::from_secs(2), changes.changed())
+            .await
+            .expect("stdout EOF was not observed")
+            .unwrap();
+        stdin.write_all(b"continue\n").await.unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(5), monitor)
+            .await
+            .expect("monitor did not finish")
+            .unwrap();
         assert!(matches!(result, Err(Error::NeedFullDiskPermissions)));
     }
 
     #[tokio::test]
-    async fn eslogger_sequence_gap_disables_pending_before_stream_closes() {
+    async fn unrelated_process_event_does_not_wake_pending_consumer() {
         let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        states
+            .inner
+            .lock()
+            .unwrap()
+            .processes
+            .insert(pid, ProcessInfo::included("/child".into()));
+        let changes = states.subscribe_changes();
         let (reader, mut writer) = simplex(2048);
         let monitor = tokio::spawn(read_eslogger_output(reader, states.clone()));
-        let event = |sequence| {
-            format!(
-                "{{\"version\":9,\"global_seq_num\":{sequence},\"process\":{{\"audit_token\":{{\"pid\":1234567}},\"executable\":{{\"path\":\"/child\"}}}},\"event\":{{\"exit\":{{}}}}}}\n"
-            )
-        };
-        writer
-            .write_all(format!("{}{}", event(1), event(3)).as_bytes())
-            .await
-            .unwrap();
-        tokio::time::timeout(Duration::from_secs(1), async {
-            loop {
-                if !states.inner.lock().unwrap().monitor_healthy {
-                    break;
-                }
+        writer.write_all(b"{\"version\":9,\"process\":{\"audit_token\":{\"pid\":1234567},\"executable\":{\"path\":\"/child\"}},\"event\":{\"exit\":{}}}\n").await.unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while states.inner.lock().unwrap().processes.contains_key(&pid) {
                 tokio::task::yield_now().await;
             }
         })
         .await
-        .expect("sequence gap was not detected");
-        drop(writer);
+        .expect("exit event was not processed");
+        assert!(!changes.has_changed().unwrap());
         monitor.abort();
         let _ = monitor.await;
     }
 
     #[tokio::test]
-    async fn consecutive_event_after_gap_allows_new_pending_but_not_old_pending() {
+    async fn sequence_gap_does_not_invalidate_unrelated_pending_packet() {
         let states = ProcessStates::new().unwrap();
-        let old_pid = 1234567;
-        let new_pid = 1234568;
-        states.classify_or_admit(old_pid, || true);
-        let (reader, mut writer) = simplex(2048);
-        let monitor = tokio::spawn(read_eslogger_output(reader, states.clone()));
-        let event = |sequence| {
-            format!(
-                "{{\"version\":9,\"global_seq_num\":{sequence},\"process\":{{\"audit_token\":{{\"pid\":1234569}},\"executable\":{{\"path\":\"/child\"}}}},\"event\":{{\"exit\":{{}}}}}}\n"
-            )
-        };
-        writer
-            .write_all(format!("{}{}", event(1), event(3)).as_bytes())
-            .await
-            .unwrap();
-        tokio::time::timeout(Duration::from_secs(1), async {
-            loop {
-                if !states.inner.lock().unwrap().monitor_healthy {
-                    break;
-                }
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .expect("gap was not detected");
-        writer.write_all(event(4).as_bytes()).await.unwrap();
-        tokio::time::timeout(Duration::from_secs(1), async {
-            loop {
-                if states.inner.lock().unwrap().monitor_healthy {
-                    break;
-                }
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .expect("admission did not recover");
-        assert_eq!(
-            states.inner.lock().unwrap().pending.get(&old_pid),
-            Some(&PendingExec::Invalid)
-        );
-        {
-            let mut inner = states.inner.lock().unwrap();
-            inner
-                .processes
-                .insert(old_pid, ProcessInfo::included("/parent".into()));
-            inner.handle_exec(
-                old_pid,
-                ESExecEvent {
-                    target: EsExecTarget {
-                        executable: EsExecTargetExecutable {
-                            path: "/child".into(),
-                            path_truncated: false,
-                        },
-                    },
-                },
-            );
-            assert_eq!(inner.pending.get(&old_pid), Some(&PendingExec::Invalid));
-        }
-        states.classify_or_admit(new_pid, || true);
-        assert_eq!(
-            states.inner.lock().unwrap().pending.get(&new_pid),
-            Some(&PendingExec::Waiting)
-        );
-        assert!(!states.inner.lock().unwrap().pending_exec_observed(new_pid));
-        drop(writer);
-        monitor.abort();
-        let _ = monitor.await;
-    }
-
-    #[tokio::test]
-    async fn malformed_event_requires_two_new_adjacent_events_before_recovery() {
-        let states = ProcessStates::new().unwrap();
+        let pending_pid = 1234568;
+        let event_pid = 1234567;
+        states.classify_or_admit(pending_pid, || true);
+        states.classify_or_admit(event_pid, || true);
         let mut changes = states.subscribe_changes();
         let (reader, mut writer) = simplex(2048);
         let monitor = tokio::spawn(read_eslogger_output(reader, states.clone()));
-        let event = |sequence| {
+        let event = |sequence, pid| {
             format!(
-                "{{\"version\":9,\"global_seq_num\":{sequence},\"process\":{{\"audit_token\":{{\"pid\":1234569}},\"executable\":{{\"path\":\"/child\"}}}},\"event\":{{\"exit\":{{}}}}}}\n"
+                "{{\"version\":9,\"global_seq_num\":{sequence},\"process\":{{\"audit_token\":{{\"pid\":{pid}}},\"executable\":{{\"path\":\"/child\"}}}},\"event\":{{\"exit\":{{}}}}}}\n"
             )
         };
         writer
-            .write_all(format!("{}invalid\n", event(1)).as_bytes())
+            .write_all(format!("{}{}", event(1, 1234569), event(3, event_pid)).as_bytes())
             .await
             .unwrap();
-        tokio::time::timeout(Duration::from_secs(1), async {
+        tokio::time::timeout(Duration::from_secs(2), async {
             loop {
-                if !states.inner.lock().unwrap().monitor_healthy {
+                if states.inner.lock().unwrap().pending.get(&event_pid)
+                    == Some(&PendingExec::Invalid)
+                {
                     break;
                 }
                 changes.changed().await.unwrap();
             }
         })
         .await
-        .expect("malformed event was not detected");
-        changes.borrow_and_update();
-        writer.write_all(event(2).as_bytes()).await.unwrap();
-        tokio::time::timeout(Duration::from_secs(1), changes.changed())
-            .await
-            .unwrap()
-            .unwrap();
-        assert!(!states.inner.lock().unwrap().monitor_healthy);
-        writer.write_all(event(3).as_bytes()).await.unwrap();
-        tokio::time::timeout(Duration::from_secs(1), changes.changed())
-            .await
-            .unwrap()
-            .unwrap();
-        assert!(states.inner.lock().unwrap().monitor_healthy);
-        drop(writer);
+        .expect("exit event was not processed");
+        assert_eq!(
+            states.inner.lock().unwrap().pending.get(&pending_pid),
+            Some(&PendingExec::Waiting)
+        );
         monitor.abort();
         let _ = monitor.await;
     }
@@ -1461,7 +1352,7 @@ mod test {
         for s in esmessages {
             let result = serde_json::from_str::<ESMessage>(s);
             if result.is_ok() {
-                assert!(serde_json::from_str::<SequencedMessage>(s).is_ok());
+                assert!(serde_json::from_str::<ESMessage>(s).is_ok());
             }
             insta::assert_debug_snapshot!((s, result));
         }

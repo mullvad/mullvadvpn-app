@@ -9,8 +9,6 @@ use talpid_routing::RouteManagerHandle;
 use talpid_types::tunnel::ErrorStateCause;
 use tokio::sync::{mpsc, oneshot};
 
-use self::process::ExclusionStatus;
-
 #[expect(non_camel_case_types, clippy::allow_attributes)]
 mod bindings;
 mod bpf;
@@ -619,19 +617,7 @@ impl State {
                     default_interface,
                     Some(vpn_interface.clone()),
                     route_manager.clone(),
-                    tun::ClassifyFn::new(
-                        states.clone(),
-                        Box::new(move |packet| {
-                            match states.get_process_status(packet.header.pth_pid) {
-                                ExclusionStatus::Excluded => tun::RoutingDecision::DefaultInterface,
-                                ExclusionStatus::Included => tun::RoutingDecision::VpnTunnel,
-                                ExclusionStatus::Unknown => {
-                                    // TODO: Delay decision until next exec
-                                    tun::RoutingDecision::Drop
-                                }
-                            }
-                        }),
-                    ),
+                    tun::ClassifyFn::new(states),
                 )
                 .await;
 
