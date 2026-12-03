@@ -24,7 +24,10 @@ private struct CustomBackButtonContainerView<Content: View>: View {
                     Button {
                         dismiss()
                     } label: {
-                        Image.mullvadIconBack
+                        ResizableImageView(
+                            image: Image.mullvadIconBack,
+                            tint: Color.NavigationBar.button
+                        )
                     }
                     .accessibilityIdentifier(.navigationBackButton)
                 }.hideLiquidGlassEffect()
