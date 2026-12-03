@@ -195,7 +195,6 @@ actor TunnelManager {
                     } catch {
                         await completionHandler(error)
                     }
-                    await completionHandler(nil)
                 case .failure(let error):
                     await self.handleRestError(error)
                     await completionHandler(error)
@@ -744,6 +743,10 @@ actor TunnelManager {
     private func subscribeVPNStatusObserver(tunnel: any TunnelProtocol) async {
         unsubscribeVPNStatusObserver()
 
+        /// TODO: Change the handling of the `.invalid` tunnel status to remove the block observer
+        /// An `.invalid` tunnel status means the VPN is not configured.
+        /// It is assumed here that the user manually deleted the VPN configuration from the preferences
+        /// 
         statusObserver = await tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
             self?.assumeIsolated { actor in
                 // Save the NEVPNStatus so we can reject stale IPC updates

@@ -122,7 +122,7 @@ actor Tunnel: TunnelProtocol {
     }
 
     private var observerList = ObserverList<any TunnelStatusObserver>()
-    private let vpnStatusNotificationsHandler: NotificationHandler
+    var vpnNotificationsObserver: Task<Void, Never>?
 
     private var _startDate: Date?
     internal let tunnelProvider: TunnelProviderManagerType
@@ -131,8 +131,6 @@ actor Tunnel: TunnelProtocol {
         self.tunnelProvider = tunnelProvider
         self.backgroundTaskProvider = backgroundTaskProvider
 
-        self.vpnStatusNotificationsHandler = NotificationHandler()
-
         handleVPNStatus(tunnelProvider.connection.status)
     }
 
@@ -140,26 +138,37 @@ actor Tunnel: TunnelProtocol {
         try tunnelProvider.connection.startVPNTunnel(options: options)
     }
 
-    func handleConnectionStatusesUpdate(_ connection: VPNConnectionProtocol) {
-        guard connection == tunnelProvider.connection else { return }
-
-        let status = connection.status
-        handleVPNStatus(status)
-        observerList.notify { observer in
-            observer.tunnel(self, didReceiveStatus: status)
-        }
-    }
-
     func stop() {
         tunnelProvider.connection.stopVPNTunnel()
     }
 
     func registerVPNNotifications() {
-        vpnStatusNotificationsHandler.start(onUpdate: handleConnectionStatusesUpdate)
+        let notifications = NotificationCenter.default.notifications(named: .NEVPNStatusDidChange)
+            .compactMap({ notification in
+                notification.object as? VPNConnectionProtocol
+            })
+
+        vpnNotificationsObserver = Task { [weak self] in
+            for await connection in notifications {
+                guard let self else { return }
+                guard await connection == self.tunnelProvider.connection else {
+                    print(
+                        "connection from a dead / invalid / removed tunnel: \(connection.status) \(String(describing: connection.connectedDate)),"
+                    )
+                    continue
+                }
+                let status = connection.status
+                await self.handleVPNStatus(status)
+                await self.observerList.notify { observer in
+                    observer.tunnel(self, didReceiveStatus: status)
+                }
+            }
+        }
     }
 
     func unregisterVPNNotifications() {
-        vpnStatusNotificationsHandler.stop()
+        vpnNotificationsObserver?.cancel()
+        vpnNotificationsObserver = nil
     }
 
     func sendProviderMessage(_ messageData: Data) async throws -> Data? {
@@ -216,23 +225,6 @@ actor Tunnel: TunnelProtocol {
         observerList.remove(observer)
     }
 
-    func handleVPNStatusChangeNotification(_ notification: Notification) {
-        guard let connection = notification.object as? VPNConnectionProtocol else { return }
-
-        // Filter to only handle notifications for our connection.
-        // We compare against the current `tunnelProvider.connection` (not a captured reference)
-        // because `loadFromPreferences` may replace the connection object internally.
-        guard connection === tunnelProvider.connection else { return }
-
-        let newStatus = connection.status
-
-        handleVPNStatus(newStatus)
-
-        observerList.notify { observer in
-            observer.tunnel(self, didReceiveStatus: newStatus)
-        }
-    }
-
     private func handleVPNStatus(_ status: NEVPNStatus) {
         switch status {
         case .connecting:
@@ -252,37 +244,5 @@ actor Tunnel: TunnelProtocol {
         @unknown default:
             break
         }
-    }
-}
-
-/// This needs to be a class type or a subclass of `NSObject` because of the `NSNotification` handling code
-/// Sendability is guaranteed by this class having no state and only being used in the context of the `Tunnel` actor
-private class NotificationHandler: @unchecked Sendable {
-    typealias VPNStatusChangedHandler = ((VPNConnectionProtocol) -> Void)
-    var onVPNStatusChanged: VPNStatusChangedHandler?
-
-    func start(onUpdate: @escaping VPNStatusChangedHandler) {
-        // Observe ALL NEVPNStatusDidChange notifications rather than filtering by specific
-        // connection object. This is necessary because `loadFromPreferences` may internally
-        // replace the connection object, causing notifications to be sent to a different
-        // object than the one we originally registered for. We filter in the handler instead
-        // by comparing against the current `tunnelProvider.connection`.
-
-        onVPNStatusChanged = onUpdate
-        NotificationCenter.default.addObserver(
-            self, selector: #selector(handleVPNStatusChangeNotification(_:)),
-            name: .NEVPNStatusDidChange,
-            object: nil
-        )
-    }
-
-    @objc private func handleVPNStatusChangeNotification(_ notification: Notification) {
-        guard let connection = notification.object as? VPNConnectionProtocol else { return }
-        onVPNStatusChanged?(connection)
-    }
-
-    func stop() {
-        NotificationCenter.default.removeObserver(self, name: .NEVPNStatusDidChange, object: nil)
-        onVPNStatusChanged = nil
     }
 }
