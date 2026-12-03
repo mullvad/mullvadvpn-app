@@ -16,6 +16,8 @@ private struct CustomBackButtonContainerView<Content: View>: View {
     let content: () -> Content
     var body: some View {
         content()
+            // Hiding the system back button does not seem to work in pure SwiftUI navigation stacks.
+            // The good news is that the system seems to honour one's wish to not have Liquid Glass.
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .navigation) {

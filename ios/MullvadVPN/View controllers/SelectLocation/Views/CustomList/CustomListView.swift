@@ -82,6 +82,7 @@ struct CustomListView<ViewModel: CustomListViewModel>: View {
                     .toolbar {
                         saveOrCreateToolbarButton()
                     }
+                    .withCustomBackButton()
                 },
                 leading: {
                     itemFactory
