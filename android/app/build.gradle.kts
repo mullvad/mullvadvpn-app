@@ -155,13 +155,11 @@ android {
         // Workaround to include all instrumented tests in app module. Without this we'd have to
         // create an APK for each submodule and pass each on for testing with the orchestrator.
         getByName("androidTest") {
-            val instrumentedTests =
-                rootProject.subprojects
-                    .mapNotNull { subProject ->
-                        subProject.projectDir.resolve("src/androidTest/kotlin").orNull()
-                    }
-                    .map { it.absolutePath }
-            kotlin.directories.addAll(instrumentedTests)
+            kotlin.directories.addAll(
+                rootProject.subprojects.mapNotNull {
+                    it.projectDir.resolve("src/androidTest/kotlin").takeIf(File::exists)?.path
+                },
+            )
         }
     }
 
