@@ -472,6 +472,17 @@ in
     };
   };
 
+  # The time should be aligned with the time for nightly build so that 
+  # nightly builds do not fail due to system reboot or upgrade.
+  # Currently the nightly starts at 00:00 UTC so this should give
+  # enough time to finish the upgrade.
+  system.autoUpgrade = {
+    enable = true;
+    dates = "21:00";
+    randomizedDelaySec = "15min";
+    allowReboot = true;
+  };
+
   # This value determines the NixOS release from which the default
   # settings for stateful data, like file locations and database versions
   # on your system were taken. It‘s perfectly fine and recommended to leave
