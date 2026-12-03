@@ -1,2 +1,8 @@
-- Fixed the tile inadvertently disconnecting other VPN apps by just being visible.
+- Added domain fronting as a new way to reach our API when it is blocked.
+- Added a workaround for Android failing to restart the VPN app after app upgrade.
+- Improved obfuscation performance, mainly for Shadowsocks.
+- Improved how our tile shows the connection state.
+- Fixed a bug with our password manager integration.
+- Fixed a bug with our tile that could cause other VPN apps to get disconnected.
+- Fixed a few issues with establishing connections.
 - Fixed a crash that could happen on boot.
