@@ -240,7 +240,7 @@
     <string name="entry">ورود</string>
     <string name="entry_and_exit_are_same">رلهٔ ورودی با رلهٔ خروجی یکسان است</string>
     <string name="entry_filter">فیلتر ورودی</string>
-    <string name="entry_filters_overridden_info">هنگام استفاده از موقعیت مکانی خودکار، فیلترها نادیده گرفته می‌شوند</string>
+    <string name="entry_filters_overridden_info">هنگام استفاده از موقعیت مکانی خودکار، فیلترها نادیده گرفته می‌شوند.</string>
     <string name="entry_set_to_automatic_first_paragraph">در حالت «همیشه» مالتی‌هاپ، اکنون گزینه «خودکار» هم برای انتخاب سرور ورودی وجود دارد.</string>
     <string name="entry_set_to_automatic_title">ورودی مالتی‌هاپ روی «خودکار» تنظیم شده است</string>
     <string name="error_occurred">خطایی رخ داد.</string>
@@ -350,6 +350,7 @@
     <string name="mtu_x">مقدار: %1$s</string>
     <string name="mullvad_owned_only">فقط متعلق به Mullvad</string>
     <string name="multihop">مولتی‌هاپ</string>
+    <string name="multihop_description_slide_1_first_paragraph">مالتی‌هاپ ترافیک شما را از یک سرور WireGuard عبور می‌دهد و از سرور دیگری خارج می‌کند؛ درنتیجه ردیابی آن دشوارتر می‌شود. این کار تأخیر را افزایش می‌دهد، اما ناشناسی شما را در فضای آنلاین بیشتر می‌کند. مالتی‌هاپ سه حالت دارد که می‌توانید یکی را انتخاب کنید:\nدر صورت نیاز، همیشه و هیچ‌وقت.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>در صورت نیاز</b>\nهمه مکان‌ها/سرورهای ما از تمام قابلیت‌های برنامه پشتیبانی نمی‌کنند. اگر مکان/سرور انتخاب‌شده از قابلیت‌هایی که فعال کرده‌اید پشتیبانی نکند، برنامه به‌طور خودکار مالتی‌هاپ را از طریق سروری سازگار برقرار می‌کند.</string>
     <string name="multihop_description_slide_2_second_paragraph">با این کار، اتصال شما به‌دلیل ناسازگاری تنظیمات مسدود نمی‌شود.</string>
     <string name="multihop_description_slide_2_third_paragraph">این مورد با نماد %1$s مشخص خواهد شد.</string>

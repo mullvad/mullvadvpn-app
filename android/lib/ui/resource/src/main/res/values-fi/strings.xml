@@ -350,6 +350,7 @@
     <string name="mtu_x">Arvo: %1$s</string>
     <string name="mullvad_owned_only">Vain Mullvadin omistamat</string>
     <string name="multihop">Multihop</string>
+    <string name="multihop_description_slide_1_first_paragraph">Multihop ohjaa liikenteesi yhteen WireGuard-palvelimeen ja ulos toisen kautta, jolloin sen jäljittäminen on vaikeampaa. Tämä lisää viivettä, mutta vahvistaa anonymiteettia verkossa. Multihopissa on valittavana kolme tilaa:\ntarvittaessa, aina ja ei koskaan.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>Tarvittaessa</b>\nKaikki sijaintimme ja palvelimemme eivät tue kaikkia sovelluksen ominaisuuksia. Jos valitsemasi sijainti tai palvelin ei tue ominaisuuksia, jotka olet ottanut käyttöön, sovellus käyttää automaattisesti multihopia yhteensopivan palvelimen kautta.</string>
     <string name="multihop_description_slide_2_second_paragraph">Tämä varmistaa, ettei yhteyttäsi estetä yhteensopimattomien asetusten takia.</string>
     <string name="multihop_description_slide_2_third_paragraph">Tämä ilmaistaan symbolilla %1$s.</string>

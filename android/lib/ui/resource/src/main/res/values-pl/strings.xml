@@ -350,6 +350,7 @@
     <string name="mtu_x">Wartość: %1$s</string>
     <string name="mullvad_owned_only">Wyłącznie firmy Mullvad</string>
     <string name="multihop">Wielokrotny przeskok</string>
+    <string name="multihop_description_slide_1_first_paragraph">W trybie wielokrotnych przeskoków ruch jest kierowany do jednego serwera WireGuard, a wyprowadzany z innego, co utrudnia śledzenie. Zwiększa to opóźnienia, ale jednocześnie poprawia anonimowość w Internecie. Tryb wielokrotnych przeskoków oferuje trzy tryby do wyboru:\nW razie potrzeby, Zawsze i Nigdy.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>W razie potrzeby</b>\nNie wszystkie nasze lokalizacje/serwery obsługują wszystkie funkcje aplikacji. Jeśli wybrana lokalizacja / wybrany serwer nie obsługuje włączonych funkcji, aplikacja automatycznie dokona wielokrotnego przeskoku poprzez serwer zgodny z tymi funkcjami.</string>
     <string name="multihop_description_slide_2_second_paragraph">Dzięki temu połączenie nie zostanie zablokowane z powodu niezgodnych ustawień.</string>
     <string name="multihop_description_slide_2_third_paragraph">Będzie to oznaczone symbolem %1$s.</string>
