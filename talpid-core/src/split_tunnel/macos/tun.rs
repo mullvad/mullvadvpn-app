@@ -647,8 +647,9 @@ async fn run_egress_task(
                             (Some(interface), Some(device)) => Some((interface, device)),
                             _ => None,
                         };
-                        // Refresh excluded decisions after draining pending work so a
-                        // policy update during the drain cannot use a stale bypass.
+                        // Refresh excluded decisions immediately before forwarding to
+                        // reduce the window in which a policy update could leave a
+                        // stale bypass decision, including after a pending drain.
                         let status = if matches!(status, ExclusionStatus::Excluded) {
                             classify.states.get_process_status(pid)
                         } else {
@@ -1265,6 +1266,8 @@ enum EgressEvent<T> {
     Capture(Option<T>),
 }
 
+/// Prioritize shutdown, alternate ready scans and captures, and service expired
+/// deadlines when no scan is pending. Ready work resumes without another notification.
 async fn next_egress_event<S: Stream + Unpin>(
     capture: &mut S,
     abort: &mut broadcast::Receiver<()>,

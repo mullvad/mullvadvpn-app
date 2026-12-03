@@ -5,6 +5,7 @@ use std::{
 
 const MAX_PACKETS_PER_PID: usize = 64;
 const MAX_PACKETS: usize = 4096;
+// Byte limits account for packet payloads; packet counts bound container overhead.
 const MAX_BYTES_PER_PID: usize = 256 * 1024;
 const MAX_BYTES: usize = 8 * 1024 * 1024;
 

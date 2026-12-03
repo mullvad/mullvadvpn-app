@@ -380,7 +380,7 @@ struct InnerProcessStates {
     processes: HashMap<pid_t, ProcessInfo>,
     exclude_paths: HashSet<PathBuf>,
     pending: HashMap<pid_t, PendingExec>,
-    monitor_healthy: bool,
+    accepting_pending: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -405,7 +405,7 @@ impl ProcessStates {
             Some(_) => ExclusionStatus::Included,
             None => {
                 if pid > 0
-                    && inner.monitor_healthy
+                    && inner.accepting_pending
                     && inner.pending.get(&pid) != Some(&PendingExec::Invalid)
                     && admit()
                 {
@@ -437,10 +437,10 @@ impl ProcessStates {
     }
     fn invalidate_pending(&self, reason: &'static str) {
         let mut inner = self.inner.lock().unwrap();
-        let was_healthy = inner.monitor_healthy;
+        let was_accepting_pending = inner.accepting_pending;
         inner.invalidate_pending();
         drop(inner);
-        if was_healthy {
+        if was_accepting_pending {
             log::debug!("Split tunnel pending queue disabled: {reason}");
         }
         self.changes.send_replace(());
@@ -454,7 +454,7 @@ impl ProcessStates {
             processes: HashMap::new(),
             exclude_paths: HashSet::new(),
             pending: HashMap::new(),
-            monitor_healthy: true,
+            accepting_pending: true,
         };
 
         let processes = list_pids().map_err(Error::InitializePids)?;
@@ -509,7 +509,7 @@ impl ProcessStates {
 
 impl InnerProcessStates {
     fn invalidate_pending(&mut self) {
-        self.monitor_healthy = false;
+        self.accepting_pending = false;
         for state in self.pending.values_mut() {
             *state = PendingExec::Invalid;
         }
@@ -847,7 +847,7 @@ mod test {
             processes: HashMap::new(),
             exclude_paths: HashSet::new(),
             pending: HashMap::new(),
-            monitor_healthy: true,
+            accepting_pending: true,
         };
         inner
             .processes
@@ -885,7 +885,7 @@ mod test {
             processes: HashMap::new(),
             exclude_paths: HashSet::new(),
             pending: HashMap::new(),
-            monitor_healthy: true,
+            accepting_pending: true,
         };
         inner
             .processes
@@ -911,7 +911,7 @@ mod test {
             processes: HashMap::new(),
             exclude_paths: HashSet::new(),
             pending: HashMap::new(),
-            monitor_healthy: true,
+            accepting_pending: true,
         };
         inner
             .processes
@@ -1051,6 +1051,7 @@ mod test {
 
     #[tokio::test]
     async fn sequence_gap_does_not_invalidate_unrelated_pending_packet() {
+        // Sequence numbers are ignored; a gap must not invalidate pending packets.
         let states = ProcessStates::new().unwrap();
         let pending_pid = 1234568;
         let event_pid = 1234567;
@@ -1144,7 +1145,7 @@ mod test {
         {
             let mut inner = states.inner.lock().unwrap();
             inner.invalidate_pending();
-            inner.monitor_healthy = true;
+            inner.accepting_pending = true;
         }
         let mut admitted = false;
         assert!(matches!(
