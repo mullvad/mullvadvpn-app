@@ -3770,6 +3770,9 @@ msgstr "Multihop ကို “အမြဲတမ်း” အဖြစ် သတ
 msgid "Set port"
 msgstr "ပေါ့တ် သတ်မှတ်ရန်"
 
+msgid "Connected server"
+msgstr "ချိတ်ဆက်ထားသော ဆာဗာ"
+
 msgid "Settings Migrated"
 msgstr "ဆက်တင်များကို ပြောင်းရွှေ့ထားသည်"
 

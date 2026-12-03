@@ -141,6 +141,9 @@ msgstr "جارٍ الاتصال..."
 msgid "Create"
 msgstr "إنشاء"
 
+msgid "Connected server"
+msgstr "الخادم المتصل"
+
 #. Creating a secure connection that isn't breakable by quantum computers.
 msgid "CREATING QUANTUM SECURE CONNECTION"
 msgstr "جارٍ إنشاء اتصال مُؤمَّن ضد هجمات الحواسيب الكمّية"

@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">有效功能</string>
     <string name="connect_panel_connection_details">连接详细信息</string>
     <string name="connected">已连接</string>
+    <string name="connected_server">连接的服务器</string>
     <string name="connecting">正在连接…</string>
     <string name="connecting_to_daemon">正在连接到 Mullvad 系统服务…</string>
     <string name="connection_details_in">入站</string>
@@ -349,6 +350,7 @@
     <string name="mtu_x">值：%1$s</string>
     <string name="mullvad_owned_only">仅 Mullvad 自有</string>
     <string name="multihop">多跳</string>
+    <string name="multihop_description_slide_1_first_paragraph">多跳技术会将您的流量传输到一个 WireGuard 服务器并从另一个服务器传出，从而增加追踪难度。这会导致延迟增加，但会提高在线匿名性。多跳提供三种不同模式供您选择：\n“按需”、“始终”和“从不”。</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>按需</b>\n并非我们的所有位置/服务器都支持应用中的每项功能。如果您的所选位置/服务器不支持已启用的功能，应用将自动通过兼容的服务器进行多跳。</string>
     <string name="multihop_description_slide_2_second_paragraph">这可以确保您的连接不会因不兼容的设置而被阻止。</string>
     <string name="multihop_description_slide_2_third_paragraph">这将通过 %1$s 符号进行指示。</string>

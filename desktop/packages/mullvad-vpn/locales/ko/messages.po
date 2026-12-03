@@ -3767,6 +3767,9 @@ msgstr "진입을 \"자동\"으로 설정"
 msgid "Set multihop to “Always”"
 msgstr "멀티홉을 \"항상\"으로 설정"
 
+msgid "Connected server"
+msgstr "연결된 서버"
+
 msgid "Set port"
 msgstr "포트 설정"
 

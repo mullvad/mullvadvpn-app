@@ -3782,6 +3782,9 @@ msgstr "Inställningarna har migrerats"
 msgid "Share…"
 msgstr "Dela …"
 
+msgid "Connected server"
+msgstr "Ansluten server"
+
 msgid "Show location in notification"
 msgstr "Visa platsen i aviseringarna"
 

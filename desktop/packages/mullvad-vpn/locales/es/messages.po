@@ -3776,6 +3776,9 @@ msgstr "Establecer salto múltiple en «Siempre»"
 msgid "Set port"
 msgstr "Establecer puerto"
 
+msgid "Connected server"
+msgstr "Servidor conectado"
+
 msgid "Settings Migrated"
 msgstr "Configuración migrada"
 

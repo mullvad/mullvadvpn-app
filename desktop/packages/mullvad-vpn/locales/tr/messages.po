@@ -3779,6 +3779,9 @@ msgstr "Portu ayarla"
 msgid "Settings Migrated"
 msgstr "Ayarlar Aktarıldı"
 
+msgid "Connected server"
+msgstr "Bağlanılan sunucu"
+
 msgid "Share…"
 msgstr "Paylaş…"
 

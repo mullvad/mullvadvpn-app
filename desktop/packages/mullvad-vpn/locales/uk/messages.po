@@ -3794,6 +3794,9 @@ msgstr "Параметри перенесено"
 msgid "Share…"
 msgstr "Поділитися…"
 
+msgid "Connected server"
+msgstr "Підключений сервер"
+
 msgid "Show location in notification"
 msgstr "Показувати розташування в сповіщенні"
 

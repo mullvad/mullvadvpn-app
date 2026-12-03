@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">활성 기능</string>
     <string name="connect_panel_connection_details">연결 세부 정보</string>
     <string name="connected">연결됨</string>
+    <string name="connected_server">연결된 서버</string>
     <string name="connecting">연결 중...</string>
     <string name="connecting_to_daemon">Mullvad 시스템 서비스에 연결하는 중...</string>
     <string name="connection_details_in">인</string>
@@ -349,6 +350,7 @@
     <string name="mtu_x">값: %1$s</string>
     <string name="mullvad_owned_only">Mullvad 소유만</string>
     <string name="multihop">멀티홉</string>
+    <string name="multihop_description_slide_1_first_paragraph">멀티홉은 트래픽을 하나의 WireGuard 서버로 라우팅한 후 다른 서버를 통해 내보내 추적을 더 어렵게 만듭니다. 이로 인해 지연 시간은 증가하지만 온라인 익명성은 높아집니다. 멀티홉은\n\"필요 시\", \"항상\", \"안 함\"의 세 가지 모드 중에서 선택할 수 있습니다.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>필요 시</b>\n모든 위치/서버가 앱의 모든 기능을 지원하는 것은 아닙니다. 선택된 위치/서버에서 사용자가 활성화한 기능을 지원하지 않는 경우 앱이 호환 가능한 서버를 통해 자동으로 멀티홉을 수행합니다.</string>
     <string name="multihop_description_slide_2_second_paragraph">이는 호환되지 않는 설정으로 인해 연결이 차단되지 않도록 보장합니다.</string>
     <string name="multihop_description_slide_2_third_paragraph">%1$s 기호로 표시됩니다.</string>

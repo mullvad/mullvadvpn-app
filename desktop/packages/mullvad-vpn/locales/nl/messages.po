@@ -3779,6 +3779,9 @@ msgstr "Poort instellen"
 msgid "Settings Migrated"
 msgstr "Instellingen gemigreerd"
 
+msgid "Connected server"
+msgstr "Verbonden server"
+
 msgid "Share…"
 msgstr "Delen…"
 

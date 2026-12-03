@@ -3791,6 +3791,9 @@ msgstr "Установить порт"
 msgid "Settings Migrated"
 msgstr "Настройки перенесены"
 
+msgid "Connected server"
+msgstr "Подключенный сервер"
+
 msgid "Share…"
 msgstr "Поделиться…"
 

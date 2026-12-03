@@ -3779,6 +3779,9 @@ msgstr "Konfigurer port"
 msgid "Settings Migrated"
 msgstr "Innstillinger migrert"
 
+msgid "Connected server"
+msgstr "Koblet til server"
+
 msgid "Share…"
 msgstr "Del …"
 
