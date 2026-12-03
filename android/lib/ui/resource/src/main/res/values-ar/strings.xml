@@ -350,6 +350,7 @@
     <string name="mtu_x">القيمة: %1$s</string>
     <string name="mullvad_owned_only">مملوك لـ Mullvad فقط</string>
     <string name="multihop">القفز المتعدد</string>
+    <string name="multihop_description_slide_1_first_paragraph">توجّه ميزة تعدد القفزات حركة بياناتك عبر أحد خوادم WireGuard ثم خروجها عبر خادم آخر، مما يجعل تتبّعها أكثر صعوبة. يؤدي ذلك إلى زيادة زمن الاستجابة، لكنه يعزّز إخفاء هويتك على الإنترنت. تتوفر ثلاثة أوضاع للاختيار من بينها لميزة تعدد القفزات:\nعند الحاجة، ودائمًا، وأبدًا.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>عند الحاجة</b>\nلا تدعم جميع مواقعنا أو خوادمنا كافة ميزات التطبيق. فإذا كان الموقع أو الخادم الذي اخترته لا يدعم الميزات التي قمت بتمكينها، فسيقوم التطبيق تلقائيًا بتوجيه الاتصال عبر خوادم متعددة القفزات باستخدام خادم متوافق.</string>
     <string name="multihop_description_slide_2_second_paragraph">هذا يضمن عدم حظر اتصالك بسبب الإعدادات غير المتوافقة.</string>
     <string name="multihop_description_slide_2_third_paragraph">سيُشار إلى ذلك بالرمز %1$s.</string>

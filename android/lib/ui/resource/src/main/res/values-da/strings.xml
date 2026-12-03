@@ -247,7 +247,7 @@
     <string name="error_state">KUNNE IKKE OPRETTE FORBINDELSE</string>
     <string name="exclude_applications">Ekskluderede applikationer</string>
     <string name="exit">Udgang</string>
-    <string name="exit_filter">Afslutningsfilter</string>
+    <string name="exit_filter">Udgangsfilter</string>
     <string name="expand">Udvid</string>
     <string name="external_link">Eksternt link</string>
     <string name="failed_to_block_internet">Kan ikke blokere al netværkstrafik. Udfør fejlfinding, eller indsend en problemrapport.</string>
@@ -350,6 +350,7 @@
     <string name="mtu_x">Værdi: %1$s</string>
     <string name="mullvad_owned_only">Kun ejet af Mullvad</string>
     <string name="multihop">Multihop</string>
+    <string name="multihop_description_slide_1_first_paragraph">Multihop dirigerer din trafik ind i én WireGuard-server og ud af en anden, hvilket gør den sværere at spore. Dette resulterer i øget latenstid, men øger anonymiteten online. Multihop har tre forskellige tilstande at vælge imellem:\nEfter behov, Altid og Aldrig.</string>
     <string name="multihop_description_slide_2_first_paragraph"><b>Efter behov</b>\nIkke alle vores placeringer/servere understøtter alle funktioner i appen. Hvis din valgte placering/server ikke understøtter de funktioner, du har aktiveret, vil appen automatisk multihoppe via en kompatibel server.</string>
     <string name="multihop_description_slide_2_second_paragraph">Dette sikrer, at din forbindelse ikke blokeres på grund af inkompatible indstillinger.</string>
     <string name="multihop_description_slide_2_third_paragraph">Dette vil blive angivet med %1$s-symbolet.</string>
