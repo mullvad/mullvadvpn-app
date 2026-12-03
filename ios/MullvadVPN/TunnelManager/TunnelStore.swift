@@ -50,7 +50,7 @@ actor TunnelStore: TunnelStoreProtocol, TunnelStatusObserver {
 
     private func setPersistentTunnel(from manager: TunnelProviderManagerType) async {
         await persistentTunnel?.removeObserver(self)
-        let tunnel = await Tunnel(tunnelProvider: manager, backgroundTaskProvider: self.application)
+        let tunnel = await TunnelType(tunnelProvider: manager, backgroundTaskProvider: self.application)
         await tunnel.registerVPNNotifications()
         await tunnel.addObserver(self)
         let status = await tunnel.status
@@ -89,6 +89,7 @@ actor TunnelStore: TunnelStoreProtocol, TunnelStatusObserver {
         let tunnelIdentifier = await tunnel.logFormat()
         if status == .invalid {
             await tunnel.unregisterVPNNotifications()
+            await tunnel.removeObserver(self)
             persistentTunnel = nil
             logger.debug("Persistent tunnel was removed: \(tunnelIdentifier).")
         }
