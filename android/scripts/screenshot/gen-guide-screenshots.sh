@@ -24,12 +24,14 @@ COOKIES=$(curl --request POST \
   --data "account_number=$ACCOUNT_NUMBER_SPACES" \
   -s -c - -o /dev/null)
 
-while curl --request POST \
-  --url 'https://mullvad.net/en/account/devices?%2Fupload-key=' \
-  --header 'content-type: application/x-www-form-urlencoded' \
-  --header 'origin: https://mullvad.net' \
-  --data "key=$(openssl rand -base64 32 | tr '+' 'A')" \
-  -b - <<< "$COOKIES" -s | grep -q '"status":200'; do
+while response=$(
+  curl --request POST \
+    --url 'https://mullvad.net/en/account/devices?%2Fupload-key=' \
+    --header 'content-type: application/x-www-form-urlencoded' \
+    --header 'origin: https://mullvad.net' \
+    --data "key=$(openssl rand -base64 32 | tr '+' 'A')" \
+    -b - <<< "$COOKIES" -s
+) && [[ "$response" == *'"status":200'* ]]; do
     echo "Created new device"
     sleep 2
 done
