@@ -133,6 +133,10 @@ extension Color {
         static let buttonColor = Color.MullvadWhite._80
     }
 
+    enum NavigationBar {
+        static let button = Color.MullvadWhite._80
+    }
+
     enum MullvadOther {
         static let divider: Color = MullvadWhite._20
     }
