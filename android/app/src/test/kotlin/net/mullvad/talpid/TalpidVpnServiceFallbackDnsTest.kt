@@ -14,7 +14,6 @@ import io.mockk.spyk
 import java.net.InetAddress
 import net.mullvad.mullvadvpn.lib.common.test.assertLists
 import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
-import net.mullvad.mullvadvpn.lib.model.Prepared
 import net.mullvad.talpid.model.CreateTunResult
 import net.mullvad.talpid.model.InetNetwork
 import net.mullvad.talpid.model.TunConfig
@@ -33,7 +32,7 @@ class TalpidVpnServiceFallbackDnsTest {
         mockkStatic(Looper::class)
         every { Looper.getMainLooper() } returns mockk()
         talpidVpnService = spyk<TalpidVpnService>(recordPrivateCalls = true)
-        every { talpidVpnService.prepareVpnSafe() } returns Prepared.right()
+        every { talpidVpnService.prepareVpnSafe() } returns Unit.right()
         builderMockk = mockk<VpnService.Builder>()
 
         every { talpidVpnService getProperty "connectivityListener" } returns

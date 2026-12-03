@@ -18,9 +18,10 @@ value class WireguardKey private constructor(val value: String) {
 
             ensure(value.last() == '=') { KeyParseError.InvalidEnding }
 
-            Either.catch({ Base64.decode(value) })
-                .mapLeft { KeyParseError.InvalidBase64(it) }
-                .bind()
+            Either.catch { Base64.decode(value) }
+                .onLeft {
+                    raise(KeyParseError.InvalidBase64(it))
+                }
 
             WireguardKey(value)
         }

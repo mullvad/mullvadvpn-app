@@ -27,7 +27,6 @@ import net.mullvad.mullvadvpn.lib.model.NotificationId
 import net.mullvad.mullvadvpn.lib.model.NotificationTunnelState
 import net.mullvad.mullvadvpn.lib.model.NotificationUpdate
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.model.Prepared
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
@@ -88,7 +87,7 @@ class TunnelStateNotificationProviderTest {
         every { userPreferencesRepository.preferencesFlow() } returns preferencesFlow
 
         // Default behavior for prepareSafe()
-        every { mockContext.prepareVpnSafe() } returns Prepared.right()
+        every { mockContext.prepareVpnSafe() } returns Unit.right()
 
         // Initialize the class under test
         provider =

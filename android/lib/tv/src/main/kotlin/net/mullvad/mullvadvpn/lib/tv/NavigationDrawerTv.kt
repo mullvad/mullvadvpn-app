@@ -24,7 +24,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRestorer
@@ -40,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.tv.material3.DrawerState
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.ModalNavigationDrawer
 import androidx.tv.material3.NavigationDrawerItem
@@ -63,25 +63,23 @@ private fun PreviewNavigationDrawerTvClosed(
         NavigationDrawerTv(
             daysLeftUntilExpiry = 30,
             deviceName = "Cool Cat",
-            initialDrawerValue = drawerValue,
+            drawerState = rememberDrawerState(drawerValue),
             onSettingsClick = {},
             onAccountClick = {},
         ) {}
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 @Suppress("LongMethod")
 fun NavigationDrawerTv(
     daysLeftUntilExpiry: Long?,
     deviceName: String?,
-    initialDrawerValue: DrawerValue = DrawerValue.Closed,
+    drawerState: DrawerState = rememberDrawerState(DrawerValue.Closed),
     onSettingsClick: (() -> Unit),
     onAccountClick: (() -> Unit),
     content: @Composable () -> Unit,
 ) {
-    val drawerState = rememberDrawerState(initialDrawerValue)
     val brush = remember { Brush.horizontalGradient(listOf(Color.Black, Color.Transparent)) }
 
     val focusManager = LocalFocusManager.current

@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.model.Prepared
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -39,7 +38,7 @@ class ConnectionProxyTest {
 
     @Test
     fun `connect with vpn permission allowed should call managementService connect`() = runTest {
-        every { mockContext.prepareVpnSafe() } returns Prepared.right()
+        every { mockContext.prepareVpnSafe() } returns Unit.right()
         connectionProxy.connect()
         coVerify(exactly = 1) { mockManagementService.connect() }
     }
