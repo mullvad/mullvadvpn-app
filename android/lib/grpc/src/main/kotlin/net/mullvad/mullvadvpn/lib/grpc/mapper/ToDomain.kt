@@ -171,9 +171,11 @@ internal fun TunnelState.toDomain(): ModelTunnelState =
 internal fun TunnelState.Connecting.toDomain(): ModelTunnelState.Connecting =
     ModelTunnelState.Connecting(
         endpoint =
-            relay_info?.tunnel_endpoint?.toDomain(
-                obfuscation_multiplexer?.endpoints.orEmpty().map { it.toDomain() },
-            ),
+            relay_info
+                ?.tunnel_endpoint
+                ?.toDomain(
+                    obfuscation_multiplexer?.endpoints.orEmpty().map { it.toDomain() },
+                ),
         location = relay_info?.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
@@ -185,9 +187,11 @@ private fun TunnelState.Disconnected.toDomain(): ModelTunnelState.Disconnected =
 private fun TunnelState.Connected.toDomain(): ModelTunnelState.Connected =
     ModelTunnelState.Connected(
         endpoint =
-            relay_info!!.tunnel_endpoint!!.toDomain(
-                listOfNotNull(selected_obfuscation?.toDomain()),
-            ),
+            relay_info!!
+                .tunnel_endpoint!!
+                .toDomain(
+                    listOfNotNull(selected_obfuscation?.toDomain()),
+                ),
         location = relay_info.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
