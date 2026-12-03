@@ -9,7 +9,7 @@ jvm-toolchain = "21"
 # or here:
 # https://maven.google.com/web/index.html#com.android.tools.build:aapt2
 android-gradle-aapt = "16666295"
-android-gradle-plugin = "9.5.1"
+android-gradle-plugin = "9.5.3"
 # Other
 android-billingclient = "9.1.0"
 androidx-activitycompose = "1.13.0"
