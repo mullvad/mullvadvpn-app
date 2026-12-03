@@ -158,9 +158,7 @@ android {
             val instrumentedTests =
                 rootProject.subprojects
                     .mapNotNull { subProject ->
-                        subProject.projectDir.resolve("src/androidTest/kotlin").takeIf {
-                            it.exists()
-                        }
+                        subProject.projectDir.resolve("src/androidTest/kotlin").orNull()
                     }
                     .map { it.absolutePath }
             kotlin.directories.addAll(instrumentedTests)
