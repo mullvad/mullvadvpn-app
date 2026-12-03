@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">الميزات النشطة</string>
     <string name="connect_panel_connection_details">تفاصيل الاتصال</string>
     <string name="connected">متصل</string>
+    <string name="connected_server">الخادم المتصل</string>
     <string name="connecting">جارٍ الاتصال...</string>
     <string name="connecting_to_daemon">جارٍ الاتصال بخدمة نظام Mullvad...</string>
     <string name="connection_details_in">داخل</string>

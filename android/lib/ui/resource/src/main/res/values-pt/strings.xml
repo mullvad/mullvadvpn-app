@@ -72,7 +72,7 @@
     <string name="automatic_entry_extra_info">É utilizado um servidor adicional para aplicar as definições correspondentes à localização selecionada</string>
     <string name="automatic_entry_info_first_paragraph">Escolhe uma localização adequada com base na sua localização de saída, tendo em conta vários fatores como distância, fornecedor e a carga do servidor.</string>
     <string name="automatic_entry_warning">Atenção: Isto irá ignorar as definições de filtro do servidor utilizado como ponto de entrada.</string>
-    <string name="automatic_with_country">Automático (%1$s)</string>
+    <string name="automatic_with_country">Automática (%1$s)</string>
     <string name="back">Retroceder</string>
     <string name="back_with_icon">%1$s Voltar</string>
     <string name="block_ads_title">Anúncios</string>
@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Funcionalidades ativas</string>
     <string name="connect_panel_connection_details">Detalhes da ligação</string>
     <string name="connected">Ligado</string>
+    <string name="connected_server">Servidor ligado</string>
     <string name="connecting">A ligar...</string>
     <string name="connecting_to_daemon">A ligar-se ao serviço de sistema Mullvad...</string>
     <string name="connection_details_in">Entrada</string>

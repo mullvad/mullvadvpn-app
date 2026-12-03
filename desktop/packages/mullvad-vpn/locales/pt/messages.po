@@ -3779,6 +3779,9 @@ msgstr "Definir porta"
 msgid "Settings Migrated"
 msgstr "Definições migradas"
 
+msgid "Connected server"
+msgstr "Servidor ligado"
+
 msgid "Share…"
 msgstr "Partilhar…"
 

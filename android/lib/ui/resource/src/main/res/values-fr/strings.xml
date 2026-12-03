@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Fonctionnalités activées</string>
     <string name="connect_panel_connection_details">Détails de la connexion</string>
     <string name="connected">Connecté</string>
+    <string name="connected_server">Serveur connecté</string>
     <string name="connecting">Connexion...</string>
     <string name="connecting_to_daemon">Connexion au service système Mullvad...</string>
     <string name="connection_details_in">Entrante</string>

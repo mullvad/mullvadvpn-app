@@ -3767,6 +3767,9 @@ msgstr "ตั้งค่าจุดเข้าเป็น “อัตโ�
 msgid "Set multihop to “Always”"
 msgstr "ตั้งค่ามัลติฮอปเป็น “ตลอดเวลา”"
 
+msgid "Connected server"
+msgstr "เซิร์ฟเวอร์ที่เชื่อมต่อ"
+
 msgid "Set port"
 msgstr "ตั้งค่าพอร์ต"
 

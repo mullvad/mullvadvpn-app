@@ -3800,6 +3800,9 @@ msgstr "Pokaż lokalizację w powiadomieniu"
 msgid "Show system apps"
 msgstr "Pokaż aplikacje systemowe"
 
+msgid "Connected server"
+msgstr "Połączony serwer"
+
 msgid "Shows current VPN tunnel status"
 msgstr "Pokazuje bieżący status tunelu VPN"
 

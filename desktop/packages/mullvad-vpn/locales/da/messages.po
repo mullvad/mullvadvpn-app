@@ -3770,6 +3770,9 @@ msgstr "Angiv som multihop-udgang (inkompatibel)"
 msgid "Set entry to “Automatic”"
 msgstr "Indstil indgang til \"Automatisk\""
 
+msgid "Connected server"
+msgstr "Tilsluttet server"
+
 msgid "Set multihop to “Always”"
 msgstr "Indstil multihop til \"Altid\""
 

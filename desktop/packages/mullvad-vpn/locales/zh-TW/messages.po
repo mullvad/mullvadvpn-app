@@ -3770,6 +3770,9 @@ msgstr "將多點跳躍設為「一律」"
 msgid "Set port"
 msgstr "設定連接埠"
 
+msgid "Connected server"
+msgstr "已連線的伺服器"
+
 msgid "Settings Migrated"
 msgstr "設定已遷移"
 

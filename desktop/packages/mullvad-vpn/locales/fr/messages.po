@@ -3776,6 +3776,9 @@ msgstr "Régler le multihop sur « Toujours »"
 msgid "Set port"
 msgstr "Définir le port"
 
+msgid "Connected server"
+msgstr "Serveur connecté"
+
 msgid "Settings Migrated"
 msgstr "Paramètres migrés"
 

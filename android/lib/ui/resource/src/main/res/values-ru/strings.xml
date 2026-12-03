@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Активные функции</string>
     <string name="connect_panel_connection_details">Сведения о подключении</string>
     <string name="connected">Подключено</string>
+    <string name="connected_server">Подключенный сервер</string>
     <string name="connecting">Идет подключение...</string>
     <string name="connecting_to_daemon">Подключение к системному сервису Mullvad...</string>
     <string name="connection_details_in">Вход</string>
@@ -373,7 +374,7 @@
     <string name="new_device_notification_message">Добро пожаловать! Это устройство теперь называется <b>%1$s</b>.</string>
     <string name="new_device_notification_title">СОЗДАНО НОВОЕ УСТРОЙСТВО</string>
     <string name="new_list">Новый список</string>
-    <string name="new_multihop_modes_always_description">Многократный переход включен. Трафик сначала проходит через сервер входа, а затем — через сервер в выбранном местоположении.</string>
+    <string name="new_multihop_modes_always_description">Многократный переход включен. Ваш трафик сначала проходит через сервер входа, а затем — через сервер в выбранном местоположении.</string>
     <string name="new_multihop_modes_first_paragraph">Для многократного перехода теперь есть три режима: «При необходимости», «Всегда» и «Никогда».\nЭто позволяет более гибко настраивать параметры подключения.</string>
     <string name="new_multihop_modes_never_description">Многократный переход отключен. Чтобы установить соединение, выбранное местоположение должно поддерживать все активные настройки.</string>
     <string name="new_multihop_modes_off_to_always">Настройка многократного перехода изменена с «Выкл.» на «Всегда»</string>
@@ -466,7 +467,7 @@
     <string name="sent_thanks">Спасибо!</string>
     <string name="separate_filters_title">Раздельные фильтры</string>
     <string name="separate_filters_title_first_paragraph">Теперь фильтры можно настраивать отдельно для местоположений входа и выхода.</string>
-    <string name="separate_filters_title_second_paragraph">Текущие фильтры применены к входному и выходному местоположениям.</string>
+    <string name="separate_filters_title_second_paragraph">Ваши текущие фильтры применены к входному и выходному местоположениям.</string>
     <string name="server">Сервер</string>
     <string name="server_ip_override">Переопределение IP-адреса сервера</string>
     <string name="server_ip_overrides_active">Переопределения активны</string>

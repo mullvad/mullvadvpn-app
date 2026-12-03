@@ -3779,6 +3779,9 @@ msgstr "共享…"
 msgid "Show location in notification"
 msgstr "在通知中显示位置"
 
+msgid "Connected server"
+msgstr "连接的服务器"
+
 msgid "Show system apps"
 msgstr "显示系统应用"
 

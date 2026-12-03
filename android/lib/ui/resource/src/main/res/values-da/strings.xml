@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Aktive funktioner</string>
     <string name="connect_panel_connection_details">Forbindelsesoplysninger</string>
     <string name="connected">Tilsluttet</string>
+    <string name="connected_server">Tilsluttet server</string>
     <string name="connecting">Tilslutter...</string>
     <string name="connecting_to_daemon">Opretter forbindelse til Mullvad-systemtjeneste...</string>
     <string name="connection_details_in">Ind</string>
@@ -246,7 +247,7 @@
     <string name="error_state">KUNNE IKKE OPRETTE FORBINDELSE</string>
     <string name="exclude_applications">Ekskluderede applikationer</string>
     <string name="exit">Udgang</string>
-    <string name="exit_filter">Udgangsfilter</string>
+    <string name="exit_filter">Afslutningsfilter</string>
     <string name="expand">Udvid</string>
     <string name="external_link">Eksternt link</string>
     <string name="failed_to_block_internet">Kan ikke blokere al netværkstrafik. Udfør fejlfinding, eller indsend en problemrapport.</string>

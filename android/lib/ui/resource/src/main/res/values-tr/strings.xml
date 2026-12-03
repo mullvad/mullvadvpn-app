@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Aktif özellikler</string>
     <string name="connect_panel_connection_details">Bağlantı ayrıntıları</string>
     <string name="connected">Bağlandı</string>
+    <string name="connected_server">Bağlanılan sunucu</string>
     <string name="connecting">Bağlanılıyor...</string>
     <string name="connecting_to_daemon">Mullvad sistem hizmetlerine bağlanılıyor...</string>
     <string name="connection_details_in">Giriş</string>
@@ -508,7 +509,7 @@
     <string name="submit_button">Gönder</string>
     <string name="suggested_action_button">“Gerektiğinde” olarak değiştir</string>
     <string name="suggested_action_first_paragraph">Bağlantınızın engellenmesini önlemek için çoklu geçiş modunu “Gerektiğinde” olarak ayarlamanızı öneririz.</string>
-    <string name="suggested_action_second_paragraph">Bu mod, mevcut ayarlarınızın seçtiğiniz konumla uyumlu çalışması için gerektiğinde uygulamanın ek bir sunucu üzerinden otomatik olarak çoklu geçiş kullanmasına olanak tanır.</string>
+    <string name="suggested_action_second_paragraph">Bu mod, mevcut ayarlarınızın seçtiğiniz konumla uyumlu çalışmas için gerektiğinde uygulamanın ek bir sunucu üzerinden otomatik olarak çoklu geçiş kullanmasına olanak tanır.</string>
     <string name="suggested_action_title">Önerilen işlem</string>
     <string name="suggested_action_warning">Dikkat: Bu modda ek sunucu için filtreler dikkate alınmaz.</string>
     <string name="suggested_multihop_entry_button">Girişi “Otomatik” olarak ayarla</string>

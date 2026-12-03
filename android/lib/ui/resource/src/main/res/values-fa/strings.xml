@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">ویژگی‌های فعال</string>
     <string name="connect_panel_connection_details">جزئیات اتصال</string>
     <string name="connected">متصل شد</string>
+    <string name="connected_server">متصل شده به سرور</string>
     <string name="connecting">در حال اتصال...</string>
     <string name="connecting_to_daemon">در حال اتصال به سرویس سیستم Mullvad...</string>
     <string name="connection_details_in">ورودی</string>
@@ -239,7 +240,7 @@
     <string name="entry">ورود</string>
     <string name="entry_and_exit_are_same">رلهٔ ورودی با رلهٔ خروجی یکسان است</string>
     <string name="entry_filter">فیلتر ورودی</string>
-    <string name="entry_filters_overridden_info">هنگام استفاده از موقعیت مکانی خودکار، فیلترها نادیده گرفته می‌شوند.</string>
+    <string name="entry_filters_overridden_info">هنگام استفاده از موقعیت مکانی خودکار، فیلترها نادیده گرفته می‌شوند</string>
     <string name="entry_set_to_automatic_first_paragraph">در حالت «همیشه» مالتی‌هاپ، اکنون گزینه «خودکار» هم برای انتخاب سرور ورودی وجود دارد.</string>
     <string name="entry_set_to_automatic_title">ورودی مالتی‌هاپ روی «خودکار» تنظیم شده است</string>
     <string name="error_occurred">خطایی رخ داد.</string>

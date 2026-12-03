@@ -3782,6 +3782,9 @@ msgstr "Impostazioni migrate"
 msgid "Share…"
 msgstr "Condividi…"
 
+msgid "Connected server"
+msgstr "Server connesso"
+
 msgid "Show location in notification"
 msgstr "Mostra la posizione nella notifica"
 

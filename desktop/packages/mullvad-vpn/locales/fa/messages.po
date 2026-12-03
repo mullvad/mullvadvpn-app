@@ -3755,6 +3755,9 @@ msgstr "ارسال ایمیل"
 msgid "Separate filters"
 msgstr "فیلترهای جداگانه"
 
+msgid "Connected server"
+msgstr "متصل شده به سرور"
+
 msgid "Set WireGuard MTU value. Valid range: %1$d - %2$d."
 msgstr "مقدار MTU مربوط به WireGuard را تنظیم کنید. دامنهٔ معتبر: %1$d تا %2$d."
 

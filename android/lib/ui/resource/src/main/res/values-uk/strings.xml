@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Активні функції</string>
     <string name="connect_panel_connection_details">Відомості про підключення</string>
     <string name="connected">Підключено</string>
+    <string name="connected_server">Підключений сервер</string>
     <string name="connecting">Підключення...</string>
     <string name="connecting_to_daemon">Підключення до системного сервісу Mullvad…</string>
     <string name="connection_details_in">Вхід</string>

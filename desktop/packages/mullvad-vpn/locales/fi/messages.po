@@ -3776,6 +3776,9 @@ msgstr "Aseta multihop-tilaksi \"aina\""
 msgid "Set port"
 msgstr "Määritä portti"
 
+msgid "Connected server"
+msgstr "Yhdistetty palvelin"
+
 msgid "Settings Migrated"
 msgstr "Asetukset siirretty"
 

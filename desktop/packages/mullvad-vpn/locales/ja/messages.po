@@ -3770,6 +3770,9 @@ msgstr "マルチホップを「常に有効」に設定"
 msgid "Set port"
 msgstr "ポートを設定"
 
+msgid "Connected server"
+msgstr "接続先サーバー"
+
 msgid "Settings Migrated"
 msgstr "設定が移行されました"
 

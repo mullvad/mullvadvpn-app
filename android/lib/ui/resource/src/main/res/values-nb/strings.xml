@@ -107,6 +107,7 @@
     <string name="connect_panel_active_features">Aktive funksjoner</string>
     <string name="connect_panel_connection_details">Tilkoblingsdetaljer</string>
     <string name="connected">Tilkoblet</string>
+    <string name="connected_server">Koblet til server</string>
     <string name="connecting">Kobler til ...</string>
     <string name="connecting_to_daemon">Kobler til Mullvads systemtjeneste ...</string>
     <string name="connection_details_in">Inngående</string>
