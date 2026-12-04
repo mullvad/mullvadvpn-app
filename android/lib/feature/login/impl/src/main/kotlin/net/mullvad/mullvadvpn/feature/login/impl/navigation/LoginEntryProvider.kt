@@ -19,8 +19,8 @@ fun EntryProviderScope<NavKey2>.loginEntry(navigator: Navigator) {
                 // Fade out if we are navigating to one of the following
                 when (navigator.backStack.dropLast(1).lastOrNull()) {
                     OutOfTimeNavKey,
-                    WelcomeNavKey,
                     ConnectNavKey,
+                    is WelcomeNavKey,
                     is DeviceListNavKey -> true
                     else -> false
                 }

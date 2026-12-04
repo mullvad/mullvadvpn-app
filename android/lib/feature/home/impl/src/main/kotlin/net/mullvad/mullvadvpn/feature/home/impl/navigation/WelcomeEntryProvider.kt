@@ -7,5 +7,7 @@ import net.mullvad.mullvadvpn.feature.home.api.WelcomeNavKey
 import net.mullvad.mullvadvpn.feature.home.impl.welcome.Welcome
 
 internal fun EntryProviderScope<NavKey2>.welcomeEntry(navigator: Navigator) {
-    entry<WelcomeNavKey> { Welcome(navigator = navigator) }
+    entry<WelcomeNavKey> { navKey ->
+        Welcome(navigator = navigator, showPasswordManager = navKey.showPasswordManager)
+    }
 }
