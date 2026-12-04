@@ -7,8 +7,6 @@ package net.mullvad.mullvadvpn.lib.grpc
 import arrow.core.Either
 import arrow.core.flatMap
 import arrow.core.left
-import arrow.core.raise.either
-import arrow.core.raise.ensure
 import arrow.core.right
 import arrow.optics.Lens
 import arrow.optics.copy
@@ -915,8 +913,8 @@ class ManagementService(
         Either.catch { grpc.TestCustomApiAccessMethod().executeWithRetry(customProxy.fromDomain()) }
             .onLeft { Logger.e("Test custom api access method error") }
             .mapLeftStatus { TestApiAccessMethodError.Grpc }
-            .map { result ->
-                either { ensure(result.value) { TestApiAccessMethodError.CouldNotAccess } }
+            .flatMap {
+                if (!it.value) TestApiAccessMethodError.CouldNotAccess.left() else Unit.right()
             }
 
     suspend fun testApiAccessMethodById(
@@ -927,8 +925,8 @@ class ManagementService(
             }
             .onLeft { Logger.e("Test api access method error") }
             .mapLeftStatus { TestApiAccessMethodError.Grpc }
-            .map { result ->
-                either { ensure(result.value) { TestApiAccessMethodError.CouldNotAccess } }
+            .flatMap {
+                if (!it.value) TestApiAccessMethodError.CouldNotAccess.left() else Unit.right()
             }
 
     suspend fun setMultihop(mode: MultihopMode): Either<SetWireguardConstraintsError, Unit> =

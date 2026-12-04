@@ -13,7 +13,6 @@ import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import arrow.core.merge
 import co.touchlab.kermit.Logger
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
@@ -30,7 +29,6 @@ import net.mullvad.mullvadvpn.lib.endpoint.getApiEndpointConfigurationExtras
 import net.mullvad.mullvadvpn.lib.grpc.GrpcConnectivityState
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.model.Prepared
 import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionManager
@@ -124,13 +122,17 @@ class MainActivity : ComponentActivity(), AndroidScopeComponent {
     }
 
     private fun handleRequestVpnProfileIntent() {
-        when (val prepareResult = prepareVpnSafe().merge()) {
-            is PrepareError.NotPrepared -> launchVpnPermission.launch(prepareResult.prepareIntent)
-            // If legacy or other always on connect at let daemon generate an error state
-            is PrepareError.OtherLegacyAlwaysOnVpn,
-            is PrepareError.OtherAlwaysOnApp,
-            Prepared -> mullvadAppViewModel.connect()
-        }
+        prepareVpnSafe()
+            .onLeft {
+                when (it) {
+                    is PrepareError.NotPrepared -> launchVpnPermission.launch(it.prepareIntent)
+                    is PrepareError.OtherAlwaysOnApp,
+                    is PrepareError.OtherLegacyAlwaysOnVpn -> mullvadAppViewModel.connect()
+                }
+            }
+            .onRight {
+                mullvadAppViewModel.connect()
+            }
     }
 
     private fun ComponentActivity.intents() =

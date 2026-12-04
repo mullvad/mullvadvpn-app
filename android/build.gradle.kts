@@ -46,7 +46,6 @@ buildscript {
             classpath("$protoc:linux-x86_32@exe")
             classpath("$protoc:linux-x86_64@exe")
             classpath("$protoc:osx-aarch_64@exe")
-            classpath("$protoc:osx-x86_64@exe")
             classpath("$protoc:windows-x86_32@exe")
             classpath("$protoc:windows-x86_64@exe")
 
@@ -55,7 +54,6 @@ buildscript {
             classpath("$prebuilt:windows-x86_64@zip")
             classpath("$prebuilt:linux-x86_64@tar.gz")
             classpath("$prebuilt:macos-aarch64@tar.gz")
-            classpath("$prebuilt:macos-x86_64@tar.gz")
         }
     }
 

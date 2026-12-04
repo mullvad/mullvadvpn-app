@@ -177,8 +177,7 @@ open class TalpidVpnService : LifecycleVpnService() {
         // tunnel to consume traffic and then notify daemon to later enter blocked state.
         val dnsConfigureResult =
             config.dnsServers.mapOrAccumulate {
-                addDnsServerSafe(it).bind()
-                Unit
+                addDnsServerSafe(it).onLeft(::raise)
             }
 
         // Never create a tunnel where all DNS servers are invalid or if none was ever set, since

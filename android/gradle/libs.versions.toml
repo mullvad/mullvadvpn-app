@@ -9,7 +9,7 @@ jvm-toolchain = "21"
 # or here:
 # https://maven.google.com/web/index.html#com.android.tools.build:aapt2
 android-gradle-aapt = "16666295"
-android-gradle-plugin = "9.5.1"
+android-gradle-plugin = "9.5.3"
 # Other
 android-billingclient = "9.1.0"
 androidx-activitycompose = "1.13.0"
@@ -31,11 +31,10 @@ androidx-uiautomator = "2.4.1"
 androidx-work = "2.12.0"
 arrow = "2.3.0.1"
 baselineprofile = "1.5.0"
-biometric = "1.4.0-rc01"
-biometric-compose = "1.4.0-rc01"
+biometric = "1.4.0"
 benchmark-macro-junit4 = "1.5.0"
 commonsvalidator = "1.11.0"
-compose = "1.13.0"
+compose = "1.13.1"
 compose-constraintlayout = "1.1.2"
 compose-material-icons-extended = "1.7.8"
 compose-material3 = "1.5.0"
@@ -54,14 +53,14 @@ kermit = "2.2.0"
 koin = "4.2.2"
 koin-compose = "4.2.2"
 konsist = "0.18.1"
-kotlin = "2.4.21"
-kotlin-ksp = "2.3.14"
+kotlin = "2.5.0"
+kotlin-ksp = "2.3.15"
 kotlinx = "1.11.0"
 kotlinx-serialization-json = "1.13.0"
-ktfmt = "0.28.0"
-ktor = "3.6.1"
+ktfmt = "0.29.0"
+ktor = "3.6.2"
 leakcanary = "2.14"
-mockk = "1.14.12"
+mockk = "1.14.13"
 okhttp = "5.5.1"
 play-publisher = "4.1.2"
 play-services-location = "21.4.0"
@@ -87,7 +86,7 @@ androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "a
 androidx-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout", version.ref = "androidx-adaptive" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
-androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric-compose" }
+androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
 androidx-core = { module = "androidx.core:core", version.ref = "androidx-core" }
 androidx-coresplashscreen = { module = "androidx.core:core-splashscreen", version.ref = "androidx-coresplashscreen" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "androidx-credentials" }

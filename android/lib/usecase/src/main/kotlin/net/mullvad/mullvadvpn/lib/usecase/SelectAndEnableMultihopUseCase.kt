@@ -38,5 +38,6 @@ class SelectAndEnableMultihopUseCase(
                 exit = exit.id,
             )
             .mapLeft { SelectRelayItemError.GenericError }
+            .bind()
     }
 }

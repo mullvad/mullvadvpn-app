@@ -18,7 +18,6 @@ import arrow.core.raise.ensureNotNull
 import arrow.core.right
 import co.touchlab.kermit.Logger
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.model.Prepared
 
 /**
  * Prepare to establish a VPN connection safely.
@@ -33,7 +32,7 @@ import net.mullvad.mullvadvpn.lib.model.Prepared
  *
  * In case 1 and 2b, you don't know if you have a VPN profile or not.
  */
-fun Context.prepareVpnSafe(): Either<PrepareError, Prepared> =
+fun Context.prepareVpnSafe(): Either<PrepareError, Unit> =
     Either.catch {
             val intent: Intent? = prepare(this)
             intent
@@ -47,7 +46,7 @@ fun Context.prepareVpnSafe(): Either<PrepareError, Prepared> =
         }
         .flatMap { intent ->
             if (intent == null) {
-                Prepared.right()
+                Unit.right()
             } else {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     val alwaysOnVpnApp = getOtherAlwaysOnVpnAppName()

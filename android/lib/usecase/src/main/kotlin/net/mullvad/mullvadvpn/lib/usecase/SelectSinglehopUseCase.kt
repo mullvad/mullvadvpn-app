@@ -9,9 +9,12 @@ import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 class SelectSinglehopUseCase(private val relayListRepository: RelayListRepository) {
     suspend operator fun invoke(item: RelayItem): Either<SelectRelayItemError, Unit> = either {
         ensure(item.active) { SelectRelayItemError.RelayInactive(relayItem = item) }
-        relayListRepository.updateSelectedRelayLocation(item.id).mapLeft {
-            SelectRelayItemError.GenericError
-        }
+        relayListRepository
+            .updateSelectedRelayLocation(item.id)
+            .mapLeft {
+                SelectRelayItemError.GenericError
+            }
+            .bind()
     }
 }
 

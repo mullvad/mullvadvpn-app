@@ -40,12 +40,11 @@ fun String.search(query: String): SearchMatch? {
 }
 
 private fun String.fuzzyMatch(query: String): List<IntRange>? = buildList {
-    query.fold(0) { startIndex, char ->
+    var startIndex = 0
+    for (char in query) {
         val found = indexOf(char, startIndex, ignoreCase = true)
-
         if (found == -1) return null
-
         add(found..found)
-        found + 1
+        startIndex = found + 1
     }
 }
