@@ -14,10 +14,10 @@ Android Studio, see the [debug instructions](DebugInstructions.md).
    git clone https://github.com/mullvad/mullvadvpn-app.git
    ```
 
-1. Install [rustup](https://rustup.rs/), a protobuf compiler and a C compiler:
-   - macOS (with [Homebrew](https://brew.sh/)): `brew install protobuf`
-   - Debian/Ubuntu: `sudo apt install protobuf-compiler libprotobuf-dev gcc`
-   - Fedora: `sudo dnf install protobuf-compiler protobuf-devel gcc`
+1. Install [rustup](https://rustup.rs/) and a C compiler:
+   - macOS: `xcode-select --install`
+   - Debian/Ubuntu: `sudo apt install gcc`
+   - Fedora: `sudo dnf install gcc`
 
 1. Make sure new terminals and Android Studio get the `PATH` change from the rustup installer, for
    example by logging out and back in.
@@ -103,11 +103,11 @@ To run another Gradle task in the container, pass it after `android`, for exampl
 ### Build using the command line (without installing Android Studio)
 This works on Linux and macOS.
 
-1. Clone the repository and install rustup, a protobuf compiler, a C compiler, the pinned Rust
+1. Clone the repository and install rustup, a C compiler, the pinned Rust
    version and the Android targets as in steps 1 to 4 of the
    [quick start](#quick-start-with-android-studio).
 1. Install a JDK:
-   - macOS: `brew install openjdk@21`, then set `JAVA_HOME` to
+   - macOS (with [Homebrew](https://brew.sh/)): `brew install openjdk@21`, then set `JAVA_HOME` to
      `$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home`.
    - Debian/Ubuntu: `sudo apt install zip openjdk-21-jdk`
    - Fedora: `sudo dnf install java-21-openjdk-devel`
@@ -270,8 +270,7 @@ To maximize reproducibility when building without the container:
 
 - Build the app on a **Linux system or virtual machine**.
 - Use the exact same versions of all build dependencies as specified in the [Android Dockerfile](../docker/Dockerfile)
-  and the setup scripts in [building](../../building) that it runs. This includes for example the Rust toolchain,
-  protobuf compiler, and Android SDK and NDK versions.
+  and the setup scripts in [building](../../building) that it runs. This includes for example the Rust toolchain as well as the Android SDK and NDK versions.
 
 #### How to verify reproducible builds across environments
 
