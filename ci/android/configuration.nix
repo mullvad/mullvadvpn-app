@@ -476,6 +476,8 @@ in
   # nightly builds do not fail due to system reboot or upgrade.
   # Currently the nightly starts at 00:00 UTC so this should give
   # enough time to finish the upgrade.
+  # The time for auto-upgrade is system time so it is 23:00 or 22:00 UTC
+  # depending on the time of the year.
   system.autoUpgrade = {
     enable = true;
     dates = "Mon 00:00";
