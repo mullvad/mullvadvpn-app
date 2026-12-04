@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- jsoup doesn't use java.net.http on Android: https://github.com/jhy/jsoup/pull/2257 -->
+    <issue id="InvalidPackage">
+        <ignore regexp="java\.net\.http" />
+    </issue>
+</lint>
