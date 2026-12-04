@@ -334,8 +334,7 @@ message ErrorState {
 
 message TunnelState {
   message Disconnected {
-    GeoIpLocation disconnected_location = 1;
-    bool locked_down = 2;
+    bool locked_down = 1;
   }
   message Connecting {
     message Multihop {
@@ -379,24 +378,22 @@ message TunnelState {
     Disconnecting disconnecting = 4;
     Error error = 5;
   }
+  VisibleGeoIpLocation visible_geo_ip_location = 6;
 }
 
 message ConnectionInfo {
-  // This field may not belong here. Not obvious what it applies to in a multihop scenario.
-  GeoIpLocation location = 1;
-  TunnelMetadata tunnel_metadata = 2;
-  bool quantum_resistant = 3;
-  bool daita = 4;
-  bool split_tunneling = 5;
-  bool lockdown_mode = 6;
-  bool lan_sharing = 7;
-  bool dns_content_blockers = 8;
-  bool custom_dns = 9;
-  bool server_ip_override = 10;
-  bool custom_mtu = 11;
-  bool custom_vpn = 12;
+  TunnelMetadata tunnel_metadata = 1;
+  bool quantum_resistant = 2;
+  bool daita = 3;
+  bool split_tunneling = 4;
+  bool lockdown_mode = 5;
+  bool lan_sharing = 6;
+  bool dns_content_blockers = 7;
+  bool custom_dns = 8;
+  bool server_ip_override = 9;
+  bool custom_mtu = 10;
+  bool custom_vpn = 11;
 }
-
 
 message ObfuscationMultiplexer { repeated ObfuscationEndpoint endpoints = 1; }
 
@@ -418,26 +415,20 @@ message ObfuscationEndpoint {
 // No longer has transport protocol, that was a remnent from OpenVPN
 message Endpoint {
   string socket_address = 1;
+  // Hostname of the relay that the endpoint belongs to
+  string hostname = 2;
 }
 
-message GeoIpLocation {
+// The users visible IP address and location, as determined by `https://am.i.mullvad.net/`
+message VisibleGeoIpLocation {
   optional string ipv4 = 1;
   optional string ipv6 = 2;
   string country = 3;
   optional string city = 4;
   double latitude = 5;
   double longitude = 6;
+  // Idicates if your exit IP belongs to a Mullvad relay.
   bool mullvad_exit_ip = 7;
-  // These fields is non-null when traffic is routed through an entry relay.
-  // City name of the entry relay. e.g. "Gothenburg".
-  optional string entry_city = 11;
-  // Country name of the entry relay. e.g. "Sweden".
-  optional string entry_country = 12;
-  // Country, city and hostname code of the entry relay. e.g. `se`, `got`, `se-got-wg-001`.
-  optional GeographicLocationConstraint entry_location = 13;
-  // These fields are non-null when tunnel state is connecting or connected.
-  // Country, city and hostname code of the entry relay. e.g. `se`, `got`, `se-got-wg-001`.
-  optional GeographicLocationConstraint location = 14;
 }
 
 message TunnelMetadata { string tunnel_interface = 1; }
