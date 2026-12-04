@@ -23,7 +23,7 @@ pub struct GotaTunPeer {
     /// Peer's WireGuard public key (32 bytes).
     pub public_key: Vec<u8>,
     /// Peer endpoint as "ip:port".
-    pub endpoint: String,
+    pub endpoints: Vec<String>,
 }
 
 /// Full tunnel configuration.
@@ -49,14 +49,14 @@ pub struct GotaTunConfig {
     pub enable_pq: bool,
     /// Enable DAITA.
     pub enable_daita: bool,
-    /// Obfuscation method for the ingress relay.
-    pub obfuscation: GotaTunObfuscation,
+    /// Transport methods for the ingress relay. Can be direct or obfuscated.
+    pub transports: Vec<GotaTunObfuscation>,
 }
 
 /// Obfuscation method applied to the ingress relay connection.
 #[derive(uniffi::Enum)]
 pub enum GotaTunObfuscation {
-    Off,
+    Direct { endpoint: String },
     UdpOverTcp,
     Shadowsocks,
     Quic { hostname: String, token: String },
@@ -144,7 +144,6 @@ impl TunnelCallbackHandler for CallbackBridge {
 pub struct GotaTunTunnel {
     adapter: IosTunnelAdapter,
 }
-
 #[uniffi::export]
 impl GotaTunTunnel {
     /// Start a tunnel with the given TUN file descriptor, config, and callbacks.
@@ -217,9 +216,17 @@ fn build_peer(
     peer: &GotaTunPeer,
     allowed_ips: Vec<IpNetwork>,
 ) -> Result<PeerParameters, GotaTunFfiError> {
+    let endpoint = peer
+        .endpoints
+        .first()
+        .ok_or(GotaTunFfiError::InvalidConfig(
+            "no endpoint address was given".to_string(),
+        ))
+        .and_then(|endpoint| parse(endpoint, "peer endpoint"))?;
+
     Ok(PeerParameters {
         public_key: key32(&peer.public_key, "peer public key")?,
-        endpoint: parse(&peer.endpoint, "peer endpoint")?,
+        endpoint,
         allowed_ips,
     })
 }
@@ -228,7 +235,9 @@ fn build_obfuscation(
     obfuscation: GotaTunObfuscation,
 ) -> Result<ObfuscationParameters, GotaTunFfiError> {
     Ok(match obfuscation {
-        GotaTunObfuscation::Off => ObfuscationParameters::Off,
+        GotaTunObfuscation::Direct { endpoint } => ObfuscationParameters::Direct {
+            endpoint: parse(&endpoint, "peer endpoint")?,
+        },
         GotaTunObfuscation::UdpOverTcp => ObfuscationParameters::UdpOverTcp,
         GotaTunObfuscation::Shadowsocks => ObfuscationParameters::Shadowsocks,
         GotaTunObfuscation::Quic { hostname, token } => {
@@ -254,6 +263,11 @@ fn build_tunnel_parameters(
         .map(|peer| build_peer(peer, vec![IpNetwork::from(exit_peer.endpoint.ip())]))
         .transpose()?;
 
+    let mut obfuscations = Vec::new();
+    for obfuscation in config.transports {
+        obfuscations.push(build_obfuscation(obfuscation)?);
+    }
+
     Ok(TunnelParameters {
         tun_fd,
         private_key: key32(&config.private_key, "private key")?,
@@ -266,6 +280,6 @@ fn build_tunnel_parameters(
         establish_timeout_secs: config.establish_timeout_secs,
         enable_pq: config.enable_pq,
         enable_daita: config.enable_daita,
-        obfuscation: build_obfuscation(config.obfuscation)?,
+        transports: obfuscations,
     })
 }
