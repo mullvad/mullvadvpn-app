@@ -377,6 +377,7 @@ export const createHelpers = (page: Page, routes: RoutesObjectModel, utils: Mock
           protocol: 'tcp',
           quantumResistant: false,
         },
+        obfuscation: [],
         location,
       },
     });

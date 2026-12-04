@@ -6,7 +6,7 @@ use mullvad_types::{
     states::TunnelState,
 };
 use talpid_types::{
-    net::{Endpoint, TunnelEndpoint},
+    net::{Endpoint, ObfuscationEndpoint, ObfuscationInfo, TunnelEndpoint},
     tunnel::{ActionAfterDisconnect, ErrorState},
 };
 
@@ -98,40 +98,54 @@ pub fn print_state(state: &TunnelState, previous_state: Option<&TunnelState>, ve
             location,
             feature_indicators,
         } => {
-            let (old_endpoint, old_location, old_feature_indicators) = match previous_state {
+            match previous_state {
                 Some(Connected {
-                    endpoint,
-                    location,
-                    feature_indicators,
+                    endpoint: old_endpoint,
+                    location: old_location,
+                    feature_indicators: old_feature_indicators,
                 }) => {
                     if verbose {
                         println!("Connected")
                     }
-                    (Some(endpoint), location, Some(feature_indicators))
+                    print_connection_info(
+                        endpoint,
+                        Some(old_endpoint),
+                        location.as_ref(),
+                        old_location.as_ref(),
+                        feature_indicators,
+                        Some(old_feature_indicators),
+                        verbose,
+                    );
                 }
                 Some(Connecting {
-                    endpoint,
-                    location,
-                    feature_indicators,
+                    endpoint: old_endpoint,
+                    location: old_location,
+                    feature_indicators: old_feature_indicators,
                 }) => {
                     println!("Connected");
-                    (Some(endpoint), location, Some(feature_indicators))
+                    print_connection_info(
+                        endpoint,
+                        Some(old_endpoint),
+                        location.as_ref(),
+                        old_location.as_ref(),
+                        feature_indicators,
+                        Some(old_feature_indicators),
+                        verbose,
+                    );
                 }
                 _ => {
                     println!("Connected");
-                    (None, &None, None)
+                    print_connection_info::<_, ObfuscationEndpoint>(
+                        endpoint,
+                        None,
+                        location.as_ref(),
+                        None,
+                        feature_indicators,
+                        None,
+                        verbose,
+                    )
                 }
             };
-
-            print_connection_info(
-                endpoint,
-                old_endpoint,
-                location.as_ref(),
-                old_location.as_ref(),
-                feature_indicators,
-                old_feature_indicators,
-                verbose,
-            );
         }
         Disconnecting(ActionAfterDisconnect::Reconnect) => {}
         Disconnecting(_) => println!("Disconnecting"),
@@ -139,8 +153,8 @@ pub fn print_state(state: &TunnelState, previous_state: Option<&TunnelState>, ve
     }
 }
 
-fn connection_information(
-    endpoint: Option<&TunnelEndpoint>,
+fn connection_information<O: ObfuscationInfo>(
+    endpoint: Option<&TunnelEndpoint<O>>,
     location: Option<&GeoIpLocation>,
     feature_indicators: Option<&FeatureIndicators>,
     verbose: bool,
@@ -163,9 +177,9 @@ fn connection_information(
     info
 }
 
-fn print_connection_info(
-    endpoint: &TunnelEndpoint,
-    old_endpoint: Option<&TunnelEndpoint>,
+fn print_connection_info<O1: ObfuscationInfo, O2: ObfuscationInfo>(
+    endpoint: &TunnelEndpoint<O1>,
+    old_endpoint: Option<&TunnelEndpoint<O2>>,
     location: Option<&GeoIpLocation>,
     old_location: Option<&GeoIpLocation>,
     feature_indicators: &FeatureIndicators,
@@ -209,43 +223,47 @@ pub fn format_location(location: &GeoIpLocation) -> String {
     formatted_location
 }
 
-fn format_relay_connection(
-    endpoint: &TunnelEndpoint,
+fn format_relay_connection<O: ObfuscationInfo>(
+    endpoint: &TunnelEndpoint<O>,
     location: Option<&GeoIpLocation>,
     verbose: bool,
 ) -> String {
-    let first_hop = endpoint.entry_endpoint.as_ref().map(|entry| {
-        format_endpoints(
+    let entry_endpoints = endpoint
+        .obfuscation
+        .get_endpoints()
+        .into_iter()
+        .map(|o| o.endpoint)
+        .collect_vec();
+    if endpoint.entry_endpoint.is_some() {
+        // Multihop
+        let entry = format_endpoints(
             location
                 .and_then(|l| l.entry_location.as_ref())
                 .and_then(|g| g.get_hostname())
                 .map(|h| h.as_str()),
-            // Check if we *actually* want to print an obfuscator endpoint ..
-            match endpoint.obfuscation {
-                Some(ref info) => info.get_endpoints(),
-                _ => vec![*entry],
-            },
+            entry_endpoints,
+            verbose,
+        );
+        let exit = format_endpoints(
+            location
+                .and_then(|l| l.location.as_ref())
+                .and_then(|g| g.get_hostname())
+                .map(|h| h.as_str()),
+            // The obfuscator information should be printed for the exit relay if multihop is disabled
+            vec![endpoint.endpoint],
+            verbose,
+        );
+        format!("{exit} via {entry}")
+    } else {
+        // Singlehop
+        format_endpoints(
+            location
+                .and_then(|l| l.location.as_ref())
+                .and_then(|g| g.get_hostname())
+                .map(|h| h.as_str()),
+            entry_endpoints,
             verbose,
         )
-    });
-
-    let exit_endpoint = format_endpoints(
-        location
-            .and_then(|l| l.location.as_ref())
-            .and_then(|g| g.get_hostname())
-            .map(|h| h.as_str()),
-        // Check if we *actually* want to print an obfuscator endpoint ..
-        // The obfuscator information should be printed for the exit relay if multihop is disabled
-        match (&endpoint.obfuscation, &first_hop) {
-            (Some(obfuscation), None) => obfuscation.get_endpoints(),
-            _ => vec![endpoint.endpoint],
-        },
-        verbose,
-    );
-
-    match first_hop {
-        None => exit_endpoint,
-        Some(first_hop) => format!("{exit_endpoint} via {first_hop}"),
     }
 }
 

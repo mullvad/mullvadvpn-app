@@ -152,9 +152,11 @@ pub async fn get_tunnel_interface(client: MullvadProxyClient) -> anyhow::Result<
 }
 
 fn state_tunnel_interface(state: &TunnelState) -> Option<String> {
-    state
-        .endpoint()
-        .and_then(|endpoint| endpoint.tunnel_interface.clone())
+    match state {
+        TunnelState::Connecting { endpoint, .. } => endpoint.tunnel_interface.clone(),
+        TunnelState::Connected { endpoint, .. } => endpoint.tunnel_interface.clone(),
+        _ => None,
+    }
 }
 
 /// Sends a number of probes and returns the number of observed packets (UDP, TCP, or ICMP)

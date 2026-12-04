@@ -1,8 +1,9 @@
-use crate::net::obfuscation::ObfuscatorConfig;
+use crate::net::obfuscation::{ObfuscatorConfig, TransportConfig};
 
+use itertools::Itertools;
 #[cfg(target_os = "android")]
 use jnix::FromJava;
-use obfuscation::Obfuscators;
+use obfuscation::ObfuscatedTransports;
 use serde::{Deserialize, Serialize};
 #[cfg(windows)]
 use std::path::PathBuf;
@@ -11,6 +12,7 @@ use std::{
     net::{IpAddr, SocketAddr},
     str::FromStr,
 };
+use vec1::Vec1;
 
 pub mod ipnetwork_sub;
 pub mod obfuscation;
@@ -26,17 +28,17 @@ pub use allowed_nets::*;
 /// A tunnel endpoint is broadcast during the connecting and connected states of the tunnel state
 /// machine.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-pub struct TunnelEndpoint {
+pub struct TunnelEndpoint<Obfuscation> {
     #[serde(flatten)]
     pub endpoint: Endpoint,
     pub quantum_resistant: bool,
-    pub obfuscation: Option<ObfuscationInfo>,
+    pub obfuscation: Obfuscation,
     pub entry_endpoint: Option<Endpoint>,
     pub tunnel_interface: Option<String>,
     pub daita: bool,
 }
 
-impl fmt::Display for TunnelEndpoint {
+impl<Obfuscation: fmt::Display> fmt::Display for TunnelEndpoint<Obfuscation> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
         write!(f, "WireGuard ")?;
         if self.quantum_resistant {
@@ -46,9 +48,7 @@ impl fmt::Display for TunnelEndpoint {
         if let Some(ref entry_endpoint) = self.entry_endpoint {
             write!(f, " via {entry_endpoint}")?;
         }
-        if let Some(ref obfuscation) = self.obfuscation {
-            write!(f, " via {obfuscation}")?;
-        }
+        write!(f, " via {obfuscation}", obfuscation = self.obfuscation)?;
         Ok(())
     }
 }
@@ -61,6 +61,7 @@ pub enum ObfuscationType {
     Shadowsocks,
     Quic,
     Lwo,
+    Direct, // Plain WireGuard. May contain a port choice.
 }
 
 impl fmt::Display for ObfuscationType {
@@ -70,80 +71,60 @@ impl fmt::Display for ObfuscationType {
             ObfuscationType::Shadowsocks => "Shadowsocks".fmt(f),
             ObfuscationType::Quic => "QUIC".fmt(f),
             ObfuscationType::Lwo => "LWO".fmt(f),
+            ObfuscationType::Direct => "Direct".fmt(f),
         }
+    }
+}
+
+pub trait ObfuscationInfo {
+    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint>;
+}
+
+impl ObfuscationInfo for ObfuscationMultiplexer {
+    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint> {
+        self.0.clone().into()
+    }
+}
+
+impl ObfuscationInfo for ObfuscationEndpoint {
+    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint> {
+        vec![self.clone()]
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename = "obfuscation_info")]
-pub enum ObfuscationInfo {
-    /// Single obfuscator
-    Single(ObfuscationEndpoint),
-    /// Multiplexer obfuscator
-    Multiplexer {
-        /// Direct endpoint, without obfuscation, if set
-        direct: Option<Endpoint>,
-        /// All other obfuscators
-        obfuscators: Vec<ObfuscationEndpoint>,
-    },
-}
+pub struct ObfuscationMultiplexer(pub Vec1<ObfuscationEndpoint>);
 
-impl ObfuscationInfo {
+impl ObfuscationMultiplexer {
     pub fn get_endpoints(&self) -> Vec<Endpoint> {
-        match self {
-            ObfuscationInfo::Single(ep) => vec![ep.endpoint],
-            ObfuscationInfo::Multiplexer {
-                direct,
-                obfuscators,
-            } => {
-                let mut v = vec![];
-                if let Some(direct) = direct {
-                    v.push(*direct);
-                }
-                obfuscators.iter().for_each(|obfs| v.push(obfs.endpoint));
-                v
-            }
-        }
+        self.0.iter().map(|obfs| obfs.endpoint).collect()
     }
 }
 
-impl fmt::Display for ObfuscationInfo {
+impl fmt::Display for ObfuscationMultiplexer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
-        match self {
-            ObfuscationInfo::Single(obfs) => obfs.fmt(f),
-            ObfuscationInfo::Multiplexer {
-                direct,
-                obfuscators,
-            } => {
-                write!(f, "multiplex ")?;
-
-                write!(f, "{{ ")?;
-                if let Some(direct) = direct {
-                    write!(f, "direct {direct}")?;
-                } else {
-                    write!(f, "no direct")?;
-                }
-                for obfuscator in obfuscators {
-                    write!(f, " | {obfuscator}")?;
-                }
-                write!(f, " }}")
-            }
+        if self.0.len() > 1 {
+            write!(f, "multiplex {{ ")?;
         }
+        write!(f, "{}", self.0.iter().format(" | "))?;
+        if self.0.len() > 1 {
+            write!(f, " }}")?;
+        }
+        Ok(())
     }
 }
 
-impl From<&Obfuscators> for ObfuscationInfo {
-    fn from(config: &Obfuscators) -> Self {
-        match config {
-            Obfuscators::Multiplexer { direct, configs } => ObfuscationInfo::Multiplexer {
-                direct: direct.map(|direct| Endpoint {
-                    address: direct,
-                    protocol: TransportProtocol::Udp,
-                }),
-                obfuscators: configs.iter().map(ObfuscationEndpoint::from).collect(),
-            },
-            Obfuscators::Single(obfs) => ObfuscationInfo::Single(ObfuscationEndpoint::from(obfs)),
-        }
+impl From<&ObfuscatedTransports> for ObfuscationMultiplexer {
+    fn from(config: &ObfuscatedTransports) -> Self {
+        let endpoints = config
+            .0
+            .iter()
+            .map(ObfuscationEndpoint::from)
+            .collect_vec()
+            .try_into()
+            .expect("Obfuscator has at least one element since it also wraps a Vec1");
+        Self(endpoints)
     }
 }
 
@@ -151,16 +132,22 @@ impl From<&Obfuscators> for ObfuscationInfo {
 #[serde(rename = "obfuscation_endpoint")]
 pub struct ObfuscationEndpoint {
     pub endpoint: Endpoint,
+    /// The type of obfuscation used for this endpoint, or "direct"/plain wireguard in None.
     pub obfuscation_type: ObfuscationType,
 }
 
-impl From<&ObfuscatorConfig> for ObfuscationEndpoint {
-    fn from(config: &ObfuscatorConfig) -> ObfuscationEndpoint {
+impl From<&TransportConfig> for ObfuscationEndpoint {
+    fn from(config: &TransportConfig) -> ObfuscationEndpoint {
         let obfuscation_type = match config {
-            ObfuscatorConfig::Udp2Tcp { .. } => ObfuscationType::Udp2Tcp,
-            ObfuscatorConfig::Shadowsocks { .. } => ObfuscationType::Shadowsocks,
-            ObfuscatorConfig::Quic { .. } => ObfuscationType::Quic,
-            ObfuscatorConfig::Lwo { .. } => ObfuscationType::Lwo,
+            TransportConfig::Direct(_) => ObfuscationType::Direct,
+            TransportConfig::Obfuscation(ObfuscatorConfig::Udp2Tcp { .. }) => {
+                ObfuscationType::Udp2Tcp
+            }
+            TransportConfig::Obfuscation(ObfuscatorConfig::Shadowsocks { .. }) => {
+                ObfuscationType::Shadowsocks
+            }
+            TransportConfig::Obfuscation(ObfuscatorConfig::Quic { .. }) => ObfuscationType::Quic,
+            TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { .. }) => ObfuscationType::Lwo,
         };
 
         ObfuscationEndpoint {
@@ -172,7 +159,10 @@ impl From<&ObfuscatorConfig> for ObfuscationEndpoint {
 
 impl fmt::Display for ObfuscationEndpoint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
-        write!(f, "{} {}", self.obfuscation_type, self.endpoint)
+        match self.obfuscation_type {
+            ObfuscationType::Direct => write!(f, "direct {}", self.endpoint),
+            obfuscation_type => write!(f, "{} {}", obfuscation_type, self.endpoint),
+        }
     }
 }
 

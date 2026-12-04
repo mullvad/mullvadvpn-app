@@ -11,11 +11,11 @@ use std::{
     sync::Arc,
 };
 use talpid_net::bypass::{BypassToken, SocketBypass};
-use talpid_tunnel::SelectedObfuscation;
 #[cfg(target_os = "android")]
 use talpid_tunnel::tun_provider::TunProvider;
 use talpid_types::net::{
-    obfuscation::{ObfuscatorConfig, Obfuscators},
+    ObfuscationEndpoint,
+    obfuscation::{ObfuscatedTransports, ObfuscatorConfig, TransportConfig},
     wireguard::PublicKey,
 };
 use tunnel_obfuscation::{
@@ -25,72 +25,53 @@ use tunnel_obfuscation::{
 };
 
 pub use tunnel_obfuscation::gotatun_transport::RunningObfuscation;
+use vec1::Vec1;
 
 /// Settings for the local socket obfuscator to run: either a single obfuscator or a multiplexer.
 #[derive(Debug, Clone)]
-pub enum ObfuscationSettings {
-    Single(tunnel_obfuscation::Settings),
-    Multiplexer {
-        transports: Vec<tunnel_obfuscation::multiplexer::Transport>,
-        /// Public key of the local WireGuard instance
-        client_public_key: PublicKey,
-    },
+pub struct ObfuscationSettings {
+    transports: Vec1<tunnel_obfuscation::multiplexer::Transport>,
+    /// Public key of the local WireGuard instance
+    client_public_key: PublicKey,
 }
 
 impl ObfuscationSettings {
-    /// Return the settings of the single obfuscator to run, if this is not a multiplexer.
-    pub fn single(&self) -> Option<&tunnel_obfuscation::Settings> {
-        match self {
-            ObfuscationSettings::Single(settings) => Some(settings),
-            ObfuscationSettings::Multiplexer { .. } => None,
-        }
+    pub fn transports(&self) -> &[tunnel_obfuscation::multiplexer::Transport] {
+        &self.transports
+    }
+
+    /// The public key of the local WireGuard instance.
+    pub fn client_public_key(&self) -> &PublicKey {
+        &self.client_public_key
     }
 
     /// The overhead (in bytes) that this obfuscation adds to every packet.
     pub fn packet_overhead(&self) -> u16 {
-        match self {
-            ObfuscationSettings::Single(settings) => settings.packet_overhead(),
-            ObfuscationSettings::Multiplexer { transports, .. } => {
-                multiplexer::packet_overhead(transports)
-            }
-        }
+        multiplexer::packet_overhead(&self.transports)
     }
 }
 
 pub fn settings_from_config(
     client_public_key: PublicKey,
     server_public_key: PublicKey,
-    obfuscation_config: &Obfuscators,
+    obfuscation_config: &ObfuscatedTransports,
     mtu: u16,
 ) -> ObfuscationSettings {
-    match obfuscation_config {
-        Obfuscators::Single(obfuscation_config) => {
-            ObfuscationSettings::Single(settings_from_single_config(
-                client_public_key,
-                server_public_key,
-                obfuscation_config,
+    let transports = obfuscation_config.mapped_ref(|t| match t {
+        TransportConfig::Direct(addr) => multiplexer::Transport::Direct(*addr),
+        TransportConfig::Obfuscation(obfuscator_config) => {
+            let settings = settings_from_single_config(
+                client_public_key.clone(),
+                server_public_key.clone(),
+                obfuscator_config,
                 mtu,
-            ))
+            );
+            multiplexer::Transport::Obfuscated(settings)
         }
-        Obfuscators::Multiplexer { direct, configs } => {
-            let mut transports = vec![];
-            if let Some(direct) = direct {
-                transports.push(multiplexer::Transport::Direct(*direct));
-            }
-            for obfs_config in configs {
-                let settings = settings_from_single_config(
-                    client_public_key.clone(),
-                    server_public_key.clone(),
-                    obfs_config,
-                    mtu,
-                );
-                transports.push(multiplexer::Transport::Obfuscated(settings));
-            }
-            ObfuscationSettings::Multiplexer {
-                transports,
-                client_public_key,
-            }
-        }
+    });
+    ObfuscationSettings {
+        transports,
+        client_public_key,
     }
 }
 
@@ -236,22 +217,17 @@ pub async fn run_multiplexer(
 /// Return the obfuscation to reach the ingress relay with, using only the `selected` transport.
 ///
 /// See [`Config::with_transport`] for the corresponding config.
-pub fn commit_to(selected: Selected) -> (Option<RunningObfuscation>, SelectedObfuscation) {
-    match selected.config {
-        Transport::Direct(_) => (None, SelectedObfuscation::Direct),
-        Transport::Obfuscated(settings) => {
-            let obfuscator_config = config_from_single_settings(&settings);
-            let obfuscation = match settings {
-                // LWO is applied inline by GotaTun. See `create_single`.
-                tunnel_obfuscation::Settings::Lwo(settings) => RunningObfuscation::Lwo(settings),
-                _ => RunningObfuscation::Transport(selected.transport),
-            };
-            (
-                Some(obfuscation),
-                SelectedObfuscation::Obfuscated(obfuscator_config),
-            )
+pub fn commit_to(selected: Selected) -> (Option<RunningObfuscation>, ObfuscationEndpoint) {
+    let endpoint = selected.config.obfuscation_endpoint();
+    let obfuscation = match selected.config {
+        // LWO is applied inline by GotaTun. See `create_single`.
+        Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
+            Some(RunningObfuscation::Lwo(settings))
         }
-    }
+        Transport::Obfuscated(_) => Some(RunningObfuscation::Transport(selected.transport)),
+        _ => None,
+    };
+    (obfuscation, endpoint)
 }
 
 /// Create the [`SocketBypass`] used to exclude the GotaTun inline obfuscation transport's

@@ -171,6 +171,7 @@ test.describe('Unsupported wireguard port', () => {
             protocol: 'tcp',
             quantumResistant: false,
           },
+          obfuscation: [],
         },
       },
     },

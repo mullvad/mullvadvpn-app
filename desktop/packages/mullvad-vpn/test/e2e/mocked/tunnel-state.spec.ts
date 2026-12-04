@@ -87,7 +87,7 @@ test.describe('Connection states', () => {
       };
       await util.ipc.tunnel[''].notify({
         state: 'connected',
-        details: { endpoint, location },
+        details: { endpoint, obfuscation: [], location },
         featureIndicators: undefined,
       });
     });
