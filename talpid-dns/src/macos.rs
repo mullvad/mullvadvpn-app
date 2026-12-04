@@ -20,9 +20,7 @@ use system_configuration::{
         string::CFString,
     },
     dynamic_store::{SCDynamicStore, SCDynamicStoreBuilder, SCDynamicStoreCallBackContext},
-    sys::schema_definitions::{
-        kSCPropNetDNSServerAddresses, kSCPropNetDNSServerPort, kSCPropNetInterfaceDeviceName,
-    },
+    sys::schema_definitions::{kSCPropNetDNSServerAddresses, kSCPropNetDNSServerPort},
 };
 use talpid_routing::debounce::BurstGuard;
 
@@ -43,14 +41,6 @@ pub enum Error {
     #[error("Failed to initialize dynamic store")]
     DynamicStoreInitError,
 
-    /// Failed to obtain name for interface
-    #[error("Failed to obtain interface name")]
-    GetInterfaceNameError,
-
-    /// Failed to load interface config
-    #[error("Failed to load interface config at path {0}")]
-    LoadInterfaceConfigError(String),
-
     /// Failed to load DNS config
     #[error("Failed to load DNS config at path {0}")]
     LoadDnsConfigError(String),
@@ -64,6 +54,34 @@ const BURST_LONGEST_BUFFER_PERIOD: Duration = Duration::from_secs(5);
 
 type ServicePath = String;
 type DnsServer = String;
+
+/// Minimal abstraction over `SCDynamicStore` operations used by [`State`] and [`DnsSettings`],
+/// allowing deterministic unit testing against an in-memory store without modifying macOS
+/// `configd`.
+trait DynamicStore {
+    fn get(&self, key: CFString) -> Option<CFPropertyList>;
+    fn set(&self, key: CFString, value: CFDictionary) -> bool;
+    fn remove(&self, key: CFString) -> bool;
+    fn get_keys(&self, pattern: &str) -> Option<Vec<CFString>>;
+}
+
+impl DynamicStore for SCDynamicStore {
+    fn get(&self, key: CFString) -> Option<CFPropertyList> {
+        SCDynamicStore::get(self, key)
+    }
+
+    fn set(&self, key: CFString, value: CFDictionary) -> bool {
+        SCDynamicStore::set(self, key, value)
+    }
+
+    fn remove(&self, key: CFString) -> bool {
+        SCDynamicStore::remove(self, key)
+    }
+
+    fn get_keys(&self, pattern: &str) -> Option<Vec<CFString>> {
+        SCDynamicStore::get_keys(self, pattern).map(|keys| keys.iter().map(|k| k.clone()).collect())
+    }
+}
 
 struct State {
     /// The settings this monitor is currently enforcing as active settings.
@@ -83,16 +101,14 @@ impl State {
     /// Construct [`DnsSettings`] from the arguments and apply the desired addresses to all network services.
     fn apply_new_config(
         &mut self,
-        store: &SCDynamicStore,
-        interface: &str,
+        store: &impl DynamicStore,
         servers: &[IpAddr],
         port: u16,
     ) -> Result<()> {
         talpid_error::detect_flood!();
 
         let servers: Vec<DnsServer> = servers.iter().map(|ip| ip.to_string()).collect();
-        let new_settings =
-            DnsSettings::from_server_addresses(&servers, interface.to_string(), port);
+        let new_settings = DnsSettings::from_server_addresses(&servers, port);
         match &self.dns_settings {
             None => {
                 self.dns_settings = Some(new_settings);
@@ -113,7 +129,7 @@ impl State {
 
     /// Store changes to the DNS config, ignoring any changes that we have applied. Then apply our
     /// desired state to any services to which it has not already been applied.
-    fn update_and_apply_state(&mut self, store: &SCDynamicStore) {
+    fn update_and_apply_state(&mut self, store: &impl DynamicStore) {
         let actual_state = read_all_dns(store);
         self.update_backup_state(&actual_state);
         self.apply_desired_state(store, &actual_state);
@@ -171,7 +187,7 @@ impl State {
     /// Apply the desired addresses to all network services. The operation is idempotent.
     fn apply_desired_state(
         &mut self,
-        store: &SCDynamicStore,
+        store: &impl DynamicStore,
         actual_state: &HashMap<ServicePath, Option<DnsSettings>>,
     ) {
         let Some(ref desired_settings) = self.dns_settings else {
@@ -194,7 +210,7 @@ impl State {
         }
     }
 
-    fn reset(&mut self, store: &SCDynamicStore) -> Result<()> {
+    fn reset(&mut self, store: &impl DynamicStore) -> Result<()> {
         log::trace!("Restoring DNS settings to: {:#?}", self.backup);
 
         let actual_state = read_all_dns(store);
@@ -221,13 +237,12 @@ impl State {
 #[derive(Debug, Eq, PartialEq, Clone)]
 struct DnsSettings {
     dict: CFDictionary,
-    name: String,
 }
 
 unsafe impl Send for DnsSettings {}
 
 impl DnsSettings {
-    pub fn from_server_addresses(server_addresses: &[DnsServer], name: String, port: u16) -> Self {
+    pub fn from_server_addresses(server_addresses: &[DnsServer], port: u16) -> Self {
         let mut mut_dict = CFMutableDictionary::new();
         if !server_addresses.is_empty() {
             let cf_string_servers: Vec<CFString> =
@@ -249,11 +264,12 @@ impl DnsSettings {
             }
         }
         let dict = mut_dict.to_immutable();
-        DnsSettings { dict, name }
+        DnsSettings { dict }
     }
 
-    /// Get DNS settings for a given service path. Returns `None` If the path does not exist.
-    pub fn load<S: Into<CFString>>(store: &SCDynamicStore, path: S) -> Result<Self> {
+    /// Get DNS settings for a given service path. Returns an error if the path does not exist or
+    /// is not a dictionary.
+    pub fn load<S: Into<CFString>>(store: &impl DynamicStore, path: S) -> Result<Self> {
         let cf_path = path.into();
 
         let dict = store
@@ -261,20 +277,17 @@ impl DnsSettings {
             .and_then(CFPropertyList::downcast_into::<CFDictionary>)
             .ok_or(Error::LoadDnsConfigError(cf_path.to_string()))?;
 
-        let name =
-            InterfaceSettings::load_from_dns_key(store, cf_path.to_string())?.interface_name()?;
-
-        Ok(DnsSettings { dict, name })
+        Ok(DnsSettings { dict })
     }
 
     /// Set the dynamic store entry at `path` to a dictionary these DNS settings.
     pub fn save<S: Into<CFString> + fmt::Display>(
         &self,
-        store: &SCDynamicStore,
+        store: &impl DynamicStore,
         path: S,
     ) -> Result<()> {
         log::trace!("Setting DNS to [{}] for {}", self.format_addresses(), path);
-        if store.set(path, self.dict.clone()) {
+        if store.set(path.into(), self.dict.clone()) {
             Ok(())
         } else {
             Err(Error::SettingDnsFailed)
@@ -331,39 +344,6 @@ impl DnsSettings {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
-struct InterfaceSettings(CFDictionary);
-
-impl InterfaceSettings {
-    /// Get network interface settings for the given path
-    pub fn load_from_dns_key(store: &SCDynamicStore, dns_path: String) -> Result<Self> {
-        // remove the "DNS" part of the path
-        let path = match dns_path.strip_prefix("State") {
-            Some(service_path) => "Setup".to_owned() + service_path,
-            None => dns_path.clone(),
-        };
-        let interface_path = path.replace("/DNS", "/Interface");
-
-        Ok(Self(
-            store
-                .get(CFString::from(interface_path.as_str()))
-                .and_then(CFPropertyList::downcast_into::<CFDictionary>)
-                .ok_or(Error::LoadInterfaceConfigError(path))?,
-        ))
-    }
-
-    pub fn interface_name(&self) -> Result<String> {
-        self.0
-            .find(unsafe { kSCPropNetInterfaceDeviceName }.to_void())
-            .map(|str_pointer| unsafe { CFType::wrap_under_get_rule(*str_pointer) })
-            .and_then(|string| string.downcast::<CFString>())
-            .map(|cf_string| cf_string.to_string())
-            .ok_or(Error::GetInterfaceNameError)
-    }
-}
-
-unsafe impl Send for InterfaceSettings {}
-
 pub struct DnsMonitor {
     /// The backing "System Configuration framework" store, which allow us to access and detect
     /// changes to the device's network configuration.
@@ -400,12 +380,12 @@ impl super::DnsMonitorT for DnsMonitor {
     ///
     /// Note that the `interface` parameter does nothing on macOS. Since we can't configure DNS
     /// on the tunnel interface, we have to configure all interfaces.
-    fn set(&mut self, interface: &str, config: ResolvedDnsConfig) -> Result<()> {
+    fn set(&mut self, _interface: &str, config: ResolvedDnsConfig) -> Result<()> {
         let port = config.port;
         let servers: Vec<_> = config.addresses().collect();
 
         let mut state = self.state.lock();
-        state.apply_new_config(&self.store, interface, &servers, port)
+        state.apply_new_config(&self.store, &servers, port)
     }
 
     fn reset(&mut self) -> Result<()> {
@@ -512,17 +492,14 @@ fn dns_change_callback(
 }
 
 /// Read all existing DNS settings and return them.
-fn read_all_dns(store: &SCDynamicStore) -> HashMap<ServicePath, Option<DnsSettings>> {
+fn read_all_dns(store: &impl DynamicStore) -> HashMap<ServicePath, Option<DnsSettings>> {
     let mut settings: HashMap<_, _> = HashMap::new();
     // All "state" DNS, and all corresponding "setup" DNS even if they don't exist
     if let Some(paths) = store.get_keys(STATE_PATH_PATTERN) {
-        for state_path in paths.iter() {
+        for state_path in paths {
             let state_path_str = state_path.to_string();
             let setup_path_str = state_to_setup_path(&state_path_str).unwrap();
-            settings.insert(
-                state_path_str,
-                DnsSettings::load(store, state_path.clone()).ok(),
-            );
+            settings.insert(state_path_str, DnsSettings::load(store, state_path).ok());
             settings.insert(
                 setup_path_str.clone(),
                 DnsSettings::load(store, setup_path_str.as_ref()).ok(),
@@ -531,11 +508,11 @@ fn read_all_dns(store: &SCDynamicStore) -> HashMap<ServicePath, Option<DnsSettin
     }
     // All "setup" DNS not already covered
     if let Some(paths) = store.get_keys(SETUP_PATH_PATTERN) {
-        for setup_path in paths.iter() {
+        for setup_path in paths {
             let setup_path_str = setup_path.to_string();
             settings
                 .entry(setup_path_str)
-                .or_insert_with(|| DnsSettings::load(store, setup_path.clone()).ok());
+                .or_insert_with(|| DnsSettings::load(store, setup_path).ok());
         }
     }
     settings
@@ -551,11 +528,121 @@ fn state_to_setup_path(state_path: &str) -> Option<String> {
 
 #[cfg(test)]
 mod test {
-    use super::{DNS_PORT, DnsSettings, State};
-    use std::{
-        collections::{BTreeSet, HashMap},
-        net::SocketAddr,
+    use super::{
+        DNS_PORT, DnsSettings, DynamicStore, SETUP_PATH_PATTERN, STATE_PATH_PATTERN, State,
     };
+    use std::{
+        cell::{Cell, RefCell},
+        collections::{BTreeSet, HashMap},
+        net::{IpAddr, SocketAddr},
+    };
+    use system_configuration::{
+        core_foundation::{
+            array::CFArray,
+            base::{CFType, TCFType, ToVoid},
+            dictionary::{CFDictionary, CFMutableDictionary},
+            propertylist::{CFPropertyList, CFPropertyListSubClass},
+            string::CFString,
+        },
+        sys::schema_definitions::kSCPropNetDNSServerAddresses,
+    };
+
+    /// In-memory `SCDynamicStore` double backed by real CoreFoundation dictionaries so tests can
+    /// exercise `read_all_dns`, `DnsSettings::load`, `apply_new_config`, `update_and_apply_state`,
+    /// and `reset` end-to-end while counting every write/remove operation.
+    #[derive(Default)]
+    struct MockDynamicStore {
+        entries: RefCell<HashMap<String, CFDictionary>>,
+        set_calls: Cell<usize>,
+        remove_calls: Cell<usize>,
+    }
+
+    impl MockDynamicStore {
+        fn insert_raw(&self, key: &str, dict: CFDictionary) {
+            self.entries.borrow_mut().insert(key.to_owned(), dict);
+        }
+
+        fn get_dict(&self, key: &str) -> Option<CFDictionary> {
+            self.entries.borrow().get(key).cloned()
+        }
+
+        fn set_calls(&self) -> usize {
+            self.set_calls.get()
+        }
+
+        fn remove_calls(&self) -> usize {
+            self.remove_calls.get()
+        }
+
+        fn matches_pattern(key: &str, pattern: &str) -> bool {
+            match pattern {
+                STATE_PATH_PATTERN => key
+                    .strip_prefix("State:/Network/Service/")
+                    .and_then(|rest| rest.strip_suffix("/DNS"))
+                    .is_some_and(|service| !service.is_empty()),
+                SETUP_PATH_PATTERN => key
+                    .strip_prefix("Setup:/Network/Service/")
+                    .and_then(|rest| rest.strip_suffix("/DNS"))
+                    .is_some_and(|service| !service.is_empty()),
+                _ => panic!("unexpected dynamic store pattern in test: {pattern}"),
+            }
+        }
+    }
+
+    impl DynamicStore for MockDynamicStore {
+        fn get(&self, key: CFString) -> Option<CFPropertyList> {
+            self.entries
+                .borrow()
+                .get(&key.to_string())
+                .map(|dict| dict.to_CFPropertyList())
+        }
+
+        fn set(&self, key: CFString, value: CFDictionary) -> bool {
+            self.set_calls.set(self.set_calls.get() + 1);
+            self.entries.borrow_mut().insert(key.to_string(), value);
+            true
+        }
+
+        fn remove(&self, key: CFString) -> bool {
+            self.remove_calls.set(self.remove_calls.get() + 1);
+            self.entries.borrow_mut().remove(&key.to_string()).is_some()
+        }
+
+        fn get_keys(&self, pattern: &str) -> Option<Vec<CFString>> {
+            let keys: Vec<CFString> = self
+                .entries
+                .borrow()
+                .keys()
+                .filter(|key| Self::matches_pattern(key, pattern))
+                .map(|key| CFString::new(key))
+                .collect();
+            Some(keys)
+        }
+    }
+
+    fn make_cf_dict(pairs: &[(&str, &str)], server_addresses: Option<&[&str]>) -> CFDictionary {
+        let mut dict = CFMutableDictionary::new();
+        for (k, v) in pairs {
+            let key = CFString::new(k);
+            let value = CFString::new(v);
+            dict.add(&key.to_void(), &value.to_void());
+        }
+        if let Some(servers) = server_addresses {
+            let cf_servers: Vec<CFString> = servers.iter().map(|s| CFString::new(s)).collect();
+            let array = CFArray::from_CFTypes(&cf_servers).into_untyped();
+            let key = unsafe { CFString::wrap_under_get_rule(kSCPropNetDNSServerAddresses) };
+            dict.add(&key.to_void(), &array.to_void());
+        }
+        dict.to_immutable()
+    }
+
+    fn read_string_prop(dict: &CFDictionary, key_name: &str) -> Option<String> {
+        let key = CFString::new(key_name);
+        dict.find(key.to_void())
+            .map(|ptr| unsafe { CFType::wrap_under_get_rule(*ptr) })
+            .and_then(|val| val.downcast::<CFString>())
+            .map(|s| s.to_string())
+    }
 
     /// The initial backup should equal whatever the first provided state is.
     #[test]
@@ -568,7 +655,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -577,7 +663,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -599,7 +684,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -607,7 +691,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -615,7 +698,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.3.3.7".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -626,7 +708,6 @@ mod test {
                 "a".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_a".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -635,7 +716,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -644,7 +724,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -653,7 +732,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -664,7 +742,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -672,7 +749,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -680,7 +756,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -701,7 +776,6 @@ mod test {
                 "a".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_a".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -709,7 +783,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -736,7 +809,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.100.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);
@@ -744,7 +816,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.1.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);
@@ -752,7 +823,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.1.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);
@@ -762,5 +832,282 @@ mod test {
         let merged_state = State::merge_states(&new_state, prev_state, desired_addresses);
 
         assert_eq!(merged_state, expect_state);
+    }
+
+    /// Regression test for dynamic State-only scoped services (such as macOS Wi-Fi Calling / IKEv2
+    /// `ipsec0`) that have no `Setup:/Network/Service/<UUID>/Interface` entry.
+    ///
+    /// Previously, `DnsSettings::load` failed to resolve `Setup:/.../Interface/DeviceName` and
+    /// returned `None` even after Mullvad wrote the desired DNS, causing an infinite ~550ms
+    /// rewrite storm and deleting the service's original `State:/.../DNS` key on reset.
+    #[test]
+    fn test_state_only_scoped_ipsec_service_does_not_loop_and_restores() {
+        let uuid = "1764C047-D778-4751-A129-A0C1140888AC";
+        let state_service = format!("State:/Network/Service/{uuid}");
+        let state_dns = format!("State:/Network/Service/{uuid}/DNS");
+        let state_ipv6 = format!("State:/Network/Service/{uuid}/IPv6");
+        let setup_dns = format!("Setup:/Network/Service/{uuid}/DNS");
+
+        let original_ipsec_dns = make_cf_dict(
+            &[("InterfaceName", "ipsec0")],
+            Some(&["fd00:976a::9", "fd00:976a::10"]),
+        );
+
+        let store = MockDynamicStore::default();
+        store.insert_raw(
+            &state_service,
+            make_cf_dict(&[("PrimaryRank", "Scoped")], None),
+        );
+        store.insert_raw(&state_dns, original_ipsec_dns.clone());
+        store.insert_raw(
+            &state_ipv6,
+            make_cf_dict(&[("InterfaceName", "ipsec0")], None),
+        );
+        // Deliberately no Setup:/Network/Service/<uuid> or Setup:/.../Interface key.
+
+        let mut state = State::new();
+        let desired_ip: IpAddr = "127.92.102.225".parse().unwrap();
+        let desired_set: BTreeSet<SocketAddr> = ["127.92.102.225:53".parse().unwrap()].into();
+
+        state
+            .apply_new_config(&store, &[desired_ip], DNS_PORT)
+            .expect("apply_new_config should succeed");
+
+        // Both State and Setup DNS keys must be overridden to Mullvad's resolver (zero DNS leak).
+        assert_eq!(store.set_calls(), 2);
+        assert_eq!(
+            DnsSettings::load(&store, state_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            desired_set
+        );
+        assert_eq!(
+            DnsSettings::load(&store, setup_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            desired_set
+        );
+
+        // Simulate repeated configd/BurstGuard callbacks: must converge with ZERO additional writes.
+        for _ in 0..5 {
+            state.update_and_apply_state(&store);
+        }
+        assert_eq!(
+            store.set_calls(),
+            2,
+            "State-only ipsec0 service must not trigger rewrite loop on readback"
+        );
+
+        // Reset must restore the exact original State DNS dictionary (including InterfaceName) and
+        // remove the synthetic Setup DNS key Mullvad created.
+        state.reset(&store).expect("reset should succeed");
+        let restored = store
+            .get_dict(&state_dns)
+            .expect("original State DNS key must be restored, not deleted");
+        assert_eq!(restored, original_ipsec_dns);
+        assert_eq!(
+            read_string_prop(&restored, "InterfaceName").as_deref(),
+            Some("ipsec0")
+        );
+        assert!(
+            store.get_dict(&setup_dns).is_none(),
+            "Setup DNS key that did not exist before connect must be removed on reset"
+        );
+        assert_eq!(store.remove_calls(), 1);
+    }
+
+    /// Regression test for NetworkExtension / VPN services (e.g., Tailscale, issue #10014) whose
+    /// `Setup:/Network/Service/<UUID>/Interface` exists with `Type: VPN` but no `DeviceName`.
+    #[test]
+    fn test_nevpn_service_without_device_name_does_not_loop() {
+        let uuid = "EE714B66-6D9B-4A07-8F9B-346F4319D8DF";
+        let setup_iface = format!("Setup:/Network/Service/{uuid}/Interface");
+        let setup_dns = format!("Setup:/Network/Service/{uuid}/DNS");
+
+        let original_vpn_dns = make_cf_dict(&[], Some(&["100.100.100.100"]));
+
+        let store = MockDynamicStore::default();
+        store.insert_raw(&setup_iface, make_cf_dict(&[("Type", "VPN")], None));
+        store.insert_raw(&setup_dns, original_vpn_dns.clone());
+
+        let mut state = State::new();
+        let desired_ip: IpAddr = "10.64.0.1".parse().unwrap();
+        let desired_set: BTreeSet<SocketAddr> = ["10.64.0.1:53".parse().unwrap()].into();
+
+        state
+            .apply_new_config(&store, &[desired_ip], DNS_PORT)
+            .expect("apply_new_config should succeed");
+        assert_eq!(store.set_calls(), 1);
+        assert_eq!(
+            DnsSettings::load(&store, setup_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            desired_set
+        );
+
+        for _ in 0..5 {
+            state.update_and_apply_state(&store);
+        }
+        assert_eq!(
+            store.set_calls(),
+            1,
+            "NEVPN service lacking DeviceName must not trigger rewrite loop"
+        );
+
+        state.reset(&store).expect("reset should succeed");
+        assert_eq!(store.get_dict(&setup_dns), Some(original_vpn_dns));
+        assert_eq!(store.remove_calls(), 0);
+    }
+
+    /// Verify DNS-leak protection stays intact: if macOS / CommCenter / IPConfiguration overwrites
+    /// `State:/.../DNS` on either a normal physical interface or a State-only `ipsec0` service
+    /// while connected, Mullvad immediately re-applies desired DNS, keeps `Setup:` protected,
+    /// converges with zero further writes, and restores the updated OS DNS on disconnect.
+    #[test]
+    fn test_leak_protection_reapplies_when_os_overwrites_state_only_service() {
+        let wifi_uuid = "A1DDB37D-4AEB-4731-AC80-DDACFD370AC8";
+        let wifi_state_dns = format!("State:/Network/Service/{wifi_uuid}/DNS");
+        let wifi_setup_dns = format!("Setup:/Network/Service/{wifi_uuid}/DNS");
+        let wifi_setup_iface = format!("Setup:/Network/Service/{wifi_uuid}/Interface");
+
+        let ipsec_uuid = "1764C047-D778-4751-A129-A0C1140888AC";
+        let ipsec_state_dns = format!("State:/Network/Service/{ipsec_uuid}/DNS");
+        let ipsec_setup_dns = format!("Setup:/Network/Service/{ipsec_uuid}/DNS");
+
+        let original_wifi_setup_dns = make_cf_dict(&[], Some(&["1.1.1.1", "1.0.0.1"]));
+        let store = MockDynamicStore::default();
+        store.insert_raw(
+            &wifi_setup_iface,
+            make_cf_dict(&[("DeviceName", "en0")], None),
+        );
+        store.insert_raw(&wifi_state_dns, make_cf_dict(&[], Some(&["75.75.75.75"])));
+        store.insert_raw(&wifi_setup_dns, original_wifi_setup_dns.clone());
+        store.insert_raw(
+            &ipsec_state_dns,
+            make_cf_dict(
+                &[("InterfaceName", "ipsec0")],
+                Some(&["fd00:976a::9", "fd00:976a::10"]),
+            ),
+        );
+
+        let mut state = State::new();
+        let desired_ip: IpAddr = "127.92.102.225".parse().unwrap();
+        let desired_set: BTreeSet<SocketAddr> = ["127.92.102.225:53".parse().unwrap()].into();
+
+        state
+            .apply_new_config(&store, &[desired_ip], DNS_PORT)
+            .expect("apply_new_config should succeed");
+        assert_eq!(store.set_calls(), 4);
+
+        // Readback converges cleanly with 0 writes.
+        state.update_and_apply_state(&store);
+        assert_eq!(store.set_calls(), 4);
+
+        // Simulate OS DHCP/RA and CommCenter overwriting both State DNS keys while Mullvad is on.
+        let updated_wifi_state_dns = make_cf_dict(&[], Some(&["75.75.75.75", "75.75.76.76"]));
+        let updated_ipsec_state_dns =
+            make_cf_dict(&[("InterfaceName", "ipsec0")], Some(&["fd00:976a::11"]));
+        store.insert_raw(&wifi_state_dns, updated_wifi_state_dns.clone());
+        store.insert_raw(&ipsec_state_dns, updated_ipsec_state_dns.clone());
+
+        state.update_and_apply_state(&store);
+
+        // Only the 2 overwritten State keys should be re-enforced; both Setup keys stayed enforced.
+        assert_eq!(store.set_calls(), 6);
+        for key in [
+            &wifi_state_dns,
+            &wifi_setup_dns,
+            &ipsec_state_dns,
+            &ipsec_setup_dns,
+        ] {
+            assert_eq!(
+                DnsSettings::load(&store, key.as_str())
+                    .unwrap()
+                    .server_addresses(),
+                desired_set,
+                "key {key} must be re-enforced to desired DNS"
+            );
+        }
+
+        // Subsequent callback must converge with 0 additional writes.
+        state.update_and_apply_state(&store);
+        assert_eq!(store.set_calls(), 6);
+
+        // Reset must restore the latest OS DNS for both State keys, original Wi-Fi Setup DNS,
+        // and remove the synthetic ipsec0 Setup DNS key.
+        state.reset(&store).expect("reset should succeed");
+        assert_eq!(
+            store.get_dict(&wifi_state_dns),
+            Some(updated_wifi_state_dns)
+        );
+        assert_eq!(
+            store.get_dict(&wifi_setup_dns),
+            Some(original_wifi_setup_dns)
+        );
+        assert_eq!(
+            store.get_dict(&ipsec_state_dns),
+            Some(updated_ipsec_state_dns)
+        );
+        assert!(store.get_dict(&ipsec_setup_dns).is_none());
+    }
+
+    /// Verify non-standard DNS port round-trips and live desired-config updates on State-only
+    /// services converge with zero loop writes.
+    #[test]
+    fn test_nonstandard_port_and_config_update_on_state_only_service() {
+        let uuid = "1764C047-D778-4751-A129-A0C1140888AC";
+        let state_dns = format!("State:/Network/Service/{uuid}/DNS");
+        let setup_dns = format!("Setup:/Network/Service/{uuid}/DNS");
+        let original_dns = make_cf_dict(&[("InterfaceName", "ipsec0")], Some(&["fd00:976a::9"]));
+
+        let store = MockDynamicStore::default();
+        store.insert_raw(&state_dns, original_dns.clone());
+
+        let mut state = State::new();
+        let initial_ip: IpAddr = "127.92.102.225".parse().unwrap();
+        let initial_port = 5353;
+        let initial_set: BTreeSet<SocketAddr> = ["127.92.102.225:5353".parse().unwrap()].into();
+
+        state
+            .apply_new_config(&store, &[initial_ip], initial_port)
+            .expect("initial apply_new_config should succeed");
+        assert_eq!(store.set_calls(), 2);
+        assert_eq!(
+            DnsSettings::load(&store, state_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            initial_set
+        );
+
+        state.update_and_apply_state(&store);
+        assert_eq!(store.set_calls(), 2);
+
+        // Switch desired DNS servers & port while connected.
+        let updated_ip: IpAddr = "10.64.0.1".parse().unwrap();
+        let updated_set: BTreeSet<SocketAddr> = ["10.64.0.1:53".parse().unwrap()].into();
+        state
+            .apply_new_config(&store, &[updated_ip], DNS_PORT)
+            .expect("second apply_new_config should succeed");
+        assert_eq!(store.set_calls(), 4);
+        assert_eq!(
+            DnsSettings::load(&store, state_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            updated_set
+        );
+        assert_eq!(
+            DnsSettings::load(&store, setup_dns.as_str())
+                .unwrap()
+                .server_addresses(),
+            updated_set
+        );
+
+        // Readback after live update must also converge with 0 additional writes.
+        state.update_and_apply_state(&store);
+        assert_eq!(store.set_calls(), 4);
+
+        state.reset(&store).expect("reset should succeed");
+        assert_eq!(store.get_dict(&state_dns), Some(original_dns));
+        assert!(store.get_dict(&setup_dns).is_none());
     }
 }
