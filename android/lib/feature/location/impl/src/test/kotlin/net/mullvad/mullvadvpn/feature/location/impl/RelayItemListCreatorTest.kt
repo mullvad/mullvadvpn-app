@@ -12,6 +12,7 @@ import net.mullvad.mullvadvpn.lib.model.RelayItemId
 import net.mullvad.mullvadvpn.lib.model.RelayItemSelection
 import net.mullvad.mullvadvpn.lib.model.RelayListType
 import net.mullvad.mullvadvpn.lib.ui.component.relaylist.RelayListItem
+import net.mullvad.mullvadvpn.lib.usecase.RelayListMetaData
 import org.junit.jupiter.api.Test
 
 class RelayItemListCreatorTest {
@@ -30,6 +31,7 @@ class RelayItemListCreatorTest {
         val relayListItems =
             relayListItems(
                 relayListType = RelayListType.Single,
+                relayListMetaData = RelayListMetaData(0, 0),
                 relayMetadata = metadataMap,
                 relayCountries = listOf(RELAY_COUNTRY_BELGIUM),
                 customLists = listOf(CUSTOM_LIST_AA),
@@ -68,6 +70,7 @@ class RelayItemListCreatorTest {
         val relayListItems =
             relayListItems(
                 relayListType = RelayListType.Single,
+                relayListMetaData = RelayListMetaData(0, 0),
                 relayMetadata = emptyMap(),
                 relayCountries = listOf(RELAY_COUNTRY_BELGIUM),
                 customLists = listOf(CUSTOM_LIST_AA),
@@ -102,6 +105,7 @@ class RelayItemListCreatorTest {
         val relayListItems =
             relayListItems(
                 relayListType = RelayListType.Single,
+                relayListMetaData = RelayListMetaData(0, 0),
                 relayMetadata = metadataMap,
                 relayCountries = listOf(RELAY_COUNTRY_SWEDEN),
                 customLists = emptyList(),
@@ -115,5 +119,26 @@ class RelayItemListCreatorTest {
         assertTrue(
             relayListItems.filterIsInstance<RelayListItem.SelectableItem>().none { it.connected },
         )
+    }
+
+    @Test
+    fun `all locations header should contain the correct relay numbers`() {
+        val relayListItems =
+            relayListItems(
+                relayListType = RelayListType.Single,
+                relayListMetaData = RelayListMetaData(30, 40),
+                relayMetadata = emptyMap(),
+                relayCountries = listOf(RELAY_COUNTRY_SWEDEN),
+                customLists = emptyList(),
+                recents = null,
+                selectedItem = RelayItemSelection.Single(exitLocation = Constraint.Any),
+                selectedByThisEntryExitList = null,
+                selectedByOtherEntryExitList = null,
+                expandedItems = emptySet(),
+            )
+
+        val locationHeader = relayListItems.filterIsInstance<RelayListItem.LocationHeader>().first()
+        assertEquals(30, locationHeader.filteredRelays)
+        assertEquals(40, locationHeader.allRelays)
     }
 }

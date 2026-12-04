@@ -88,7 +88,7 @@ sealed interface RelayListItem {
         override val contentType = RelayListItemContentType.CUSTOM_LIST_FOOTER
     }
 
-    data object LocationHeader : RelayListItem {
+    data class LocationHeader(val filteredRelays: Int = 0, val allRelays: Int = 0) : RelayListItem {
         override val key = "location_header"
         override val contentType = RelayListItemContentType.LOCATION_HEADER
     }

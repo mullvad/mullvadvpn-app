@@ -46,7 +46,7 @@ object RelayListItemPreviewData {
                 add(RelayListItem.CustomListFooter(hasCustomList = includeCustomLists))
             }
         }
-        add(RelayListItem.LocationHeader)
+        add(RelayListItem.LocationHeader(120, 300))
         val locations =
             listOf(
                 generateRelayItemCountry(

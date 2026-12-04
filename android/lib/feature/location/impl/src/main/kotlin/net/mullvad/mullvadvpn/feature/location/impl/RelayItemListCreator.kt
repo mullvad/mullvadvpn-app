@@ -17,12 +17,14 @@ import net.mullvad.mullvadvpn.lib.ui.component.relaylist.RelayListItemState
 import net.mullvad.mullvadvpn.lib.ui.designsystem.Hierarchy
 import net.mullvad.mullvadvpn.lib.ui.designsystem.Position
 import net.mullvad.mullvadvpn.lib.ui.designsystem.nextDown
+import net.mullvad.mullvadvpn.lib.usecase.RelayListMetaData
 
 const val RECENTS_MAX_VISIBLE: Int = 3
 
 // Creates a relay list to be displayed by RelayListContent
 internal fun relayListItems(
     relayListType: RelayListType,
+    relayListMetaData: RelayListMetaData,
     relayMetadata: RelayMetadataMap,
     relayCountries: List<RelayItem.Location.Country>,
     customLists: List<RelayItem.CustomList>,
@@ -35,6 +37,7 @@ internal fun relayListItems(
     return createRelayListItems(
         relayListType = relayListType,
         relayMetadata = relayMetadata,
+        relayListMetaData = relayListMetaData,
         selectedItem = selectedItem,
         selectedByThisEntryExitList = selectedByThisEntryExitList,
         selectedByOtherEntryExitList = selectedByOtherEntryExitList,
@@ -71,6 +74,7 @@ internal fun relayListItemsSearching(
 
 internal fun emptyLocationsRelayListItems(
     relayListType: RelayListType,
+    relayListMetaData: RelayListMetaData,
     relayMetadata: RelayMetadataMap,
     customLists: List<RelayItem.CustomList>,
     selectedByThisEntryExitList: RelayItemId?,
@@ -85,11 +89,12 @@ internal fun emptyLocationsRelayListItems(
         customLists = customLists,
     ) {
         it in expandedItems
-    } + RelayListItem.LocationHeader + RelayListItem.EmptyRelayList
+    } + RelayListItem.LocationHeader(0, relayListMetaData.allRelays) + RelayListItem.EmptyRelayList
 
 private fun createRelayListItems(
     relayListType: RelayListType,
     relayMetadata: RelayMetadataMap,
+    relayListMetaData: RelayListMetaData,
     selectedItem: RelayItemSelection,
     selectedByThisEntryExitList: RelayItemId?,
     selectedByOtherEntryExitList: RelayItemId?,
@@ -121,6 +126,7 @@ private fun createRelayListItems(
         createLocationSection(
             relayListType = relayListType,
             relayMetadata = relayMetadata,
+            relayListMetaData = relayListMetaData,
             selectedItem = selectedItem,
             selectedByThisEntryExitList = selectedByThisEntryExitList,
             selectedByOtherEntryExitList = selectedByOtherEntryExitList,
@@ -304,12 +310,13 @@ private fun createLocationSection(
     selectedItem: RelayItemSelection,
     selectedByThisEntryExitList: RelayItemId?,
     relayListType: RelayListType,
+    relayListMetaData: RelayListMetaData,
     relayMetadata: RelayMetadataMap,
     selectedByOtherEntryExitList: RelayItemId?,
     countries: List<RelayItem.Location.Country>,
     isExpanded: (String) -> Boolean,
 ): List<RelayListItem> = buildList {
-    add(RelayListItem.LocationHeader)
+    add(RelayListItem.LocationHeader(relayListMetaData.filteredRelays, relayListMetaData.allRelays))
     if (relayListType.isMultihopEntry) {
         add(
             RelayListItem.AutomaticEntryItem.RelayList(
@@ -341,7 +348,7 @@ private fun createLocationSectionSearching(
     isExpanded: (String) -> Boolean,
 ): List<RelayListItem> = buildList {
     if (countries.isNotEmpty()) {
-        add(RelayListItem.LocationHeader)
+        add(RelayListItem.LocationHeader())
         addAll(
             countries.flatMap { country ->
                 createGeoLocationEntry(

@@ -48,6 +48,31 @@ fun ListHeader(modifier: Modifier = Modifier, text: String, trailingText: String
 
 @Composable
 fun ListHeader(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+    trailingText: String?,
+) {
+    ListHeader(
+        modifier = modifier,
+        content = content,
+        actions =
+            if (trailingText != null) {
+                {
+                    Spacer(Modifier.width(Dimens.smallSpacer))
+                    Text(
+                        text = trailingText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
+    )
+}
+
+@Composable
+fun ListHeader(
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable (RowScope.() -> Unit)? = null,
