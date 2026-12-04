@@ -427,6 +427,11 @@ impl IosTunnelAdapter {
         udp: BoundUdpTransports,
         rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
     ) -> Result<Option<ActiveConnection>, TunnelError> {
+        // log::error!(
+        //     "🦀 socket route check to: {:?} ({:?})",
+        //     params.exit_peer.endpoint,
+        //     check_route(params.exit_peer.endpoint)
+        // );
         // 1. Create the TUN device from the fd handed over by iOS.
         let tun_dev = IosTunDevice::new(params.tun_fd, params.mtu, IosTunDevice::DEFAULT_BLOCKED)
             .map_err(TunnelError::TunnelDevice)?;

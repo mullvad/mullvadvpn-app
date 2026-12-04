@@ -94,8 +94,8 @@ pub async fn create_obfuscation(
         return Ok(None);
     };
     log::info!(
-        "Obfuscating the traffic towards {} with {}",
-        params.ingress_peer().endpoint,
+        "Obfuscating the traffic towards {:?} with {}",
+        params.ingress_peer().endpoints,
         obfuscation_type(&settings)
     );
 
@@ -125,7 +125,7 @@ fn obfuscation_type(settings: &tunnel_obfuscation::Settings) -> ObfuscationType 
 fn obfuscation_settings(
     params: &TunnelParameters,
 ) -> Result<Option<tunnel_obfuscation::Settings>, ObfuscationProxyError> {
-    let ingress_endpoint = params.ingress_peer().endpoint;
+    let ingress_endpoint = params.ingress_peer().endpoints[0];
 
     let settings = match &params.obfuscation {
         ObfuscationParameters::Off => return Ok(None),

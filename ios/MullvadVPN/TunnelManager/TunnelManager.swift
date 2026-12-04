@@ -45,6 +45,7 @@ actor TunnelManager {
     private var networkMonitor: NWPathMonitor?
     private var pendingNetworkPathUpdate: DispatchWorkItem?
     private static let networkPathUpdateDelay: DispatchTimeInterval = .seconds(5)
+    public private(set) var availablePaths: AvailablePaths
 
     private static let FOREGROUND_POLL_INTERVAL: Duration = .milliseconds(500)
     private static let BACKGROUND_POLL_INTERVAL: Duration = .seconds(5)
@@ -73,6 +74,13 @@ actor TunnelManager {
     fileprivate var _lastNEVPNStatus: NEVPNStatus = .invalid
 
     private var accountManager: AccountManager!
+    
+    public enum AvailablePaths {
+        case ipv4
+        case ipv6
+        case all
+        case none
+    }
 
     // MARK: - Custom executor
 
@@ -102,6 +110,7 @@ actor TunnelManager {
         self.operationQueue.underlyingQueue = internalQueue
         self.relaySelector = relaySelector
         self.settingsManager = settingsManager
+        self.availablePaths = .all
 
         self.accountManager = await AccountManager(
             operationQueue: operationQueue,
@@ -516,6 +525,7 @@ actor TunnelManager {
         try internalQueue.sync {
             try assumeIsolated { actor in
                 let retryAttempts = actor._tunnelStatus.observedState.connectionState?.connectionAttemptCount ?? 0
+                // print(Date(), "🦀 \(actor.availablePaths)" )
 
                 return try actor.relaySelector.selectRelays(
                     tunnelSettings: tunnelSettings,
@@ -727,9 +737,29 @@ actor TunnelManager {
         // Only act on network path updates when VPN is disconnected.
         // When VPN is up, the packet tunnel handles network changes internally.
         let status = _tunnel?.status ?? .disconnected
-        guard [.disconnected, .invalid].contains(status) else { return }
 
-        setDisconnectedState(networkPathStatus: path.status)
+        if path.status == .satisfied {
+            let newAvailable: AvailablePaths =
+                switch (path.supportsIPv4, path.supportsIPv6) {
+                case (true, true): .all
+                case (true, false): .ipv4
+                case (false, true): .ipv6
+                case _: .none
+                }
+
+            if newAvailable != .all && newAvailable != availablePaths {
+                // print("🦀 path changes in a dangerous way!")
+            }
+            availablePaths = newAvailable
+            print(Date(), "🦀 ipv4/6 availability: \(availablePaths)")
+        } else {
+            print(Date(), "🦀 blocked path: \(path)")
+            
+        }
+
+        if [.disconnected, .invalid].contains(status) {
+            setDisconnectedState(networkPathStatus: path.status)
+        }
     }
 
     fileprivate func prepareForVPNConfigurationDeletion() {
@@ -786,7 +816,6 @@ actor TunnelManager {
         let pathMonitor = NWPathMonitor(
             prohibitedInterfaceTypes: [.loopback, .other])
         pathMonitor.pathUpdateHandler = { path in
-            // if path.unsatisfiedReason
             Task {
                 await self.scheduleNetworkPathUpdate(path)
             }
@@ -897,6 +926,12 @@ actor TunnelManager {
                 networkPathStatus == .unsatisfied
                 ? .waitingForConnectivity(.noNetwork)
                 : .disconnected
+        }
+    }
+
+    private func updateRoutingAvailability(ipv4: Bool, ipv6: Bool) {
+        tunnel?.getTunnelStatus { status in
+            print("🦀 \(status.value?.blockedState)")
         }
     }
 
@@ -1025,6 +1060,7 @@ actor TunnelManager {
                 isDaita: connectionState.isDaitaEnabled
             )
         case let .error(blockedState):
+            // print("🦀 BLOCK BLOCK: \(blockedState)")
             return .error(blockedState.reason)
         case .initial, .disconnecting, .disconnected:
             return nil

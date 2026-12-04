@@ -102,7 +102,7 @@ extension RelaySelector {
         // Populate IPv6 relay endpoint when IPv6 is enabled
         // The packet tunnel provider will decide which endpoint to use based on the IP version setting
         let ipv6Relay =
-            ipVersion.isIPv6
+            ipVersion != .ipv4
             ? IPv6Endpoint(
                 ip: relayWithLocation.relay.ipv6AddrIn,
                 port: port

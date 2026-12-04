@@ -23,7 +23,7 @@ pub struct GotaTunPeer {
     /// Peer's WireGuard public key (32 bytes).
     pub public_key: Vec<u8>,
     /// Peer endpoint as "ip:port".
-    pub endpoint: String,
+    pub endpoints: Vec<String>,
 }
 
 /// Full tunnel configuration.
@@ -144,7 +144,13 @@ impl TunnelCallbackHandler for CallbackBridge {
 pub struct GotaTunTunnel {
     adapter: IosTunnelAdapter,
 }
-
+// pub fn check_route(address: SocketAddr) -> io::Result<()> {
+//     let unspecified: IpAddr = match address {
+//         SocketAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
+//         SocketAddr::V6(_) => Ipv6Addr::UNSPECIFIED.into(),
+//     };
+//     std::net::UdpSocket::bind((unspecified, 0))?.connect(address)
+// }
 #[uniffi::export]
 impl GotaTunTunnel {
     /// Start a tunnel with the given TUN file descriptor, config, and callbacks.
@@ -217,9 +223,13 @@ fn build_peer(
     peer: &GotaTunPeer,
     allowed_ips: Vec<IpNetwork>,
 ) -> Result<PeerParameters, GotaTunFfiError> {
+    let mut endpoints = Vec::new();
+    for endpoint in &peer.endpoints {
+        endpoints.push(parse(endpoint, "peer endpoint")?);
+    }
     Ok(PeerParameters {
         public_key: key32(&peer.public_key, "peer public key")?,
-        endpoint: parse(&peer.endpoint, "peer endpoint")?,
+        endpoints,
         allowed_ips,
     })
 }
@@ -251,7 +261,16 @@ fn build_tunnel_parameters(
     let entry_peer = config
         .entry_peer
         .as_ref()
-        .map(|peer| build_peer(peer, vec![IpNetwork::from(exit_peer.endpoint.ip())]))
+        .map(|peer| {
+            build_peer(
+                peer,
+                exit_peer
+                    .endpoints
+                    .iter()
+                    .map(|endpoint| IpNetwork::from(endpoint.ip()))
+                    .collect(),
+            )
+        })
         .transpose()?;
 
     Ok(TunnelParameters {

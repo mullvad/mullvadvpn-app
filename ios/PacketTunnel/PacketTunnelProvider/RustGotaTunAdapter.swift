@@ -65,13 +65,13 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     private static func makeFfiConfig(_ config: PacketTunnelCore.GotaTunConfig) -> MullvadRustRuntime.GotaTunConfig {
         let exitPeer = GotaTunPeer(
             publicKey: config.exitPeerPublicKey,
-            endpoint: config.exitPeerEndpoint
+            endpoints: config.exitPeerEndpoints
         )
 
         let entryPeer: GotaTunPeer? = {
-            guard let key = config.entryPeerPublicKey, let endpoint = config.entryPeerEndpoint
+            guard let key = config.entryPeerPublicKey, let endpoints = config.entryPeerEndpoints
             else { return nil }
-            return GotaTunPeer(publicKey: key, endpoint: endpoint)
+            return GotaTunPeer(publicKey: key, endpoints: endpoints)
         }()
 
         return MullvadRustRuntime.GotaTunConfig(

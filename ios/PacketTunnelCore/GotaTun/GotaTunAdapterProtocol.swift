@@ -51,9 +51,9 @@ public struct GotaTunConfig: Sendable {
     /// Client (device) public key, derived from privateKey.
     public let clientPublicKey: Data
     public let exitPeerPublicKey: Data
-    public let exitPeerEndpoint: String
+    public let exitPeerEndpoints: [String]
     public let entryPeerPublicKey: Data?
-    public let entryPeerEndpoint: String?
+    public let entryPeerEndpoints: [String]?
     public let isPostQuantum: Bool
     public let isDaitaEnabled: Bool
     /// How long to wait for the tunnel to establish connectivity (seconds).

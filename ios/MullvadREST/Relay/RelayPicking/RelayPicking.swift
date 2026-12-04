@@ -50,7 +50,7 @@ extension RelayPicking {
             obfuscation: obfuscation
         )
 
-        let selectedEndpoint = SelectedEndpoint(
+        let selectedEndpoints = SelectedEndpoint(
             socketAddress: socketAddress,
             ipv4Gateway: match.endpoint.ipv4Gateway,
             ipv6Gateway: match.endpoint.ipv6Gateway,
@@ -59,7 +59,7 @@ extension RelayPicking {
         )
 
         return SelectedRelay(
-            endpoint: selectedEndpoint,
+            endpoint: selectedEndpoints,
             hostname: match.relay.hostname,
             location: match.location,
             isIPOverridden: match.relay.isIPOverridden ?? false,
@@ -73,7 +73,7 @@ extension RelayPicking {
         match: RelaySelectorMatch,
         obfuscation: RelayObfuscation?,
         forceV4: Bool,
-    ) throws -> AnyIPEndpoint {
+    ) throws -> SelectedSocketAddress {
         // Try IPv6 first if preferred and available
         if tunnelSettings.ipVersion.isIPv6, !forceV4 {
             guard let ipv6Port = match.endpoint.ipv6Relay?.port else {
@@ -85,16 +85,37 @@ extension RelayPicking {
             }
 
             return .ipv6(IPv6Endpoint(ip: obfuscatedIpv6, port: ipv6Port))
-        }
-
-        // Fall back to IPv4
-        let ipv4Address =
-            if let obfuscation {
-                applyObfuscatedIpAddresses(match: match, obfuscation: obfuscation)
-            } else {
-                match.endpoint.ipv4Relay.ip
+        } else if tunnelSettings.ipVersion.isIPv4 {
+            // Fall back to IPv4
+            let ipv4Address =
+                if let obfuscation {
+                    applyObfuscatedIpAddresses(match: match, obfuscation: obfuscation)
+                } else {
+                    match.endpoint.ipv4Relay.ip
+                }
+            return .ipv4(IPv4Endpoint(ip: ipv4Address, port: match.endpoint.ipv4Relay.port))
+        } else {
+            var ipv6: IPv6Endpoint? = nil
+            if let ipv6Port = match.endpoint.ipv6Relay?.port,
+                let obfuscatedIpv6 = applyObfuscatedIpV6Addresses(match: match, obfuscation: obfuscation),
+                !forceV4 {
+                ipv6 = IPv6Endpoint(ip: obfuscatedIpv6, port: ipv6Port)
             }
-        return .ipv4(IPv4Endpoint(ip: ipv4Address, port: match.endpoint.ipv4Relay.port))
+
+            let ipv4Address =
+                if let obfuscation {
+                    applyObfuscatedIpAddresses(match: match, obfuscation: obfuscation)
+                } else {
+                    match.endpoint.ipv4Relay.ip
+                }
+            let ipv4 = IPv4Endpoint(ip: ipv4Address, port: match.endpoint.ipv4Relay.port)
+
+            if let ipv6 {
+                return .both(ipv4, ipv6)
+            } else {
+                return .ipv4(ipv4)
+            }
+        }
     }
 
     /// Converts WireGuardObfuscationState to ObfuscationMethod.

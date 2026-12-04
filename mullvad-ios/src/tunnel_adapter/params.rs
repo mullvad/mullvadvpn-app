@@ -52,7 +52,7 @@ impl TunnelParameters {
 
 pub struct PeerParameters {
     pub public_key: [u8; 32],
-    pub endpoint: SocketAddr,
+    pub endpoints: Vec<SocketAddr>,
     pub allowed_ips: Vec<IpNetwork>,
 }
 
@@ -70,10 +70,10 @@ pub enum ObfuscationParameters {
 pub(crate) mod tests {
     use super::*;
 
-    pub(crate) fn peer(endpoint: &str) -> PeerParameters {
+    pub(crate) fn peer(endpoints: &[&str]) -> PeerParameters {
         PeerParameters {
             public_key: [7u8; 32],
-            endpoint: endpoint.parse().unwrap(),
+            endpoints: endpoints.iter().map(|s| s.parse().unwrap()).collect(),
             allowed_ips: vec!["0.0.0.0/0".parse().unwrap()],
         }
     }
@@ -85,7 +85,7 @@ pub(crate) mod tests {
             ipv4_addr: Ipv4Addr::new(10, 0, 0, 2),
             ipv6_addr: "fd00::2".parse().unwrap(),
             mtu: 1280,
-            exit_peer: peer("1.2.3.4:51820"),
+            exit_peer: peer(&["1.2.3.4:51820"]),
             entry_peer: None,
             ipv4_gateway: Ipv4Addr::new(10, 64, 0, 1),
             establish_timeout_secs: 4,

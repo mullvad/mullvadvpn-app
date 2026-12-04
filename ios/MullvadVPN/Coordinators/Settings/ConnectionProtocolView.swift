@@ -74,7 +74,12 @@ struct ConnectionProtocolView: View {
                                         leadingView(for: state)
                                     },
                                     onSelect: {
-                                        settings.tunnelSettings.ipVersion = state
+                                        Task {
+                                            settings.tunnelSettings.ipVersion = option.id
+                                            await settingsInteractor.tunnelManager.updateSettings(
+                                                [.ipVersion(settings.tunnelSettings.ipVersion)]
+                                            )
+                                        }
                                     }
                                 )
                                 .id(option.id)

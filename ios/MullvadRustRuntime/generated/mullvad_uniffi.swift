@@ -2859,7 +2859,7 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
     /**
      * Peer endpoint as "ip:port".
      */
-    public let endpoint: String
+    public let endpoints: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2869,9 +2869,9 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
          */publicKey: Data, 
         /**
          * Peer endpoint as "ip:port".
-         */endpoint: String) {
+         */endpoints: [String]) {
         self.publicKey = publicKey
-        self.endpoint = endpoint
+        self.endpoints = endpoints
     }
 
     
@@ -2891,13 +2891,13 @@ public struct FfiConverterTypeGotaTunPeer: FfiConverterRustBuffer {
         return
             try GotaTunPeer(
                 publicKey: FfiConverterData.read(from: &buf), 
-                endpoint: FfiConverterString.read(from: &buf)
+                endpoints: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
     public static func write(_ value: GotaTunPeer, into buf: inout [UInt8]) {
         FfiConverterData.write(value.publicKey, into: &buf)
-        FfiConverterString.write(value.endpoint, into: &buf)
+        FfiConverterSequenceString.write(value.endpoints, into: &buf)
     }
 }
 
@@ -3859,6 +3859,31 @@ fileprivate struct FfiConverterOptionTypeGotaTunPeer: FfiConverterRustBuffer {
         case 1: return try FfiConverterTypeGotaTunPeer.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
     }
 }
 
