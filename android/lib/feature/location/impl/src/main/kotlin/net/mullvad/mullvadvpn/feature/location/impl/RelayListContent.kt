@@ -62,7 +62,10 @@ fun LazyListScope.relayListContent(
         @Composable
         (LazyItemScope.(listItem: RelayListItem.CustomListHeader) -> Unit) =
         {},
-    locationHeader: @Composable (LazyItemScope.() -> Unit) = { RelayLocationHeader() },
+    locationHeader: @Composable (LazyItemScope.(Int, Int) -> Unit) =
+        { filteredLocations, currentLocations ->
+            RelayLocationHeader(filteredLocations, currentLocations)
+        },
 ) {
     items(
         items = relayListItems,
@@ -96,7 +99,8 @@ fun LazyListScope.relayListContent(
                         )
 
                     is RelayListItem.CustomListFooter -> CustomListFooter(listItem)
-                    RelayListItem.LocationHeader -> locationHeader()
+                    is RelayListItem.LocationHeader ->
+                        locationHeader(listItem.filteredRelays, listItem.allRelays)
                     is RelayListItem.AutomaticEntryItem ->
                         AutomaticItem(
                             listItem,
@@ -379,11 +383,20 @@ private fun CustomListFooter(item: RelayListItem.CustomListFooter) {
 }
 
 @Composable
-private fun RelayLocationHeader() {
+private fun RelayLocationHeader(
+    filteredLocations: Int,
+    allLocations: Int,
+) {
     ListHeader(
         content = {
             Text(text = stringResource(R.string.all_locations), overflow = TextOverflow.Ellipsis)
         },
+        trailingText =
+            if (filteredLocations < allLocations) {
+                stringResource(R.string.showing_x_of_x, filteredLocations, allLocations)
+            } else {
+                null
+            },
     )
 }
 
