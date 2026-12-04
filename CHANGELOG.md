@@ -93,6 +93,7 @@ Line wrap the file at 100 chars.                                              Th
 - Fix "Failed to open named pipe" error.
 
 #### macOS
+- Reduce first-connection delays for newly started processes when split tunneling is enabled.
 - Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
   in-flight. This could cause several other issues like firewall state failing.
 

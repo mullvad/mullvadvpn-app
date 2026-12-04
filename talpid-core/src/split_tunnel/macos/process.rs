@@ -168,7 +168,40 @@ async fn parse_logger_status(
     }
 }
 
-/// Run until the process exits or `stop_rx` is signaled
+/// Read process events until the output closes or fails.
+async fn read_eslogger_output(
+    stdout: impl AsyncRead + Unpin,
+    states: ProcessStates,
+) -> Result<(), Error> {
+    let mut lines = BufReader::new(stdout).lines();
+    let reason = loop {
+        let line = match lines.next_line().await {
+            Ok(Some(line)) => line,
+            Ok(None) => break io::Error::other("eslogger output closed"),
+            Err(error) => break error,
+        };
+        match serde_json::from_str::<ESMessage>(&line) {
+            Ok(message) => {
+                let mut inner = states.inner.lock().unwrap();
+                let affected_pid = match &message.event {
+                    ESEvent::Fork(event) => event.child.audit_token.checked_pid(),
+                    ESEvent::Exec(_) | ESEvent::Exit {} => {
+                        message.process.audit_token.checked_pid()
+                    }
+                };
+                let notify = affected_pid.is_some_and(|pid| inner.pending.contains_key(&pid));
+                inner.handle_message(message);
+                if notify {
+                    states.changes.send_replace(());
+                }
+            }
+            Err(error) => log_parse_error_throttled(&line, error),
+        }
+    };
+    states.invalidate_pending("monitor output closed");
+    Err(Error::MonitorFailed(reason))
+}
+
 async fn handle_eslogger_output(
     mut proc: tokio::process::Child,
     states: ProcessStates,
@@ -177,47 +210,45 @@ async fn handle_eslogger_output(
     let stdout = proc.stdout.take().unwrap();
     let stderr = proc.stderr.take().unwrap();
 
-    // Parse each line from stdout as an ESMessage
-    tokio::spawn(async move {
-        let reader = BufReader::new(stdout);
-        let mut lines = reader.lines();
-
-        while let Ok(Some(line)) = lines.next_line().await {
-            // Each line from eslogger is a JSON object, one of several types of messages;
-            // see `ESMessage`
-            let val: ESMessage = match serde_json::from_str(&line) {
-                Ok(val) => val,
-                Err(error) => {
-                    log_parse_error_throttled(&line, error);
-                    continue;
-                }
-            };
-
-            let mut inner = states.inner.lock().unwrap();
-            inner.handle_message(val);
-        }
-    });
-
     // Store the most recent stderr line in case we need to return an error
-    let last_stderr = tokio::spawn(async move {
+    let last_stderr = Arc::new(Mutex::new(None));
+    let stderr_slot = last_stderr.clone();
+    let mut stderr_task = tokio::spawn(async move {
         let reader = BufReader::new(stderr);
         let mut lines = reader.lines();
-        let mut last_error = None;
 
         while let Ok(Some(line)) = lines.next_line().await {
-            last_error = Some(line);
+            *stderr_slot.lock().unwrap() = Some(line);
         }
-        last_error
     });
 
     // Wait for a stop signal or process exit
     let result = tokio::select! {
+        result = read_eslogger_output(stdout, states.clone()) => {
+            // EOF can arrive before the child writes its final diagnostic to stderr.
+            // Pending work was invalidated by the reader; bound the remaining wait.
+            if tokio::time::timeout(SHUTDOWN_TIMEOUT, async {
+                let _ = proc.wait().await;
+                let _ = (&mut stderr_task).await;
+            }).await.is_err() {
+                stderr_task.abort();
+            }
+            if let Some(last_error) = last_stderr.lock().unwrap().as_ref() {
+                log::error!("eslogger error: {last_error}");
+                if let Some(error) = parse_eslogger_error(last_error) {
+                    return Err(error);
+                }
+            }
+            result
+        },
         result = proc.wait() => {
+            states.invalidate_pending("monitor exited");
             match result {
                 Ok(status) => {
-                    if let Ok(Some(last_error)) = last_stderr.await {
+                    let _ = stderr_task.await;
+                    if let Some(last_error) = last_stderr.lock().unwrap().as_ref() {
                         log::error!("eslogger error: {last_error}");
-                        if let Some(error) = parse_eslogger_error(&last_error) {
+                        if let Some(error) = parse_eslogger_error(last_error) {
                             return Err(error);
                         }
                     }
@@ -227,6 +258,7 @@ async fn handle_eslogger_output(
             }
         }
         Ok(response_tx) = stop_rx => {
+            states.invalidate_pending("monitor stopped");
             if let Err(error) = proc.kill().await {
                 log::error!("Failed to kill eslogger: {error}");
             }
@@ -321,6 +353,15 @@ impl ProcessMonitorHandle {
 #[derive(Debug, Clone)]
 pub struct ProcessStates {
     inner: Arc<Mutex<InnerProcessStates>>,
+    changes: tokio::sync::watch::Sender<()>,
+}
+
+pub(super) struct PendingOwner(ProcessStates);
+
+impl Drop for PendingOwner {
+    fn drop(&mut self) {
+        self.0.inner.lock().unwrap().pending.clear();
+    }
 }
 
 /// Possible states of each process
@@ -338,14 +379,82 @@ pub enum ExclusionStatus {
 struct InnerProcessStates {
     processes: HashMap<pid_t, ProcessInfo>,
     exclude_paths: HashSet<PathBuf>,
+    pending: HashMap<pid_t, PendingExec>,
+    accepting_pending: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PendingExec {
+    Waiting,
+    Observed,
+    Invalid,
 }
 
 impl ProcessStates {
+    pub(super) fn pending_owner(&self) -> PendingOwner {
+        PendingOwner(self.clone())
+    }
+    pub(super) fn classify_or_admit(
+        &self,
+        pid: pid_t,
+        admit: impl FnOnce() -> bool,
+    ) -> ExclusionStatus {
+        let mut inner = self.inner.lock().unwrap();
+        match inner.processes.get(&pid) {
+            Some(info) if info.is_excluded() => ExclusionStatus::Excluded,
+            Some(_) => ExclusionStatus::Included,
+            None => {
+                if pid > 0
+                    && inner.accepting_pending
+                    && inner.pending.get(&pid) != Some(&PendingExec::Invalid)
+                    && admit()
+                {
+                    inner.register_pending(pid);
+                }
+                ExclusionStatus::Unknown
+            }
+        }
+    }
+    /// Return true when the bucket can be removed. The callback has only VPN access
+    /// and runs while the process-state lock excludes concurrent policy changes.
+    pub(super) fn finish_pending(&self, pid: pid_t, force: bool, send: impl FnOnce()) -> bool {
+        let mut inner = self.inner.lock().unwrap();
+        let state = inner.pending.get(&pid).copied();
+        let included = inner.processes.get(&pid).is_some_and(|p| !p.is_excluded());
+        let excluded = inner
+            .processes
+            .get(&pid)
+            .is_some_and(ProcessInfo::is_excluded);
+        match state {
+            Some(PendingExec::Observed) if included => send(),
+            Some(PendingExec::Waiting | PendingExec::Observed) if !force && !excluded => {
+                return false;
+            }
+            _ => (),
+        }
+        inner.pending.remove(&pid);
+        true
+    }
+    fn invalidate_pending(&self, reason: &'static str) {
+        let mut inner = self.inner.lock().unwrap();
+        let was_accepting_pending = inner.accepting_pending;
+        inner.invalidate_pending();
+        drop(inner);
+        if was_accepting_pending {
+            log::debug!("Split tunnel pending queue disabled: {reason}");
+        }
+        self.changes.send_replace(());
+    }
+    pub(super) fn subscribe_changes(&self) -> tokio::sync::watch::Receiver<()> {
+        self.changes.subscribe()
+    }
     /// Initialize process states
     fn new() -> Result<Self, Error> {
         let mut states = InnerProcessStates {
             processes: HashMap::new(),
             exclude_paths: HashSet::new(),
+            pending: HashMap::new(),
+            accepting_pending: true,
         };
 
         let processes = list_pids().map_err(Error::InitializePids)?;
@@ -357,11 +466,15 @@ impl ProcessStates {
 
         Ok(ProcessStates {
             inner: Arc::new(Mutex::new(states)),
+            changes: tokio::sync::watch::channel(()).0,
         })
     }
 
     pub fn exclude_paths(&self, paths: HashSet<PathBuf>) {
         let mut inner = self.inner.lock().unwrap();
+        for state in inner.pending.values_mut() {
+            *state = PendingExec::Invalid;
+        }
 
         for info in inner.processes.values_mut() {
             // Remove no-longer excluded paths from exclusion list
@@ -380,6 +493,8 @@ impl ProcessStates {
         }
 
         inner.exclude_paths = paths;
+        drop(inner);
+        self.changes.send_replace(());
     }
 
     pub fn get_process_status(&self, pid: pid_t) -> ExclusionStatus {
@@ -393,6 +508,21 @@ impl ProcessStates {
 }
 
 impl InnerProcessStates {
+    fn invalidate_pending(&mut self) {
+        self.accepting_pending = false;
+        for state in self.pending.values_mut() {
+            *state = PendingExec::Invalid;
+        }
+    }
+    fn register_pending(&mut self, pid: pid_t) {
+        self.pending.entry(pid).or_insert(PendingExec::Waiting);
+    }
+
+    #[cfg(test)]
+    fn pending_exec_observed(&self, pid: pid_t) -> bool {
+        self.pending.get(&pid) == Some(&PendingExec::Observed)
+    }
+
     fn handle_message(&mut self, msg: ESMessage) {
         let Some(pid) = msg.process.audit_token.checked_pid() else {
             log::trace!("eslogger returned bad pid: {msg:?}");
@@ -416,6 +546,9 @@ impl InnerProcessStates {
 
         if self.processes.contains_key(&pid) {
             log::error!("Conflicting pid! State already contains {pid}");
+            if let Some(state) = self.pending.get_mut(&pid) {
+                *state = PendingExec::Invalid;
+            }
         }
 
         // Inherit exclusion status from parent
@@ -444,11 +577,20 @@ impl InnerProcessStates {
             return;
         };
         if msg.target.executable.path_truncated {
+            if let Some(state) = self.pending.get_mut(&pid) {
+                *state = PendingExec::Invalid;
+            }
             log::error!(
                 "Ignoring process {pid} with truncated path: {}",
                 msg.target.executable.path
             );
             return;
+        }
+
+        if let Some(state) = self.pending.get_mut(&pid)
+            && *state == PendingExec::Waiting
+        {
+            *state = PendingExec::Observed;
         }
 
         info.exec_path = PathBuf::from(msg.target.executable.path);
@@ -466,6 +608,9 @@ impl InnerProcessStates {
     }
 
     fn handle_exit(&mut self, pid: pid_t) {
+        if let Some(state) = self.pending.get_mut(&pid) {
+            *state = PendingExec::Invalid;
+        }
         if self.processes.remove(&pid).is_none() {
             log::error!("exit syscall for unknown pid {pid}");
         }
@@ -696,6 +841,479 @@ mod test {
     use talpid_platform_metadata::MacosVersion;
     use tokio::io::{AsyncWriteExt, simplex};
 
+    #[test]
+    fn pending_pid_is_not_eligible_after_fork_until_exec_is_observed() {
+        let mut inner = InnerProcessStates {
+            processes: HashMap::new(),
+            exclude_paths: HashSet::new(),
+            pending: HashMap::new(),
+            accepting_pending: true,
+        };
+        inner
+            .processes
+            .insert(10, ProcessInfo::included("/parent".into()));
+        inner.register_pending(11);
+        inner.handle_fork(
+            10,
+            "/parent".into(),
+            ESForkEvent {
+                child: ESForkChild {
+                    audit_token: ESAuditToken { pid: 11 },
+                },
+            },
+        );
+        assert!(!inner.pending_exec_observed(11));
+        inner.handle_exec(
+            11,
+            ESExecEvent {
+                target: EsExecTarget {
+                    executable: EsExecTargetExecutable {
+                        path: "/child".into(),
+                        path_truncated: false,
+                    },
+                },
+            },
+        );
+        assert!(inner.pending_exec_observed(11));
+        inner.handle_exit(11);
+        assert!(!inner.pending_exec_observed(11));
+    }
+
+    #[test]
+    fn truncated_exec_invalidates_a_previously_observed_pending_execution() {
+        let mut inner = InnerProcessStates {
+            processes: HashMap::new(),
+            exclude_paths: HashSet::new(),
+            pending: HashMap::new(),
+            accepting_pending: true,
+        };
+        inner
+            .processes
+            .insert(11, ProcessInfo::included("/parent".into()));
+        inner.register_pending(11);
+        let event = |truncated| ESExecEvent {
+            target: EsExecTarget {
+                executable: EsExecTargetExecutable {
+                    path: "/child".into(),
+                    path_truncated: truncated,
+                },
+            },
+        };
+        inner.handle_exec(11, event(false));
+        assert!(inner.pending_exec_observed(11));
+        inner.handle_exec(11, event(true));
+        assert!(!inner.pending_exec_observed(11));
+    }
+
+    #[test]
+    fn exclusion_changes_invalidate_older_pending_decisions() {
+        let mut inner = InnerProcessStates {
+            processes: HashMap::new(),
+            exclude_paths: HashSet::new(),
+            pending: HashMap::new(),
+            accepting_pending: true,
+        };
+        inner
+            .processes
+            .insert(11, ProcessInfo::included("/child".into()));
+        inner.register_pending(11);
+        inner.handle_exec(
+            11,
+            ESExecEvent {
+                target: EsExecTarget {
+                    executable: EsExecTargetExecutable {
+                        path: "/child".into(),
+                        path_truncated: false,
+                    },
+                },
+            },
+        );
+        assert!(inner.pending_exec_observed(11));
+        let states = ProcessStates {
+            inner: Arc::new(Mutex::new(inner)),
+            changes: tokio::sync::watch::channel(()).0,
+        };
+        states.exclude_paths(HashSet::from([PathBuf::from("/child")]));
+        assert!(!states.inner.lock().unwrap().pending_exec_observed(11));
+    }
+
+    #[tokio::test]
+    async fn policy_change_wakes_pending_consumer() {
+        let states = ProcessStates::new().unwrap();
+        let mut changes = states.subscribe_changes();
+        states.exclude_paths(HashSet::new());
+        assert!(matches!(
+            tokio::time::timeout(Duration::from_millis(100), changes.changed()).await,
+            Ok(Ok(()))
+        ));
+    }
+
+    #[tokio::test]
+    async fn monitor_eof_invalidates_pending_and_wakes_consumer() {
+        let states = ProcessStates::new().unwrap();
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner.register_pending(42);
+        }
+        let mut changes = states.subscribe_changes();
+        assert!(read_eslogger_output(&[][..], states.clone()).await.is_err());
+        assert_eq!(
+            states.inner.lock().unwrap().pending.get(&42),
+            Some(&PendingExec::Invalid)
+        );
+        assert!(matches!(
+            tokio::time::timeout(Duration::from_millis(100), changes.changed()).await,
+            Ok(Ok(()))
+        ));
+        assert!(matches!(
+            states.classify_or_admit(1234567, || true),
+            ExclusionStatus::Unknown
+        ));
+        assert!(!states.inner.lock().unwrap().pending.contains_key(&1234567));
+    }
+
+    #[tokio::test]
+    async fn malformed_event_does_not_prevent_later_process_events() {
+        let states = ProcessStates::new().unwrap();
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner
+                .processes
+                .insert(1234567, ProcessInfo::included("/child".into()));
+            inner.register_pending(1234567);
+        }
+        let input = b"not json\n{\"version\":9,\"process\":{\"audit_token\":{\"pid\":1234567},\"executable\":{\"path\":\"/child\"}},\"event\":{\"exit\":{}}}\n";
+        assert!(
+            read_eslogger_output(input.as_slice(), states.clone())
+                .await
+                .is_err()
+        );
+        let inner = states.inner.lock().unwrap();
+        assert!(!inner.processes.contains_key(&1234567));
+        assert_eq!(inner.pending.get(&1234567), Some(&PendingExec::Invalid));
+    }
+
+    #[tokio::test]
+    async fn stdout_eof_preserves_full_disk_access_diagnostic() {
+        let mut command = tokio::process::Command::new("/bin/sh");
+        command
+            .args([
+                "-c",
+                "exec 1>&-; IFS= read -r signal; echo ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED >&2",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .kill_on_drop(true);
+        let mut child = command.spawn().unwrap();
+        let mut stdin = child.stdin.take().unwrap();
+        let (_tx, rx) = oneshot::channel();
+        let states = ProcessStates::new().unwrap();
+        let mut changes = states.subscribe_changes();
+        let monitor = tokio::spawn(handle_eslogger_output(child, states, rx));
+        tokio::time::timeout(Duration::from_secs(2), changes.changed())
+            .await
+            .expect("stdout EOF was not observed")
+            .unwrap();
+        stdin.write_all(b"continue\n").await.unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(5), monitor)
+            .await
+            .expect("monitor did not finish")
+            .unwrap();
+        assert!(matches!(result, Err(Error::NeedFullDiskPermissions)));
+    }
+
+    #[tokio::test]
+    async fn unrelated_process_event_does_not_wake_pending_consumer() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        states
+            .inner
+            .lock()
+            .unwrap()
+            .processes
+            .insert(pid, ProcessInfo::included("/child".into()));
+        let changes = states.subscribe_changes();
+        let (reader, mut writer) = simplex(2048);
+        let monitor = tokio::spawn(read_eslogger_output(reader, states.clone()));
+        writer.write_all(b"{\"version\":9,\"process\":{\"audit_token\":{\"pid\":1234567},\"executable\":{\"path\":\"/child\"}},\"event\":{\"exit\":{}}}\n").await.unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while states.inner.lock().unwrap().processes.contains_key(&pid) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .expect("exit event was not processed");
+        assert!(!changes.has_changed().unwrap());
+        monitor.abort();
+        let _ = monitor.await;
+    }
+
+    #[tokio::test]
+    async fn sequence_gap_does_not_invalidate_unrelated_pending_packet() {
+        // Sequence numbers are ignored; a gap must not invalidate pending packets.
+        let states = ProcessStates::new().unwrap();
+        let pending_pid = 1234568;
+        let event_pid = 1234567;
+        states.classify_or_admit(pending_pid, || true);
+        states.classify_or_admit(event_pid, || true);
+        let mut changes = states.subscribe_changes();
+        let (reader, mut writer) = simplex(2048);
+        let monitor = tokio::spawn(read_eslogger_output(reader, states.clone()));
+        let event = |sequence, pid| {
+            format!(
+                "{{\"version\":9,\"global_seq_num\":{sequence},\"process\":{{\"audit_token\":{{\"pid\":{pid}}},\"executable\":{{\"path\":\"/child\"}}}},\"event\":{{\"exit\":{{}}}}}}\n"
+            )
+        };
+        writer
+            .write_all(format!("{}{}", event(1, 1234569), event(3, event_pid)).as_bytes())
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            loop {
+                if states.inner.lock().unwrap().pending.get(&event_pid)
+                    == Some(&PendingExec::Invalid)
+                {
+                    break;
+                }
+                changes.changed().await.unwrap();
+            }
+        })
+        .await
+        .expect("exit event was not processed");
+        assert_eq!(
+            states.inner.lock().unwrap().pending.get(&pending_pid),
+            Some(&PendingExec::Waiting)
+        );
+        monitor.abort();
+        let _ = monitor.await;
+    }
+
+    #[test]
+    fn pending_release_waits_for_exec_and_uses_vpn_callback_only() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        assert!(matches!(
+            states.classify_or_admit(pid, || true),
+            ExclusionStatus::Unknown
+        ));
+        let mut sent = false;
+        assert!(!states.finish_pending(pid, false, || sent = true));
+        assert!(!sent);
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner
+                .processes
+                .insert(pid, ProcessInfo::included("/parent".into()));
+            inner.handle_exec(
+                pid,
+                ESExecEvent {
+                    target: EsExecTarget {
+                        executable: EsExecTargetExecutable {
+                            path: "/child".into(),
+                            path_truncated: false,
+                        },
+                    },
+                },
+            );
+        }
+        assert!(states.finish_pending(pid, false, || sent = true));
+        assert!(sent);
+    }
+
+    #[test]
+    fn rejected_admission_does_not_leave_a_stale_pid_registration() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        assert!(matches!(
+            states.classify_or_admit(pid, || false),
+            ExclusionStatus::Unknown
+        ));
+        assert!(!states.inner.lock().unwrap().pending.contains_key(&pid));
+        assert!(matches!(
+            states.classify_or_admit(pid, || true),
+            ExclusionStatus::Unknown
+        ));
+        assert!(states.inner.lock().unwrap().pending.contains_key(&pid));
+    }
+
+    #[test]
+    fn invalid_pending_bucket_rejects_later_unknown_packet_for_same_pid() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        states.classify_or_admit(pid, || true);
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner.invalidate_pending();
+            inner.accepting_pending = true;
+        }
+        let mut admitted = false;
+        assert!(matches!(
+            states.classify_or_admit(pid, || {
+                admitted = true;
+                true
+            }),
+            ExclusionStatus::Unknown
+        ));
+        assert!(!admitted);
+        assert_eq!(
+            states.inner.lock().unwrap().pending.get(&pid),
+            Some(&PendingExec::Invalid)
+        );
+    }
+
+    #[test]
+    fn stopping_queue_owner_removes_outstanding_registrations() {
+        let states = ProcessStates::new().unwrap();
+        let owner = states.pending_owner();
+        states.classify_or_admit(1234567, || true);
+        drop(owner);
+        assert!(!states.inner.lock().unwrap().pending.contains_key(&1234567));
+    }
+
+    #[test]
+    fn pending_coordinator_forwards_in_order_after_exec_and_drops_expired() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        let now = Instant::now();
+        let mut pending = super::super::pending::Pending::new();
+        states.classify_or_admit(pid, || {
+            pending.push(pid, 'a', 1, now - Duration::from_millis(1))
+        });
+        states.classify_or_admit(pid, || {
+            pending.push(pid, 'b', 1, now + Duration::from_secs(1))
+        });
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner
+                .processes
+                .insert(pid, ProcessInfo::included("/parent".into()));
+            inner.handle_exec(
+                pid,
+                ESExecEvent {
+                    target: EsExecTarget {
+                        executable: EsExecTargetExecutable {
+                            path: "/child".into(),
+                            path_truncated: false,
+                        },
+                    },
+                },
+            );
+        }
+        let mut forwarded = Vec::new();
+        assert!(super::super::tun::flush_pending_with(
+            &states,
+            &mut pending,
+            pid,
+            false,
+            |packet, _deadline| forwarded.push(packet)
+        ));
+        assert_eq!(forwarded, vec!['b']);
+    }
+
+    #[test]
+    fn pending_coordinator_drops_waiting_packet_before_known_packet_is_routed() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        let mut pending = super::super::pending::Pending::new();
+        states.classify_or_admit(pid, || {
+            pending.push(pid, 'a', 1, Instant::now() + Duration::from_secs(1))
+        });
+        let mut forwarded = Vec::new();
+        assert!(super::super::tun::flush_pending_with(
+            &states,
+            &mut pending,
+            pid,
+            true,
+            |packet, _deadline| forwarded.push(packet)
+        ));
+        forwarded.push('b');
+        assert_eq!(forwarded, vec!['b']);
+        assert!(!pending.contains_pid(pid));
+    }
+
+    #[test]
+    fn pending_coordinator_never_forwards_excluded_process_packet() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        states.exclude_paths(HashSet::from([PathBuf::from("/excluded")]));
+        let mut pending = super::super::pending::Pending::new();
+        states.classify_or_admit(pid, || {
+            pending.push(pid, 'a', 1, Instant::now() + Duration::from_secs(1))
+        });
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner
+                .processes
+                .insert(pid, ProcessInfo::included("/parent".into()));
+            inner.handle_exec(
+                pid,
+                ESExecEvent {
+                    target: EsExecTarget {
+                        executable: EsExecTargetExecutable {
+                            path: "/excluded".into(),
+                            path_truncated: false,
+                        },
+                    },
+                },
+            );
+        }
+        let mut forwarded = Vec::new();
+        assert!(super::super::tun::flush_pending_with(
+            &states,
+            &mut pending,
+            pid,
+            false,
+            |packet, _deadline| forwarded.push(packet)
+        ));
+        assert!(forwarded.is_empty());
+        assert!(!pending.contains_pid(pid));
+    }
+
+    #[test]
+    fn included_exec_can_release_then_later_excluded_exec_changes_route() {
+        let states = ProcessStates::new().unwrap();
+        let pid = 1234567;
+        states.exclude_paths(HashSet::from([PathBuf::from("/excluded")]));
+        let mut pending = super::super::pending::Pending::new();
+        states.classify_or_admit(pid, || {
+            pending.push(pid, 'a', 1, Instant::now() + Duration::from_secs(1))
+        });
+        let event = |path: &str| ESExecEvent {
+            target: EsExecTarget {
+                executable: EsExecTargetExecutable {
+                    path: path.into(),
+                    path_truncated: false,
+                },
+            },
+        };
+        {
+            let mut inner = states.inner.lock().unwrap();
+            inner
+                .processes
+                .insert(pid, ProcessInfo::included("/parent".into()));
+            inner.handle_exec(pid, event("/included"));
+        }
+        let mut vpn_packets = Vec::new();
+        assert!(super::super::tun::flush_pending_with(
+            &states,
+            &mut pending,
+            pid,
+            false,
+            |packet, _| vpn_packets.push(packet)
+        ));
+        assert_eq!(vpn_packets, vec!['a']);
+        states
+            .inner
+            .lock()
+            .unwrap()
+            .handle_exec(pid, event("/excluded"));
+        assert!(matches!(
+            states.get_process_status(pid),
+            ExclusionStatus::Excluded
+        ));
+    }
+
     /// A mock-version of std{out,err}. [tokio::io::SimplexStream] implements [AsyncRead], so it can be used to test
     /// [parse_logger_status].
     fn output(msg: &'static str, lag: Duration) -> impl AsyncRead + Unpin + Send + 'static {
@@ -734,6 +1352,9 @@ mod test {
 
         for s in esmessages {
             let result = serde_json::from_str::<ESMessage>(s);
+            if result.is_ok() {
+                assert!(serde_json::from_str::<ESMessage>(s).is_ok());
+            }
             insta::assert_debug_snapshot!((s, result));
         }
     }
