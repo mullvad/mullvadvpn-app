@@ -81,7 +81,9 @@ abstract class EndToEndTest {
                         InstrumentationRegistry.getInstrumentation()
                             .uiAutomation
                             .grantRuntimePermission(
-                                InstrumentationRegistry.getInstrumentation().targetContext.packageName,
+                                InstrumentationRegistry.getInstrumentation()
+                                    .targetContext
+                                    .packageName,
                                 Manifest.permission.ACCESS_LOCAL_NETWORK,
                             )
                     }
