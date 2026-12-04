@@ -139,8 +139,6 @@ service ManagementService {
   // Return a JSON blob containing all overridable settings, if there are any
   rpc ExportJsonSettings(google.protobuf.Empty) returns (google.protobuf.StringValue) {}
 
-  // Get current feature indicators
-  rpc GetFeatureIndicators(google.protobuf.Empty) returns (FeatureIndicators) {}
 
   // Debug features
   rpc DisableRelay(google.protobuf.StringValue) returns (google.protobuf.Empty) {}
@@ -338,16 +336,39 @@ message ErrorState {
 
 message TunnelState {
   message Disconnected {
-    GeoIpLocation disconnected_location = 1;
-    bool locked_down = 2;
+    bool locked_down = 1;
   }
   message Connecting {
-    TunnelStateRelayInfo relay_info = 1;
-    FeatureIndicators feature_indicators = 2;
+    message Multihop {
+        // The connecting state may multiplex several obfuscated connections for the first relay
+        ObfuscationMultiplexer entry_endpoint = 1;
+        // The exit is always a wireugard endpoint
+        Endpoint exit_endpoint = 2;
+        // Whether multihop was applied automatically by the "when needed" setting
+        bool multihop_auto = 3;
+    }
+    oneof hop {
+        // The connecting state may multiplex several obfuscated connections for the first relay
+        ObfuscationMultiplexer singlehop = 1;
+        Multihop multihop = 2;
+    }
+    ConnectionInfo connection_info = 3;
   }
   message Connected {
-    TunnelStateRelayInfo relay_info = 1;
-    FeatureIndicators feature_indicators = 2;
+    message MultihopEndpoint {
+        // The connecting state uses a single obfuscated endpoint for the first relay
+        ObfuscationEndpoint entry_endpoint = 1;
+        // The exit is always a wireugard endpoint
+        Endpoint exit_endpoint = 2;
+        // Whether multihop was applied automatically by the "when needed" setting
+        bool multihop_auto = 3;
+    }
+    oneof hop {
+        // The connecting state uses a single obfuscated endpoint for the first relay
+        ObfuscationEndpoint singlehop_endpoint = 1;
+        MultihopEndpoint multihop = 2;
+    }
+    ConnectionInfo connection_info = 3;
   }
   message Disconnecting { AfterDisconnect after_disconnect = 1; }
   message Error { ErrorState error_state = 1; }
@@ -359,57 +380,24 @@ message TunnelState {
     Disconnecting disconnecting = 4;
     Error error = 5;
   }
+  VisibleGeoIpLocation visible_geo_ip_location = 6;
 }
 
-message TunnelStateRelayInfo {
-  TunnelEndpoint tunnel_endpoint = 1;
-  GeoIpLocation location = 2;
+message ConnectionInfo {
+  TunnelMetadata tunnel_metadata = 1;
+  bool quantum_resistant = 2;
+  bool daita = 3;
+  bool split_tunneling = 4;
+  bool lockdown_mode = 5;
+  bool lan_sharing = 6;
+  bool dns_content_blockers = 7;
+  bool custom_dns = 8;
+  bool server_ip_override = 9;
+  bool custom_mtu = 10;
+  bool custom_vpn = 11;
 }
 
-message TunnelEndpoint {
-  string address = 1;
-  TransportProtocol protocol = 2;
-  bool quantum_resistant = 3;
-  ObfuscationInfo obfuscation = 4;
-  Endpoint entry_endpoint = 5;
-  TunnelMetadata tunnel_metadata = 6;
-  bool daita = 7;
-}
-
-message FeatureIndicators { repeated FeatureIndicator active_features = 1; }
-
-enum FeatureIndicator {
-  QUANTUM_RESISTANCE = 0;
-  MULTIHOP = 1;
-  SPLIT_TUNNELING = 2;
-  LOCKDOWN_MODE = 3;
-  WIREGUARD_PORT = 4;
-  UDP_2_TCP = 5;
-  SHADOWSOCKS = 6;
-  QUIC = 7;
-  LWO = 8;
-  LAN_SHARING = 9;
-  DNS_CONTENT_BLOCKERS = 10;
-  CUSTOM_DNS = 11;
-  SERVER_IP_OVERRIDE = 12;
-  CUSTOM_MTU = 13;
-  DAITA = 14;
-  MULTIHOP_AUTO = 15;
-  CUSTOM_VPN = 16;
-}
-
-message ObfuscationInfo {
-  oneof type {
-    ObfuscationEndpoint single = 1;
-    MultiplexObfuscation multiple = 2;
-  }
-}
-
-message MultiplexObfuscation {
-  // optional direct endpoint
-  Endpoint direct = 1;
-  repeated ObfuscationEndpoint obfuscators = 2;
-}
+message ObfuscationMultiplexer { repeated ObfuscationEndpoint endpoints = 1; }
 
 message ObfuscationEndpoint {
   enum ObfuscationType {
@@ -417,35 +405,32 @@ message ObfuscationEndpoint {
     SHADOWSOCKS = 1;
     QUIC = 2;
     LWO = 3;
+    // Plain WireGuard, without any obfuscation.
+    DIRECT = 4;
   }
 
   Endpoint endpoint = 1;
-  ObfuscationType obfuscation_type = 2;
-}
-
-message Endpoint {
-  string address = 1;
   TransportProtocol protocol = 2;
+  ObfuscationType obfuscation_type = 3;
 }
 
-message GeoIpLocation {
+// No longer has transport protocol, that was a remnent from OpenVPN
+message Endpoint {
+  string socket_address = 1;
+  // Hostname of the relay that the endpoint belongs to
+  string hostname = 2;
+}
+
+// The users visible IP address and location, as determined by `https://am.i.mullvad.net/`
+message VisibleGeoIpLocation {
   optional string ipv4 = 1;
   optional string ipv6 = 2;
   string country = 3;
   optional string city = 4;
   double latitude = 5;
   double longitude = 6;
+  // Idicates if your exit IP belongs to a Mullvad relay.
   bool mullvad_exit_ip = 7;
-  // These fields is non-null when traffic is routed through an entry relay.
-  // City name of the entry relay. e.g. "Gothenburg".
-  optional string entry_city = 11;
-  // Country name of the entry relay. e.g. "Sweden".
-  optional string entry_country = 12;
-  // Country, city and hostname code of the entry relay. e.g. `se`, `got`, `se-got-wg-001`.
-  optional GeographicLocationConstraint entry_location = 13;
-  // These fields are non-null when tunnel state is connecting or connected.
-  // Country, city and hostname code of the entry relay. e.g. `se`, `got`, `se-got-wg-001`.
-  optional GeographicLocationConstraint location = 14;
 }
 
 message TunnelMetadata { string tunnel_interface = 1; }
