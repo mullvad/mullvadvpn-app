@@ -11,7 +11,7 @@ import SwiftUI
 
 struct MessageView: View {
     let message: Message
-    var font: Font = .mullvadSmall
+    var font: Font = .mullvadTiny
     @ScaledMetric var iconSize = 18.0
 
     var body: some View {
@@ -55,6 +55,11 @@ extension MessageView {
         struct Appearance {
             let foregroundColor: Color
             let icon: Icon
+
+            static let note: Self = .init(
+                foregroundColor: .mullvadTextSecondary,
+                icon: .none
+            )
 
             static let info: Self = .init(
                 foregroundColor: .mullvadTextPrimary,
