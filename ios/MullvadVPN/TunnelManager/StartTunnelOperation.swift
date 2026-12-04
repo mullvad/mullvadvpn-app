@@ -54,8 +54,11 @@ class StartTunnelOperation: ResultOperation<Void>, @unchecked Sendable {
             case .disconnected, .pendingReconnect, .waitingForConnectivity:
                 // Capture settings on internalQueue before entering async context.
                 let settings = interactor.settings
-                makeTunnelProviderAndStartTunnel(settings: settings) { error in
-                    self.finish(result: error.map { .failure($0) } ?? .success(()))
+                do {
+                    try await makeTunnelProviderAndStartTunnel(settings: settings)
+                    self.finish(result: .success(()))
+                } catch {
+                    self.finish(result: .failure(error))
                 }
 
             default:
@@ -64,20 +67,9 @@ class StartTunnelOperation: ResultOperation<Void>, @unchecked Sendable {
         }
     }
 
-    private func makeTunnelProviderAndStartTunnel(
-        settings: LatestTunnelSettings,
-        completionHandler: @escaping @Sendable (Error?) -> Void
-    ) {
-        makeTunnelProvider(settings: settings) { result in
-            Task {
-                do {
-                    try await self.startTunnel(tunnel: result.get(), settings: settings)
-                    completionHandler(nil)
-                } catch {
-                    completionHandler(error)
-                }
-            }
-        }
+    private func makeTunnelProviderAndStartTunnel(settings: LatestTunnelSettings) async throws {
+        let tunnel = try await makeTunnelProvider(settings: settings)
+        try await self.startTunnel(tunnel: tunnel, settings: settings)
     }
 
     private func startTunnel(tunnel: any TunnelProtocol, settings: LatestTunnelSettings) async throws {
@@ -106,30 +98,24 @@ class StartTunnelOperation: ResultOperation<Void>, @unchecked Sendable {
             )
         }
 
-        try tunnel.start(options: tunnelOptions.rawOptions())
+        try await tunnel.start(options: tunnelOptions.rawOptions())
     }
 
-    private func makeTunnelProvider(
-        settings: LatestTunnelSettings,
-        completionHandler: @escaping @Sendable (Result<any TunnelProtocol, Error>) -> Void
-    ) {
-        Task {
-            let tunnel: any TunnelProtocol
+    private func makeTunnelProvider(settings: LatestTunnelSettings) async throws -> any TunnelProtocol {
+        let tunnel =
             if let persistentTunnel = await interactor.getPersistentTunnel() {
-                tunnel = persistentTunnel
+                persistentTunnel
             } else {
-                tunnel = await interactor.createNewTunnel()
+                await interactor.createNewTunnel()
             }
 
-            let configuration = TunnelConfiguration(
-                includeAllNetworks: settings.includeAllNetworks.includeAllNetworksIsEnabled,
-                excludeLocalNetworks: settings.includeAllNetworks.localNetworkSharingIsEnabled
-            )
+        let configuration = TunnelConfiguration(
+            includeAllNetworks: settings.includeAllNetworks.includeAllNetworksIsEnabled,
+            excludeLocalNetworks: settings.includeAllNetworks.localNetworkSharingIsEnabled
+        )
 
-            tunnel.setConfiguration(configuration)
-            tunnel.saveToPreferences { error in
-                completionHandler(error.map { .failure($0) } ?? .success(tunnel))
-            }
-        }
+        await tunnel.setConfiguration(configuration)
+        try await tunnel.saveToPreferences()
+        return tunnel
     }
 }
