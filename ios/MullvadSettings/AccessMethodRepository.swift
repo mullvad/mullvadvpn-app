@@ -117,6 +117,22 @@ public class AccessMethodRepository: AccessMethodRepositoryProtocol, @unchecked 
             if notifyingAPI {
                 accessMethodsSubject.send(methodStore.accessMethods)
             }
+
+            // Switch only if the disabled method is currently in-used.
+            if !method.isEnabled,
+                currentAccessMethodSubject.value.id == method.id,
+                let currentIndex = methodStore.accessMethods.firstIndex(where: { $0.id == method.id })
+            {
+
+                let nextMethod = methodStore.accessMethods
+                    .dropFirst(currentIndex + 1)
+                    .first(where: { $0.isEnabled })
+
+                if let nextMethod {
+                    currentAccessMethodSubject.send(nextMethod)
+                }
+            }
+
         } catch {
             logger.error("Could not save access method: \(method) \nError: \(error)")
         }
