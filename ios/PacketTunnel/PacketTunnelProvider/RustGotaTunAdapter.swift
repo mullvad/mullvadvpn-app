@@ -89,20 +89,30 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
         )
     }
 
-    private static func makeObfuscation(_ config: PacketTunnelCore.GotaTunConfig) -> GotaTunObfuscation {
+    private static func makeObfuscation(
+        _ config: PacketTunnelCore.GotaTunConfig,
+        _ ingressPeer: GotaTunPeer
+    ) -> [GotaTunObfuscation] {
         switch config.obfuscationMethod {
         case .off:
-            return .off
+            return ingressPeer.endpoints.map { .direct(endpoint: $0) }
         case .udpOverTcp:
-            return .udpOverTcp
+            return [
+                .udpOverTcp
+            ]
         case .shadowsocks:
-            return .shadowsocks
+            return [
+                .shadowsocks
+            ]
         case let .quic(hostname, token):
-            return .quic(hostname: hostname, token: token)
+            return [
+                .quic(hostname: hostname, token: token)
+            ]
         case .lwo:
             // LWO obfuscates the handshake with the ingress relay's key.
-            let ingressPeerKey = config.entryPeerPublicKey ?? config.exitPeerPublicKey
-            return .lwo(serverPublicKey: ingressPeerKey)
+            return [
+                .lwo(serverPublicKey: config.entryPeerPublicKey ?? config.exitPeerPublicKey)
+            ]
         }
     }
 }
