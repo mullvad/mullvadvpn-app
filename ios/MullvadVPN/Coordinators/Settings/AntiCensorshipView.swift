@@ -15,6 +15,7 @@ struct AntiCensorshipView: View {
     let settingsInteractor: VPNSettingsInteractor
     @Bindable var settings: ObservableVPNSettings
     let itemFactory = SegmentedListItemFactory()
+    @State private var scrollId: String?
 
     struct Option: Identifiable {
         typealias ID = String
@@ -37,14 +38,12 @@ struct AntiCensorshipView: View {
         ]
 
     var body: some View {
-        ScrollViewReader { proxy in
-            antiCensorshipViewContents()
-                .onAppear {
-                    forceScrollToSection(proxy: proxy)
-                }
-        }
-        .navigationTitle("Anti-censorship")
-        .background(Color(.secondaryColor))
+        antiCensorshipViewContents()
+            .onAppear {
+                forceScrollToSection()
+            }
+            .navigationTitle("Anti-censorship")
+            .background(Color(.secondaryColor))
     }
 
     @ViewBuilder
@@ -97,10 +96,12 @@ struct AntiCensorshipView: View {
             .padding(.trailing, UIMetrics.contentInsets.right)
             .padding(.bottom, UIMetrics.contentInsets.bottom)
         }
+        .background(Color.mullvadBackground.ignoresSafeArea())
+        .scrollPosition(id: $scrollId, anchor: .center)
     }
 
-    func forceScrollToSection(proxy: ScrollViewProxy) {
-        proxy.scrollTo(settings.tunnelSettings.wireGuardObfuscation.state.description)
+    func forceScrollToSection() {
+        scrollId = settings.tunnelSettings.wireGuardObfuscation.state.description
     }
 
     func updateSettings() {
