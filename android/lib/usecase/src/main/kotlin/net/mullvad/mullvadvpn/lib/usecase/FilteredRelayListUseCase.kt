@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.map
 import net.mullvad.mullvadvpn.lib.common.util.isWhenNeededMultihop
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.FilteredCountry
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.RelayMetadataMap
+import net.mullvad.mullvadvpn.lib.common.util.relaylist.descendants
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filter
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
@@ -30,6 +31,8 @@ import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 data class FilteredCountries(
     val countries: List<RelayItem.Location.Country> = emptyList(),
     val relayMetadata: RelayMetadataMap = emptyMap(),
+    val relayListMetaData: RelayListMetaData =
+        RelayListMetaData(filteredRelays = countries.size, allRelays = countries.size),
 )
 
 class FilteredRelayListUseCase(
@@ -97,7 +100,15 @@ class FilteredRelayListUseCase(
             val filtered = relayList.filter(partitions.relevantHostnames())
             val countries = filtered.map { it.country }
             val metadata = buildMap { filtered.map { it.relayMetadata }.forEach(::putAll) }
-            FilteredCountries(countries = countries, relayMetadata = metadata)
+            FilteredCountries(
+                countries = countries,
+                relayMetadata = metadata,
+                relayListMetaData =
+                    RelayListMetaData(
+                        filteredRelays = filtered.sumOf { it.country.descendants().size },
+                        allRelays = partitions.allRelaysSize(),
+                    ),
+            )
         }
 
     private fun RelayPartitions.relevantHostnames(): Map<PartitionHostname, NeedsOtherEntry> {
@@ -105,6 +116,8 @@ class FilteredRelayListUseCase(
             discards.filter { it.shouldBeShown() }.associate { it.hostname to false }
         return matches + discardsToShow
     }
+
+    private fun RelayPartitions.allRelaysSize() = matches.size + discards.size
 
     private fun DiscardedRelay.shouldBeShown(): Boolean =
         with(why) {
@@ -157,3 +170,8 @@ class FilteredRelayListUseCase(
             ownership = relaySettings.relayConstraints.ownership,
         )
 }
+
+data class RelayListMetaData(
+    val filteredRelays: Int,
+    val allRelays: Int,
+)

@@ -183,6 +183,7 @@ class SelectLocationListViewModelTest {
                         selectedByOtherEntryExitList = null,
                         expandedItems = emptySet(),
                         relayMetadata = emptyMap(),
+                        relayListMetaData = any(),
                     )
                 }
             }
@@ -309,7 +310,7 @@ class SelectLocationListViewModelTest {
             is RelayListItem.SectionDivider,
             is RelayListItem.CustomListHeader,
             is RelayListItem.AutomaticEntryItem,
-            RelayListItem.LocationHeader,
+            is RelayListItem.LocationHeader,
             RelayListItem.RecentsListHeader,
             RelayListItem.RecentsListFooter -> null
         }
