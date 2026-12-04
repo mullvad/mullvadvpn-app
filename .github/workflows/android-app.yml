@@ -103,9 +103,6 @@ on:
         description: Clean before building.
         type: boolean
         required: false
-  # Build if main is updated to ensure up-to-date caches are available
-  push:
-    branches: [main]
 
 permissions: {}
 
