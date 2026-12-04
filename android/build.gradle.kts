@@ -2,7 +2,6 @@ import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
 import utilities.PreBuildTask
 import utilities.appVersionProvider
 import utilities.isNonStableVersion
-import utilities.isReleaseBuild
 
 plugins {
     alias(libs.plugins.mullvad.utilities)
@@ -72,17 +71,6 @@ buildscript {
     }
 }
 
-allprojects {
-    apply(plugin = rootProject.libs.plugins.ktfmt.get().pluginId)
-
-    // Should be the same as ktfmt config in buildSrc/build.gradle.kts
-    configure<com.ncorti.ktfmt.gradle.KtfmtExtension> {
-        kotlinLangStyle()
-        maxWidth.set(100)
-        removeUnusedImports.set(true)
-    }
-}
-
 tasks.withType<DependencyUpdatesTask> {
     gradleReleaseChannel = "current"
     rejectVersionIf { candidate.version.isNonStableVersion() }
@@ -90,25 +78,16 @@ tasks.withType<DependencyUpdatesTask> {
 
 tasks.register("cleanAll") { dependsOn("clean", subprojects.map { "${it.path}:clean" }) }
 
-// The preflight configuration is done at the project root level to ensure
-// it runs before any other build tasks. This is a known limitation:
+// The preflight task is registered in the root project and settings.gradle.kts makes it
+// run before any other build tasks. This is a known limitation:
 // https://github.com/gradle/gradle/issues/29064
 //
 // The substringAfterLast split is used in order to catch both the plain
 // and fully qualified task names ("fdroidRelease" and ":app:fdroidRelease").
 val preflightSkipDirtyCheck =
     gradle.startParameter.taskNames.any { it.substringAfterLast(':') == "fdroidRelease" }
-val releasePreflight =
-    tasks.register<PreBuildTask>("releasePreflight") {
-        this.skipDirtyCheck.set(preflightSkipDirtyCheck)
-        this.versionName.set(appVersionProvider.map { it.name.value })
-    }
 
-if (isReleaseBuild()) {
-    allprojects {
-        tasks.configureEach {
-            if (name != "releasePreflight" && !name.contains("clean", ignoreCase = true))
-                dependsOn(releasePreflight)
-        }
-    }
+tasks.register<PreBuildTask>("releasePreflight") {
+    this.skipDirtyCheck.set(preflightSkipDirtyCheck)
+    this.versionName.set(appVersionProvider.map { it.name.value })
 }

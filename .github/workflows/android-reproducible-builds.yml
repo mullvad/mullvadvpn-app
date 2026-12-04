@@ -20,6 +20,7 @@ on:
       - 'dist-assets/android-version*'
       - 'android/src/main/play/release-notes/en-US/default.txt'
       - 'android/gradle/**'
+      - 'android/settings.gradle.kts'
       - 'flake*'
       - 'nix/android-*.nix'
       - 'nix/common-toolchain.nix'

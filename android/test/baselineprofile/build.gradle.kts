@@ -12,15 +12,9 @@ plugins {
 
 android {
     namespace = "net.mullvad.mullvadvpn.test.baselineprofile"
-    compileSdk = libs.versions.compile.sdk.major.get().toInt()
-    compileSdkMinor = libs.versions.compile.sdk.minor.get().toInt()
-    buildToolsVersion = libs.versions.build.tools.get()
-
     kotlin { compilerOptions { allWarningsAsErrors = true } }
 
     defaultConfig {
-        minSdk = 28
-        targetSdk = libs.versions.target.sdk.get().toInt()
         targetProjectPath = ":app"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

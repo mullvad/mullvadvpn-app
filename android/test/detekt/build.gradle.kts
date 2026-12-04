@@ -1,4 +1,8 @@
-plugins { kotlin("jvm") }
+plugins {
+    kotlin("jvm")
+    alias(libs.plugins.mullvad.ktfmt.config)
+    id("io.github.ben-manes.versions.contributor")
+}
 
 dependencies {
     compileOnly(libs.detekt.api)

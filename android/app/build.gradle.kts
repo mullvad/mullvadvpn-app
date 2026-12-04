@@ -46,15 +46,9 @@ val appVersion = appVersionProvider.get()
 
 android {
     namespace = "net.mullvad.mullvadvpn"
-    compileSdk = libs.versions.compile.sdk.major.get().toInt()
-    compileSdkMinor = libs.versions.compile.sdk.minor.get().toInt()
-    buildToolsVersion = libs.versions.build.tools.get()
-    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         applicationId = "net.mullvad.mullvadvpn"
-        minSdk = libs.versions.min.sdk.get().toInt()
-        targetSdk = libs.versions.target.sdk.get().toInt()
         versionCode = appVersion.code
         versionName = appVersion.name.value
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -161,13 +155,11 @@ android {
         // Workaround to include all instrumented tests in app module. Without this we'd have to
         // create an APK for each submodule and pass each on for testing with the orchestrator.
         getByName("androidTest") {
-            val instrumentedTests =
-                rootProject.subprojects
-                    .mapNotNull { subProject ->
-                        subProject.file("src/androidTest/kotlin").takeIf { it.exists() }
-                    }
-                    .map { it.absolutePath }
-            kotlin.directories.addAll(instrumentedTests)
+            kotlin.directories.addAll(
+                rootProject.subprojects.mapNotNull {
+                    it.projectDir.resolve("src/androidTest/kotlin").takeIf(File::exists)?.path
+                },
+            )
         }
     }
 
@@ -425,6 +417,7 @@ play {
     track = "internal"
     releaseStatus = ReleaseStatus.COMPLETED
     userFraction = 1.0
+    isolatedSingleProject = true
 }
 
 dependencies {

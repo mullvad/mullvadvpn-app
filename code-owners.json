@@ -48,7 +48,8 @@
     "scripts/check-apostrophe-style",
     "mullvad-jni/**",
     ".github/workflows/android-*",
-    "building/install-cyclonedx.sh"
+    "building/install-cyclonedx.sh",
+    "nix/android*"
   ],
   "appteam-lead": [
     ".github/pinact.yml",

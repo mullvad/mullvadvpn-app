@@ -16,11 +16,13 @@ let
     versions
     ;
 
-  compileSdkVersion = versions."compile-sdk-major";
-  compileSdkMinorVersion = versions."compile-sdk-minor" or "0";
-  buildToolsVersion = versions."build-tools";
-  minSdkVersion = versions."min-sdk";
-  ndkVersion = versions.ndk;
+  inherit (import ./android-gradle-settings-versions.nix { inherit (nixpkgs) lib; })
+    compileSdkVersion
+    compileSdkMinorVersion
+    buildToolsVersion
+    minSdkVersion
+    ndkVersion
+    ;
   jdk = pkgs."jdk${versions."jvm-toolchain"}";
 
   android-sdk =
