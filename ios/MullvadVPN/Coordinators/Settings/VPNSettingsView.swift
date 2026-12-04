@@ -80,6 +80,7 @@ struct VPNSettingsView: View {
                         .navigationTitle("DNS settings")
                         .scrollable(fill: [.horizontal, .vertical])
                         .background(Color.mullvadBackground)
+                        .withCustomBackButton()
                 },
                 leading: {
                     itemFactory.leading(
@@ -100,6 +101,7 @@ struct VPNSettingsView: View {
                             .navigationTitle("Server IP override")
                             .scrollable(fill: [.horizontal, .vertical])
                             .background(Color.mullvadBackground)
+                            .withCustomBackButton()
                         },
                         leading: {
                             itemFactory.leading(
@@ -131,6 +133,7 @@ struct VPNSettingsView: View {
                         options: [.automatic, .port51820, .port53]
                     )
                     .navigationTitle("WireGuard port")
+                    .withCustomBackButton()
                 },
                 leading: {
                     itemFactory.leading(
@@ -156,6 +159,7 @@ struct VPNSettingsView: View {
                                 settingsInteractor: settingsInteractor,
                                 settings: settings
                             )
+                            .withCustomBackButton()
                         },
                         leading: {
                             itemFactory.leading(
