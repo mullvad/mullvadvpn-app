@@ -22,7 +22,7 @@ pub struct TunnelParameters {
     pub establish_timeout_secs: u32,
     pub enable_pq: bool,
     pub enable_daita: bool,
-    pub obfuscation: ObfuscationParameters,
+    pub obfuscation: Vec<ObfuscationParameters>,
 }
 
 impl TunnelParameters {
@@ -59,7 +59,7 @@ pub struct PeerParameters {
 /// Obfuscation configuration for the tunnel.
 #[cfg_attr(test, derive(Debug))]
 pub enum ObfuscationParameters {
-    Off,
+    Direct { endpoint: SocketAddr },
     UdpOverTcp,
     Shadowsocks,
     Quic { hostname: String, token: String },
@@ -91,7 +91,7 @@ pub(crate) mod tests {
             establish_timeout_secs: 4,
             enable_pq: false,
             enable_daita: false,
-            obfuscation: ObfuscationParameters::Off,
+            obfuscation: Vec::new(),
         }
     }
 
