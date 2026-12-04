@@ -27,7 +27,7 @@ fun createSimpleRelayListItemList(
         }
     }
     add(RelayListItem.CustomListFooter(hasCustomList = customListItem.isNotEmpty()))
-    add(RelayListItem.LocationHeader)
+    add(RelayListItem.LocationHeader(0, 0))
     if (locationItems.isNotEmpty()) {
         locationItems.forEach { country ->
             val descendantIsSelected = country.descendants().any { it.id == selectedItem }

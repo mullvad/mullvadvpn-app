@@ -1,5 +1,6 @@
 package net.mullvad.mullvadvpn.lib.ui.component.relaylist
 
+import net.mullvad.mullvadvpn.lib.common.util.relaylist.relaysSize
 import net.mullvad.mullvadvpn.lib.model.CustomList
 import net.mullvad.mullvadvpn.lib.model.CustomListId
 import net.mullvad.mullvadvpn.lib.model.CustomListName
@@ -46,7 +47,6 @@ object RelayListItemPreviewData {
                 add(RelayListItem.CustomListFooter(hasCustomList = includeCustomLists))
             }
         }
-        add(RelayListItem.LocationHeader)
         val locations =
             listOf(
                 generateRelayItemCountry(
@@ -62,6 +62,12 @@ object RelayListItemPreviewData {
                     active = false,
                 ),
             )
+        add(
+            RelayListItem.LocationHeader(
+                locations.relaysSize(),
+                locations.relaysSize() + 1,
+            ),
+        )
         addAll(
             listOf(
                 RelayListItem.AutomaticEntryItem.RelayList(isSelected = false),

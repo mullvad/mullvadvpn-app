@@ -104,6 +104,7 @@ class SelectLocationListViewModel(
                 emptyLocationsRelayListItems(
                     relayListType = relayListType,
                     relayMetadata = filteredCountries.relayMetadata,
+                    relayListMetaData = filteredCountries.relayListMetaData,
                     customLists = customLists,
                     selectedByThisEntryExitList =
                         selectedItem.selectedByThisEntryExitList(relayListType),
@@ -115,6 +116,7 @@ class SelectLocationListViewModel(
                 val settings = settingsRepository.settingsUpdates.value
                 relayListItems(
                     relayCountries = filteredCountries.countries,
+                    relayListMetaData = filteredCountries.relayListMetaData,
                     relayMetadata =
                         filteredCountries.relayMetadata.withConnectedRelay(
                             connectedRelay =

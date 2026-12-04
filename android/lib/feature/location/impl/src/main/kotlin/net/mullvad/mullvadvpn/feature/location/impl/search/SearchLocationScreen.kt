@@ -293,7 +293,7 @@ fun SearchLocationScreen(
                                     },
                                 )
                             },
-                            locationHeader = {
+                            locationHeader = { _, _ ->
                                 ListHeader(
                                     content = {
                                         Text(

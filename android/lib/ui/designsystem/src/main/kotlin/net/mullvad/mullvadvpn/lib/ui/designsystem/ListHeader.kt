@@ -35,7 +35,7 @@ fun ListHeader(modifier: Modifier = Modifier, text: String, trailingText: String
     ListHeader(
         modifier = modifier,
         content = { Text(text = text) },
-        actions = {
+        trailingContent = {
             Spacer(Modifier.width(Dimens.smallSpacer))
             Text(
                 text = trailingText,
@@ -48,9 +48,34 @@ fun ListHeader(modifier: Modifier = Modifier, text: String, trailingText: String
 
 @Composable
 fun ListHeader(
+    modifier: Modifier = Modifier,
+    trailingText: String?,
+    content: @Composable () -> Unit,
+) {
+    ListHeader(
+        modifier = modifier,
+        content = content,
+        trailingContent =
+            if (trailingText != null) {
+                {
+                    Spacer(Modifier.width(Dimens.smallSpacer))
+                    Text(
+                        text = trailingText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                null
+            },
+    )
+}
+
+@Composable
+fun ListHeader(
     content: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    actions: @Composable (RowScope.() -> Unit)? = null,
+    trailingContent: @Composable (RowScope.() -> Unit)? = null,
 ) {
     ProvideContentColorTextStyle(
         MaterialTheme.colorScheme.onBackground,
@@ -71,7 +96,7 @@ fun ListHeader(
                         alpha = RelayListHeaderTokens.RelayListHeaderDividerAlpha,
                     ),
             )
-            actions?.invoke(this)
+            trailingContent?.invoke(this)
         }
     }
 }
@@ -87,7 +112,7 @@ private fun PreviewListHeader() =
         ListHeader(content = { Text("Header") })
         ListHeader(
             content = { Text("Header") },
-            actions = {
+            trailingContent = {
                 IconButton(onClick = {}) {
                     Icon(imageVector = Icons.Rounded.Edit, contentDescription = null)
                 }

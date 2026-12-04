@@ -662,4 +662,5 @@
     <string name="new_device_added_to_your_account">New device added to your account</string>
     <string name="up_to_five_devices_explanation">You can have up to 5 devices on one account at a time. Each device gets a name when logged in to help you tell them apart.</string>
     <string name="this_devices_name">This device’s name: <b>%1s</b></string>
+    <string name="showing_x_of_x">Showing %d of %d</string>
 </resources>
