@@ -82,7 +82,10 @@ duplicate = "2.0.1"
 ed25519-dalek = "3.0.0"
 either = "1.15.0"
 futures = "0.3.15"
-gotatun = { version = "0.10.3", default-features = false, features = ["aws-lc-rs"] }
+# gotatun = { version = "0.10.3", default-features = false, features = ["aws-lc-rs"] }
+gotatun = { git = "https://github.com/mullvad/gotatun", rev = "0ec6441a20693475ffe5694bd7bb64bf84c6ac31", default-features = false, features = [
+  "aws-lc-rs"
+] }
 hex = { version = "0.4" }
 hickory-proto = "0.26.1"
 hickory-resolver = { version = "0.26.1", default-features = false, features = ["tokio"] }
@@ -205,11 +208,12 @@ windows-result = "0.4.1"
 windows-sys = "0.61.2"
 winresource = "0.1.31"
 wmi = "0.18.1"
+x25519-dalek = "3.0.0"
 zbus = "6.0.0"
 # We cannot use zerocopy "0.8.32" or above due to https://github.com/google/zerocopy/issues/2880
 # TODO: Update the version when the issue is resolved
 zerocopy = "=0.8.31"
-zeroize = "1.8.2"
+zeroize = "1.9.2"
 
 [workspace.lints.clippy]
 allow_attributes = "warn"

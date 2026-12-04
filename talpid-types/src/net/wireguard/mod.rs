@@ -146,8 +146,10 @@ pub struct TunnelOptions {
     pub userspace: bool,
 }
 
-/// Wireguard x25519 private key
-#[derive(Clone, Zeroize, ZeroizeOnDrop)]
+/// Wireguard x25519 private key.
+///
+/// Will be zeroized on drop.
+#[derive(Clone)]
 pub struct PrivateKey(x25519_dalek::StaticSecret);
 
 impl PrivateKey {
