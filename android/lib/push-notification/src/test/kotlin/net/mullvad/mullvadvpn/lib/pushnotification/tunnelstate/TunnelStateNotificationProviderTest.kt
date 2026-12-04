@@ -1,21 +1,15 @@
 package net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate
 
-import android.content.Context
 import app.cash.turbine.test
-import arrow.core.left
-import arrow.core.right
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
 import java.time.ZonedDateTime
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
-import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.model.AccountNumber
 import net.mullvad.mullvadvpn.lib.model.Device
 import net.mullvad.mullvadvpn.lib.model.DeviceId
@@ -23,7 +17,6 @@ import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.GeoIpLocation
 import net.mullvad.mullvadvpn.lib.model.Notification
 import net.mullvad.mullvadvpn.lib.model.NotificationChannelId
-import net.mullvad.mullvadvpn.lib.model.NotificationId
 import net.mullvad.mullvadvpn.lib.model.NotificationTunnelState
 import net.mullvad.mullvadvpn.lib.model.NotificationUpdate
 import net.mullvad.mullvadvpn.lib.model.PrepareError
@@ -34,12 +27,11 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferences
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertInstanceOf
 
 private val FIXED_CREATION_DATE = ZonedDateTime.parse("2024-05-27T00:00:00Z")
 
 class TunnelStateNotificationProviderTest {
-
-    private lateinit var mockContext: Context
     private lateinit var connectionProxy: ConnectionProxy
     private lateinit var deviceRepository: DeviceRepository
     private lateinit var userPreferencesRepository: UserPreferencesRepository
@@ -48,7 +40,6 @@ class TunnelStateNotificationProviderTest {
     private lateinit var deviceStateFlow: MutableStateFlow<DeviceState>
     private lateinit var preferencesFlow: MutableStateFlow<UserPreferences>
 
-    private val testNotificationId = NotificationId(2)
     private val testChannelId = NotificationChannelId("test_channel")
 
     private lateinit var provider: TunnelStateNotificationProvider
@@ -66,10 +57,7 @@ class TunnelStateNotificationProviderTest {
     @OptIn(ExperimentalCoroutinesApi::class)
     @BeforeEach
     fun setup() {
-        mockkStatic(VPN_SERVICE_UTILS)
-
         // Initialize mocks and default behaviors
-        mockContext = mockk()
         connectionProxy = mockk()
         deviceRepository = mockk()
         userPreferencesRepository = mockk()
@@ -86,13 +74,9 @@ class TunnelStateNotificationProviderTest {
         every { deviceRepository.deviceState } returns deviceStateFlow
         every { userPreferencesRepository.preferencesFlow() } returns preferencesFlow
 
-        // Default behavior for prepareSafe()
-        every { mockContext.prepareVpnSafe() } returns Unit.right()
-
         // Initialize the class under test
         provider =
             TunnelStateNotificationProvider(
-                context = mockContext,
                 connectionProxy = connectionProxy,
                 deviceRepository = deviceRepository,
                 preferences = userPreferencesRepository,
@@ -106,15 +90,15 @@ class TunnelStateNotificationProviderTest {
         runTest {
             provider.notifications.test {
                 val initialItem = awaitItem()
-                assertTrue(initialItem is NotificationUpdate.Notify)
-                assertTrue(initialItem.value.state is NotificationTunnelState.Disconnected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(initialItem)
+                assertInstanceOf<NotificationTunnelState.Disconnected>(initialItem.value.state)
 
                 // When device state changes to LoggedOut
                 deviceStateFlow.value = DeviceState.LoggedOut
 
                 // Then a Cancel notification update is emitted
                 val cancelItem = awaitItem()
-                assertTrue(cancelItem is NotificationUpdate.Cancel)
+                assertInstanceOf<NotificationUpdate.Cancel>(cancelItem)
             }
         }
 
@@ -128,35 +112,8 @@ class TunnelStateNotificationProviderTest {
 
             // Then a Connected notification update is emitted
             val update = awaitItem()
-            assertTrue(update is NotificationUpdate.Notify)
-            assertTrue(update.value.state is NotificationTunnelState.Connected)
-        }
-    }
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    @Test
-    fun `should emit disconnected with prepare error when VPN is not prepared`() = runTest {
-        // Given VPN is not prepared
-        val prepareError = PrepareError.OtherAlwaysOnApp("OtherVPN")
-        every { mockContext.prepareVpnSafe() } returns prepareError.left()
-
-        provider =
-            TunnelStateNotificationProvider(
-                context = mockContext,
-                connectionProxy = connectionProxy,
-                deviceRepository = deviceRepository,
-                preferences = userPreferencesRepository,
-                channelId = testChannelId,
-                scope = CoroutineScope(UnconfinedTestDispatcher()),
-            )
-
-        provider.notifications.test {
-            val item = awaitItem() as NotificationUpdate.Notify<Notification.Tunnel>
-
-            // Then a Disconnected notification update is emitted with the prepare error
-            assertEquals(testNotificationId, item.notificationId)
-            val expectedState = NotificationTunnelState.Disconnected(prepareError)
-            assertEquals(expectedState, item.value.state)
+            assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update)
+            assertInstanceOf<NotificationTunnelState.Connected>(update.value.state)
         }
     }
 
@@ -186,12 +143,13 @@ class TunnelStateNotificationProviderTest {
 
                 // Then a Connected notification update is emitted
                 val update = awaitItem()
-                assertTrue(update is NotificationUpdate.Notify)
-                assertTrue(update.value.state is NotificationTunnelState.Connected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update)
+                val connected1 =
+                    assertInstanceOf<NotificationTunnelState.Connected>(update.value.state)
                 // but the location is null because showLocationInSystemNotification is false
                 assertEquals(
-                    (update.value.state as NotificationTunnelState.Connected).location,
                     null,
+                    connected1.location,
                 )
 
                 // When show location in notification preference is changed to true
@@ -202,17 +160,71 @@ class TunnelStateNotificationProviderTest {
 
                 // Then the notification should be re-emitted
                 val update2 = awaitItem()
-                assertTrue(update2 is NotificationUpdate.Notify)
-                assertTrue(update2.value.state is NotificationTunnelState.Connected)
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update2)
+                val connected2 =
+                    assertInstanceOf<NotificationTunnelState.Connected>(update2.value.state)
                 // And the location is now present in the notification
                 assertEquals(
-                    (update2.value.state as NotificationTunnelState.Connected).location,
                     location,
+                    connected2.location,
                 )
             }
         }
 
-    companion object {
-        const val VPN_SERVICE_UTILS = "net.mullvad.mullvadvpn.lib.common.util.VpnServiceUtilsKt"
+    @Test
+    fun `should show disconnected with prepare error when connect was skipped due to missing VPN permission`() =
+        runTest {
+            val prepareError = PrepareError.NotPrepared(mockk())
+
+            provider.notifications.test {
+                awaitItem() // Skip initial emission
+
+                // When a connect attempt is skipped because VPN permission is not granted
+                provider.onPrepareError(prepareError)
+
+                // Then the notification should show disconnected with the prepare error
+                val update = awaitItem()
+                assertInstanceOf<NotificationUpdate.Notify<Notification.Tunnel>>(update)
+                val disconnected =
+                    assertInstanceOf<NotificationTunnelState.Disconnected>(update.value.state)
+                assertEquals(prepareError, disconnected.prepareError)
+            }
+        }
+
+    @Test
+    fun `should clear prepare error override when tunnel state changes`() = runTest {
+        val prepareError = PrepareError.OtherAlwaysOnApp("OtherVPN")
+
+        provider.notifications.test {
+            awaitItem() // Skip initial emission
+
+            provider.onPrepareError(prepareError)
+            val update = awaitItem()
+            val disconnected =
+                assertInstanceOf<NotificationTunnelState.Disconnected>(
+                    (update as NotificationUpdate.Notify<Notification.Tunnel>).value.state,
+                )
+            assertEquals(prepareError, disconnected.prepareError)
+
+            // When the daemon reports that the tunnel is connecting
+            tunnelStateFlow.value = TunnelState.Connecting(null, null, emptyList())
+
+            // Then the notification should follow the tunnel state
+            val connectingUpdate = awaitItem()
+            assertInstanceOf<NotificationTunnelState.Connecting>(
+                (connectingUpdate as NotificationUpdate.Notify<Notification.Tunnel>).value.state,
+            )
+
+            // And when disconnected again, the prepare error should not reappear
+            tunnelStateFlow.value = TunnelState.Disconnected(null)
+            val disconnectedUpdate = awaitItem()
+            val disconnectedAgain =
+                assertInstanceOf<NotificationTunnelState.Disconnected>(
+                    (disconnectedUpdate as NotificationUpdate.Notify<Notification.Tunnel>)
+                        .value
+                        .state,
+                )
+            assertEquals(null, disconnectedAgain.prepareError)
+        }
     }
 }
