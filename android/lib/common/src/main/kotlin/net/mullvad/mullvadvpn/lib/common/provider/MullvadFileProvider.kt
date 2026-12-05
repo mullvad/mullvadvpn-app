@@ -55,6 +55,6 @@ private fun Context.createCacheFile(directory: ProviderCacheDirectory, fileName:
 }
 
 fun createShareLogFileName(): String {
-    val datetime = DateTimeFormatter.ofPattern("yyyyDDD'T'HHmmssZ").format(ZonedDateTime.now())
+    val datetime = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmssZ").format(ZonedDateTime.now())
     return "mullvad_log-${datetime}.txt"
 }
