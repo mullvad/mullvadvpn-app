@@ -176,7 +176,6 @@ class BaseUITestCase: XCTestCase {
 
     /// Test level setup
     override func setUp() async throws {
-        continueAfterFailure = false
         let argumentsJsonString = try? LaunchArguments(
             target: Self.executableTarget,
             areAnimationsDisabled: true,
@@ -187,7 +186,10 @@ class BaseUITestCase: XCTestCase {
         app.launchEnvironment[LaunchArguments.tag] = argumentsJsonString
         app.launch()
 
-        FirewallClient().removeRules()
+        XCTExpectFailure("The firewall should not be always used here", options: .nonStrict()) {
+            FirewallClient().removeRules()
+        }
+        continueAfterFailure = false
         // Wait until the app finishes launching and displays the initial screen.
         agreeToTermsOfServiceIfShown()
         handleRevokedDeviceIfShown()
