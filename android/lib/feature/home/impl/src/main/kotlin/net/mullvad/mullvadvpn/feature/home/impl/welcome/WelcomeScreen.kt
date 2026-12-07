@@ -248,7 +248,7 @@ private fun AccountNumberRow(snackbarHostState: SnackbarHostState, state: Welcom
     ) {
         Text(
             text = state.accountNumber?.value?.groupWithSpaces().orEmpty(),
-            style = MaterialTheme.typography.headlineSmall,
+            style = MaterialTheme.typography.titleLarge,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurface,
         )
