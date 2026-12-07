@@ -48,6 +48,7 @@ import log, { ConsoleOutput } from '../shared/logging';
 import { LogLevel } from '../shared/logging-types';
 import { RoutePath } from '../shared/routes';
 import { Scheduler } from '../shared/scheduler';
+import { AdvanceFocusPreventer } from './components/advance-focus-preventer';
 import AppRouter from './components/AppRouter';
 import ErrorBoundary from './components/ErrorBoundary';
 import { KeyboardNavigation } from './components/keyboard-navigation';
@@ -406,6 +407,7 @@ export default class AppRenderer {
                 <Router history={this.history.asHistory}>
                   <Theme>
                     <ErrorBoundary>
+                      <AdvanceFocusPreventer />
                       <KeyboardNavigation>
                         <MotionConfig reducedMotion="user">
                           <AppRouter />
