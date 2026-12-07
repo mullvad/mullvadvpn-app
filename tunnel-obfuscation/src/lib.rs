@@ -71,7 +71,9 @@ pub enum Settings {
 }
 
 impl Settings {
-    /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
+    /// The overhead (in bytes) that this obfuscation protocol adds to every WireGuard packet.
+    ///
+    /// This includes everything on top of the WireGuard header, including IP and UDP headers.
     pub fn packet_overhead(&self) -> u16 {
         match self {
             Settings::Udp2Tcp(s) => s.packet_overhead(),

@@ -29,6 +29,7 @@ use talpid_tunnel::tun_provider::{self, Tun, TunProvider};
 use talpid_tunnel_config_client::DaitaSettings;
 use talpid_types::net::{obfuscation::LwoVersion, wireguard::PeerConfig};
 use tun::{AbstractDevice, AsyncDevice};
+use tunnel_obfuscation::lwo;
 
 #[cfg(all(feature = "multihop-pcap", target_os = "linux"))]
 use gotatun::tun::{
@@ -80,7 +81,7 @@ impl GotaTun {
     async fn new(
         tun_dev: AsyncDevice,
         bypass: Arc<dyn SocketBypass>,
-        obfuscation: Option<RunningObfuscation>,
+        obfuscation: RunningObfuscation,
         config: &Config,
         daita: Option<&DaitaSettings>,
         interface_name: String,
@@ -88,9 +89,8 @@ impl GotaTun {
         let tun_dev = GotaTunDevice::from_tun_device(tun_dev)
             .map_err(|e| TunnelError::RecoverableStartWireguardError(Box::new(e)))?;
 
-        let obfuscation = obfuscation.map(|obfuscation| {
-            obfuscation.with_client_public_key(config.tunnel.private_key.public_key())
-        });
+        let obfuscation =
+            obfuscation.with_client_public_key(config.tunnel.private_key.public_key());
         let devices = create_devices(config, daita, tun_dev, bypass, obfuscation).await?;
 
         Ok(Self {
@@ -162,12 +162,13 @@ impl Singlehop {
         &mut self,
         config: &Config,
         daita: Option<&DaitaSettings>,
+        lwo_timer_params: bool,
     ) -> Result<(), gotatun::device::Error> {
         log::trace!(
             "configuring gotatun singlehop device (daita={})",
             daita.is_some()
         );
-        configure_entry_device(&self.device, config, daita).await
+        configure_entry_device(&self.device, config, daita, lwo_timer_params).await
     }
 
     async fn stop(self) {
@@ -196,6 +197,7 @@ impl Multihop {
         // TODO: Express relationship between `config` and `exit_peer` at the type level.
         exit_peer: &PeerConfig,
         daita: Option<&DaitaSettings>,
+        lwo_timer_params: bool,
     ) -> Result<(), gotatun::device::Error> {
         let private_key = StaticSecret::from(config.tunnel.private_key.to_bytes());
         let exit_peer = to_gotatun_peer(exit_peer, None);
@@ -205,7 +207,7 @@ impl Multihop {
             daita.is_some()
         );
 
-        configure_entry_device(&self.entry_device, config, daita).await?;
+        configure_entry_device(&self.entry_device, config, daita, lwo_timer_params).await?;
         configure_exit_device(&self.exit_device, private_key, exit_peer).await?;
 
         Ok(())
@@ -313,7 +315,7 @@ pub async fn start_gotatun(
     tun: OpenedTun,
     config: &Config,
     daita: Option<&DaitaSettings>,
-    obfuscation: Option<RunningObfuscation>,
+    obfuscation: RunningObfuscation,
     bypass: Arc<dyn SocketBypass>,
 ) -> super::Result<GotaTun> {
     log::info!("GotaTun::start_tunnel");
@@ -347,7 +349,7 @@ pub async fn start_gotatun(
 pub async fn open_gotatun_tunnel(
     config: &Config,
     daita: Option<&DaitaSettings>,
-    obfuscation: Option<RunningObfuscation>,
+    obfuscation: RunningObfuscation,
     tun_provider: Arc<Mutex<tun_provider::TunProvider>>,
     bypass: Arc<dyn SocketBypass>,
 ) -> super::Result<GotaTun> {
@@ -360,11 +362,12 @@ async fn configure_entry_device(
     device: &Device<impl DeviceTransports>,
     config: &Config,
     daita: Option<&DaitaSettings>,
+    lwo_timer_params: bool,
 ) -> Result<(), gotatun::device::Error> {
     let private_key = StaticSecret::from(config.tunnel.private_key.to_bytes());
     let mut entry_peer = to_gotatun_peer(&config.entry_peer, daita);
 
-    if obfuscation::lwo_version(config) == Some(LwoVersion::V2) {
+    if lwo_timer_params {
         entry_peer = entry_peer.dangerously_with_timer_params(obfuscation::lwo_timer_params());
     }
 
@@ -477,16 +480,23 @@ async fn create_devices(
     daita: Option<&DaitaSettings>,
     tun_dev: GotaTunDevice,
     bypass: Arc<dyn SocketBypass>,
-    obfuscation: Option<RunningObfuscation>,
+    obfuscation: RunningObfuscation,
 ) -> Result<Devices, TunnelError> {
     async fn create_devices_inner(
         config: &Config, // TODO: do not include config to reduce confusion
         daita: Option<&DaitaSettings>,
         tun_io: TunIo,
         bypass: Arc<dyn SocketBypass>,
-        obfuscation: Option<RunningObfuscation>,
+        obfuscation: RunningObfuscation,
         optimize_buffer_size: bool,
     ) -> Result<Devices, gotatun::device::Error> {
+        let lwo_timer_params = matches!(
+            obfuscation,
+            RunningObfuscation::Lwo(lwo::Settings {
+                version: LwoVersion::V2,
+                ..
+            })
+        );
         let factory = transport_factory(
             optimize_buffer_size,
             obfuscation,
@@ -540,7 +550,9 @@ async fn create_devices(
                 #[cfg(feature = "custom-vpn")]
                 custom_vpn: tun_io.custom_vpn,
             };
-            devices.configure(config, exit_peer, daita).await?;
+            devices
+                .configure(config, exit_peer, daita, lwo_timer_params)
+                .await?;
             Devices::Multihop(devices)
         } else {
             // Singlehop setup
@@ -555,7 +567,7 @@ async fn create_devices(
                 #[cfg(feature = "custom-vpn")]
                 custom_vpn: tun_io.custom_vpn,
             };
-            device.configure(config, daita).await?;
+            device.configure(config, daita, lwo_timer_params).await?;
             Devices::Singlehop(device)
         };
 

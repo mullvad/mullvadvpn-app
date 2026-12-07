@@ -22,12 +22,20 @@
 //!
 //! See the [Transport] enum.
 
-use std::{collections::VecDeque, fmt::Display, io, net::SocketAddr, sync::Arc, time::Duration};
+use std::{
+    collections::VecDeque,
+    fmt::Display,
+    io,
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use futures::{StreamExt, stream::FuturesUnordered};
 use itertools::Itertools;
 use talpid_net::bypass::SocketBypass;
+use talpid_tunnel::{IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, UDP_HEADER_SIZE};
 use talpid_types::net::{Endpoint, ObfuscationEndpoint, wireguard::PublicKey};
 use tokio::{
     sync::{Mutex, mpsc, watch},
@@ -485,6 +493,7 @@ async fn forward(incoming: &mpsc::Sender<Box<[u8]>>, datagram: &[u8]) -> io::Res
 }
 
 /// The transport that the multiplexer committed to.
+#[derive(Clone)]
 pub struct Selected {
     /// The configuration that the transport was spawned from.
     pub config: Transport,
@@ -547,10 +556,11 @@ impl Display for Transport {
 }
 
 impl Transport {
-    /// The overhead (in bytes) that this transport adds to every packet.
+    /// The overhead (in bytes) that this transport adds on top the WireGuard packet.
+    /// This includes the IP and UDP/TCP headers, as well as any obfuscation protocol headers.
     pub fn packet_overhead(&self) -> u16 {
         match self {
-            Transport::Direct(_) => 0,
+            Transport::Direct(addr) => ip_udp_overhead(addr.ip()),
             Transport::Obfuscated(settings) => settings.packet_overhead(),
         }
     }
@@ -567,6 +577,16 @@ impl Transport {
             Transport::Obfuscated(settings) => settings.obfuscation_endpoint(),
         }
     }
+}
+
+/// Size of the IP and UDP headers, which is the overhead of a non-obfuscated WireGuard
+/// connection, not counting the WireGuard header itself.
+pub const fn ip_udp_overhead(addr: IpAddr) -> u16 {
+    let ip_header = match addr {
+        IpAddr::V4(_) => IPV4_HEADER_SIZE,
+        IpAddr::V6(_) => IPV6_HEADER_SIZE,
+    };
+    ip_header + UDP_HEADER_SIZE
 }
 
 /// The largest overhead among `transports`.

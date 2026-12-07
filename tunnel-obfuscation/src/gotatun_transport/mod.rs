@@ -14,7 +14,7 @@ use gotatun::{
 };
 use talpid_types::net::{obfuscation::LwoVersion, wireguard::PublicKey};
 
-use crate::ObfuscatedTransport;
+use crate::{ObfuscatedTransport, multiplexer::ip_udp_overhead};
 
 use lwo::{LwoKeys, LwoRecv, LwoSend, LwoUdpTransportFactory};
 use transport::{ObfuscatingRecv, ObfuscatingSend};
@@ -24,6 +24,9 @@ pub use lwo::lwo_timer_params;
 /// A running obfuscated transport.
 #[derive(Clone)]
 pub enum RunningObfuscation {
+    /// Plain WireGuard, no obfuscation.
+    Plain(SocketAddr),
+
     /// Rewrite each datagram in place on its way out, over GotaTun's own socket.
     Lwo(crate::lwo::Settings),
 
@@ -38,6 +41,14 @@ impl RunningObfuscation {
             settings.client_public_key = client_public_key.into();
         }
         self
+    }
+
+    pub fn packet_overhead(&self) -> u16 {
+        match self {
+            RunningObfuscation::Plain(addr) => ip_udp_overhead(addr.ip()),
+            RunningObfuscation::Lwo(settings) => settings.packet_overhead(),
+            RunningObfuscation::Transport(transport) => transport.packet_overhead(),
+        }
     }
 }
 
@@ -155,13 +166,9 @@ impl<F: UdpTransportFactory> MaybeObfuscatingTransportFactory<F> {
     /// is set.
     ///
     /// A [`RunningObfuscation::Transport`] has a socket of its own, so `inner` is not used for it.
-    pub fn new(
-        inner: F,
-        obfuscation: Option<RunningObfuscation>,
-        peer_endpoint: SocketAddr,
-    ) -> Self {
+    pub fn new(inner: F, obfuscation: RunningObfuscation, peer_endpoint: SocketAddr) -> Self {
         match obfuscation {
-            Some(RunningObfuscation::Lwo(settings)) => Self::Lwo(LwoUdpTransportFactory {
+            RunningObfuscation::Lwo(settings) => Self::Lwo(LwoUdpTransportFactory {
                 inner,
                 keys: match settings.version {
                     LwoVersion::V1 => LwoKeys::V1 {
@@ -174,13 +181,13 @@ impl<F: UdpTransportFactory> MaybeObfuscatingTransportFactory<F> {
                 },
                 endpoint: settings.server_addr,
             }),
-            Some(RunningObfuscation::Transport(transport)) => Self::Transport {
+            RunningObfuscation::Transport(transport) => Self::Transport {
                 transport,
                 peer_endpoint,
             },
 
             // Use `Self::Plain` when there is no obfuscation
-            None => Self::Plain(inner),
+            RunningObfuscation::Plain(_) => Self::Plain(inner),
         }
     }
 }

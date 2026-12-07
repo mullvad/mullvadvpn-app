@@ -27,8 +27,10 @@ use tun_provider::TunProvider;
 pub const IPV4_HEADER_SIZE: u16 = 20;
 /// Size of IPv6 header in bytes
 pub const IPV6_HEADER_SIZE: u16 = 40;
-/// WireGuard overhead. Size of UDP header, plus header and footer of a WireGuard data packet.
-pub const WIREGUARD_HEADER_SIZE: u16 = 8 + 32;
+/// Size of UDP header in bytes
+pub const UDP_HEADER_SIZE: u16 = 8;
+/// Size of header and footer of a WireGuard data packet. Does not include the UDP header.
+pub const WIREGUARD_HEADER_SIZE: u16 = 32;
 /// Size of ICMP header in bytes
 pub const ICMP_HEADER_SIZE: u16 = 8;
 /// Smallest allowed MTU for IPv4 in bytes
@@ -129,14 +131,14 @@ pub enum TunnelEvent {
     /// Sent when the tunnel comes up and is ready for traffic.
     Up {
         metadata: TunnelMetadata,
-        /// The transport that the obfuscation multiplexer settled on, or `None`.
+        /// The endpoint that the obfuscation multiplexer settled on, or `None`.
         ///
         /// This is only set when obfuscation is multiplexed over several candidates,
         /// in which case only one of them is in use once the tunnel is up.
         ///
         /// If set, this must replace the previous endpoints in
         /// [talpid_types::net::wireguard::TunnelParameters].
-        selected_obfuscation: ObfuscationEndpoint,
+        selected_endpoint: ObfuscationEndpoint,
     },
     /// Sent when the tunnel goes down, but before destroying the tunnel device.
     Down,

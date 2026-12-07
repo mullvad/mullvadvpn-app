@@ -11,10 +11,12 @@ use gotatun::{
     },
 };
 use talpid_net::bypass::{BypassSocket, SocketBypass};
-use talpid_types::net::obfuscation::{LwoVersion, ObfuscatorConfig, TransportConfig};
+use talpid_types::net::obfuscation::{
+    LwoVersion, ObfuscatedTransports, ObfuscatorConfig, TransportConfig,
+};
 use tunnel_obfuscation::gotatun_transport::MaybeObfuscatingTransportFactory;
 
-use crate::{config::Config, obfuscation::RunningObfuscation};
+use crate::obfuscation::RunningObfuscation;
 
 pub use tunnel_obfuscation::gotatun_transport::lwo_timer_params;
 
@@ -27,7 +29,7 @@ pub type TransportFactory = MaybeObfuscatingTransportFactory<BypassingSocketFact
 ///   This could be beneficial for performance reasons.
 pub fn transport_factory(
     optimize_buffer_size: bool,
-    obfuscation: Option<RunningObfuscation>,
+    obfuscation: RunningObfuscation,
     peer_endpoint: SocketAddr,
     bypass: Arc<dyn SocketBypass>,
 ) -> TransportFactory {
@@ -41,8 +43,8 @@ pub fn transport_factory(
 /// The LWO version the tunnel config connects with, if it uses LWO at all.
 ///
 /// [`LwoVersion::V2`] peers must have [`lwo_timer_params`] applied.
-pub fn lwo_version(config: &Config) -> Option<LwoVersion> {
-    match &config.obfuscator_config[..] {
+pub fn lwo_version(obfuscator_config: &ObfuscatedTransports) -> Option<LwoVersion> {
+    match &obfuscator_config[..] {
         [TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { version, .. })] => Some(*version),
         _ => None,
     }

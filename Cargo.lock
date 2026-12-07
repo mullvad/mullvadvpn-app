@@ -6876,6 +6876,7 @@ dependencies = [
  "safelog",
  "shadowsocks",
  "talpid-net",
+ "talpid-tunnel",
  "talpid-types",
  "thiserror 2.0.19",
  "tokio",

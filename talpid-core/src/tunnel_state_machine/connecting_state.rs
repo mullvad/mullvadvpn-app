@@ -605,7 +605,7 @@ impl ConnectingState {
             Some((
                 TunnelEvent::Up {
                     metadata,
-                    selected_obfuscation,
+                    selected_endpoint,
                 },
                 _,
             )) => {
@@ -617,7 +617,7 @@ impl ConnectingState {
                         .connection
                         .get_exit_endpoint()
                         .unwrap_or_else(|| self.tunnel_parameters.connection.get_endpoint()),
-                    obfuscation: selected_obfuscation,
+                    obfuscation: selected_endpoint,
                     entry_endpoint: self
                         .tunnel_parameters
                         .connection

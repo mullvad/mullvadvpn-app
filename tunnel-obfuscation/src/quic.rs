@@ -17,7 +17,9 @@ pub use mullvad_masque_proxy::{
     client::{Client, RunningClient},
 };
 
-use crate::{socket::create_remote_socket, transport::ObfuscatedTransport};
+use crate::{
+    multiplexer::ip_udp_overhead, socket::create_remote_socket, transport::ObfuscatedTransport,
+};
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -98,11 +100,13 @@ impl Settings {
             .build()
     }
 
-    /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
+    /// The overhead (in bytes) that QUIC datagrams adds on top of the wrapped WireGuard packet.
     pub fn packet_overhead(&self) -> u16 {
-        // TODO: 95 = IPv6 (40) + UDP (8) + QUIC (<= 41) + stream ID (1) + fragment header (5)
-        // The above would prevent mullvad-masque-proxy-level fragmentation
-        0
+        const TYPE_LEN: u16 = 3;
+        const QUARTER_STREAM_ID: u16 = 1;
+        const CONTEXT_ID: u16 = 1; // Context ID for an unfragmented packet
+        const QUIC_OVERHEAD: u16 = TYPE_LEN + QUARTER_STREAM_ID + CONTEXT_ID;
+        ip_udp_overhead(self.quic_endpoint.ip()) + QUIC_OVERHEAD
     }
 
     pub fn wireguard_endpoint(&self) -> SocketAddr {

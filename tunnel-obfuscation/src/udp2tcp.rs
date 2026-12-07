@@ -27,9 +27,8 @@ impl Settings {
     /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
     pub fn packet_overhead(&self) -> u16 {
         let max_tcp_header_len = 60; // https://datatracker.ietf.org/doc/html/rfc9293#section-3.1-6.22.1
-        let udp_header_len = 8; // https://datatracker.ietf.org/doc/html/rfc768
 
-        let overhead = max_tcp_header_len - udp_header_len + HEADER_LEN;
+        let overhead = max_tcp_header_len + HEADER_LEN;
 
         u16::try_from(overhead).expect("packet overhead is less than u16::MAX")
     }

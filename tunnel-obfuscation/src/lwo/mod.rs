@@ -12,6 +12,7 @@ use talpid_types::net::{obfuscation::LwoVersion, wireguard::PublicKey};
 use tokio::net::UdpSocket;
 
 use crate::{
+    multiplexer::ip_udp_overhead,
     socket::create_remote_socket,
     transport::ObfuscatedTransport,
     wireguard::{
@@ -62,7 +63,7 @@ impl Keys {
 impl Settings {
     /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
     pub fn packet_overhead(&self) -> u16 {
-        0
+        ip_udp_overhead(self.server_addr.ip())
     }
 }
 

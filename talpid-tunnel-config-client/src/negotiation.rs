@@ -53,7 +53,7 @@ pub enum Relays {
 }
 
 impl Relays {
-    fn ingress(&self) -> &Relay {
+    pub fn ingress(&self) -> &Relay {
         match self {
             Relays::Singlehop(relay) => relay,
             Relays::Multihop { entry, .. } => entry,
@@ -68,6 +68,12 @@ pub struct Negotiables {
     pub post_quantum: bool,
     /// Request DAITA machines from the ingress relay.
     pub daita: bool,
+}
+
+impl Negotiables {
+    pub fn should_negotiate(&self) -> bool {
+        self.post_quantum || self.daita
+    }
 }
 
 /// Parameters for [`negotiate_ephemeral_peers`].
@@ -232,7 +238,7 @@ pub async fn negotiate_ephemeral_peers_over<F: UdpTransportFactory, G: UdpTransp
     config: &NegotiationConfig,
     negotiate: Negotiables,
     ingress: IngressSession<F>,
-    ingress_transport: impl Fn(&PublicKey) -> G,
+    ingress_transport: impl FnOnce(&PublicKey) -> G,
 ) -> Result<NegotiatedPeers, NegotiationError> {
     let ephemeral_key = PrivateKey::new_from_random();
 
@@ -260,7 +266,7 @@ pub async fn negotiate_ephemeral_peers_over<F: UdpTransportFactory, G: UdpTransp
             let exit_peer = negotiate_through_entry(
                 config,
                 negotiate,
-                &ingress_transport,
+                ingress_transport,
                 entry,
                 &ephemeral_key,
                 ingress_peer.psk.as_ref(),
@@ -312,7 +318,7 @@ async fn negotiate_with_ingress<F: UdpTransportFactory>(
 async fn negotiate_through_entry<F: UdpTransportFactory>(
     config: &NegotiationConfig,
     negotiate: Negotiables,
-    ingress_transport: impl Fn(&PublicKey) -> F,
+    ingress_transport: impl FnOnce(&PublicKey) -> F,
     entry: &Relay,
     entry_key: &PrivateKey,
     entry_psk: Option<&PresharedKey>,
