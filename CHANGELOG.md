@@ -22,6 +22,10 @@ Line wrap the file at 100 chars.                                              Th
 * **Security**: in case of vulnerabilities.
 
 ## [Unreleased]
+### Fixed
+- Update split tunnel driver to 1.3.1.0. This fixes a bug check that occurred when failing to abort
+  transactions in the Windows Filtering Platform API.
+
 
 ## [2026.7-beta1] - 2026-10-01
 ### Added
