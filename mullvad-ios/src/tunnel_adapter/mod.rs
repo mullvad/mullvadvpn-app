@@ -453,6 +453,15 @@ impl IosTunnelAdapter {
         //    or fall back to the static device peer(s).
         let ingress_peer_endpoint = params.ingress_peer().endpoints[0];
 
+        // TODO: wrong IP is being shown in the app, looks suspiciously like the out IPv4 address
+
+        // TODO: make sure the order of IPv4 vs IPv6 is correct according to the users setting
+
+        // TODO: Let us use FWT even with obsfuscators.
+        // We will need to pass in all possible ones outside of just the one.
+        //
+        // The obsfuscators being attempted should be reported back to the app
+        // (we can expose a trait using UniFFI and sort of use it as a "channel")
         let (negotiated, potential_transport) = if obfuscation.is_none() {
             let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
                 Arc::new(NoopBypass),
@@ -530,6 +539,7 @@ impl IosTunnelAdapter {
                 }
             }
         };
+        // TODO: this ought to be removed
         let obfuscation = if let Some(transport) = potential_transport {
             Some(RunningObfuscation::Transport(transport))
         } else {
