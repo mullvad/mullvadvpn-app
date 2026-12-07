@@ -102,11 +102,26 @@ impl Settings {
 
     /// The overhead (in bytes) that QUIC datagrams adds on top of the wrapped WireGuard packet.
     pub fn packet_overhead(&self) -> u16 {
-        const TYPE_LEN: u16 = 3;
+        /// Conservative allowance for the QUIC record and DATAGRAM framing.
+        ///
+        /// This includes the DATAGRAM Type and Length varint.
+        const QUIC_RECORD_OVERHEAD: u16 = 41;
+
+        /// HTTP/3 Quarter Stream ID varint for the CONNECT request stream.
+        ///
+        /// The stream id is 0 here, so quarter-stream-id is also 0 and uses one byte.
         const QUARTER_STREAM_ID: u16 = 1;
-        const CONTEXT_ID: u16 = 1; // Context ID for an unfragmented packet
-        const QUIC_OVERHEAD: u16 = TYPE_LEN + QUARTER_STREAM_ID + CONTEXT_ID;
-        ip_udp_overhead(self.quic_endpoint.ip()) + QUIC_OVERHEAD
+
+        /// MASQUE Datagram context ID for an unfragmented packet (context ID 0).
+        ///
+        /// Do not include the 5-byte fragmented context header, since the tunnel MTU
+        /// should be set low enough to avoid fragmentation.
+        const UNFRAGMENTED_CONTEXT_OVERHEAD: u16 = 1;
+
+        ip_udp_overhead(self.quic_endpoint.ip())
+            + QUIC_RECORD_OVERHEAD
+            + QUARTER_STREAM_ID
+            + UNFRAGMENTED_CONTEXT_OVERHEAD
     }
 
     pub fn wireguard_endpoint(&self) -> SocketAddr {
