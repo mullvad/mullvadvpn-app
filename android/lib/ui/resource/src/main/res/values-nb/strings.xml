@@ -288,8 +288,8 @@
     <string name="info">Info</string>
     <string name="internet">Internett</string>
     <string name="invalid_address_blank_warning">Skriv inn en IP-adresse</string>
-    <string name="invalid_address_invalid_warning">Ugyldig IP-adresse</string>
     <string name="invalid_dns_servers">De egendefinerte DNS-serveradressene %1$s er ugyldige</string>
+    <string name="invalid_ip_address">Ugyldig IP-adresse</string>
     <string name="invalid_ipv6_config">Ugyldig IPv6-konfiruasjon. Prøv å endre VPN-innstillingene.</string>
     <string name="invalid_voucher">Ugyldig kupongkode.</string>
     <string name="ip_version_v4_unavailable">IPv4 er ikke tilgjengelig. Prøv å endre innstillingen «Enhetens IP-versjon».</string>

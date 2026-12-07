@@ -288,8 +288,8 @@
     <string name="info">Info</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Geben Sie bitte eine IP-Adresse ein</string>
-    <string name="invalid_address_invalid_warning">Ungültige IP-Adresse</string>
     <string name="invalid_dns_servers">Eigene DNS-Server Adressen %1$s sind ungültig</string>
+    <string name="invalid_ip_address">Ungültige IP-Adresse</string>
     <string name="invalid_ipv6_config">Ungültige IPv6-Konfiguration. Versuchen Sie bitte, die VPN-Einstellungen zu ändern.</string>
     <string name="invalid_voucher">Der Gutscheincode ist ungültig.</string>
     <string name="ip_version_v4_unavailable">IPv4 ist nicht verfügbar, bitte versuchen Sie, die Einstellung „Geräte-IP-Version“ zu ändern.</string>

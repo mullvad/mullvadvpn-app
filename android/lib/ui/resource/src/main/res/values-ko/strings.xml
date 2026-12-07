@@ -288,8 +288,8 @@
     <string name="info">정보</string>
     <string name="internet">인터넷</string>
     <string name="invalid_address_blank_warning">IP 주소를 입력하세요</string>
-    <string name="invalid_address_invalid_warning">유효하지 않은 IP 주소</string>
     <string name="invalid_dns_servers">사용자 지정 DNS 서버 주소 %1$s이(가) 잘못되었습니다</string>
+    <string name="invalid_ip_address">유효하지 않은 IP 주소</string>
     <string name="invalid_ipv6_config">IPv6 구성이 유효하지 않습니다. VPN 설정을 변경해 주세요.</string>
     <string name="invalid_voucher">유효하지 않은 바우처 코드입니다.</string>
     <string name="ip_version_v4_unavailable">IPv4를 사용할 수 없습니다. \"장치 IP 버전\" 설정을 변경해 보세요.</string>

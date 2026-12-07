@@ -529,7 +529,6 @@
     <string name="report_problem_message_is_empty">Please enter a message</string>
     <string name="voucher_too_short">Voucher code is too short</string>
     <string name="invalid_address_blank_warning">Please enter an IP address</string>
-    <string name="invalid_address_invalid_warning">Invalid IP address</string>
     <string name="mtu_input_error_invalid">Invalid MTU value</string>
     <string name="mtu_input_error_blank">Please enter a value</string>
     <string name="custom_port_input_error_blank">Please enter a port</string>
@@ -624,7 +623,7 @@
     <string name="add_ip">Add IP</string>
     <string name="endpoint">Endpoint</string>
     <string name="add_peer">Add peer</string>
-    <string name="invalid_ip_address">Invalid address IP</string>
+    <string name="invalid_ip_address">Invalid IP address</string>
     <string name="invalid_public_key">Invalid public key</string>
     <string name="invalid_private_key">Invalid private key</string>
     <string name="invalid_port">Port must be a number in the range %1$d-%2$d</string>

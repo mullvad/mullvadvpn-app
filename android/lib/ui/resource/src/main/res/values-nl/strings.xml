@@ -288,8 +288,8 @@
     <string name="info">Info</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Voer een IP-adres in</string>
-    <string name="invalid_address_invalid_warning">Ongeldig IP-adres</string>
     <string name="invalid_dns_servers">Aangepaste DNS-serveradressen %1$s zijn ongeldig</string>
+    <string name="invalid_ip_address">Ongeldig IP-adres</string>
     <string name="invalid_ipv6_config">Ongeldige IPv6-configuratie, probeer de VPN-instellingen te wijzigen.</string>
     <string name="invalid_voucher">Vouchercode is ongeldig.</string>
     <string name="ip_version_v4_unavailable">IPv4 is niet beschikbaar. Probeer de instelling \"IP-versie apparaat\" te wijzigen.</string>

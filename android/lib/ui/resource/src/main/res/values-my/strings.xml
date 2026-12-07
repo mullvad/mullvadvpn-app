@@ -288,8 +288,8 @@
     <string name="info">အချက်အလက်</string>
     <string name="internet">အင်တာနက်</string>
     <string name="invalid_address_blank_warning">IP လိပ်စာ တစ်ခု ထည့်ပေးပါ</string>
-    <string name="invalid_address_invalid_warning">IP လိပ်စာ မမှန်ကန်ပါ</string>
     <string name="invalid_dns_servers">စိတ်ကြိုက် DNS ဆာဗာ လိပ်စာများ %1$s သည် မမှန်ကန်ပါ</string>
+    <string name="invalid_ip_address">IP လိပ်စာ မမှန်ကန်ပါ</string>
     <string name="invalid_ipv6_config">IPv6 သတ်မှတ်မှု မမှန်ကန်ပါ၊ VPN ဆက်တင်များကို ပြောင်းကြည့်ပါ။</string>
     <string name="invalid_voucher">ဘောက်ချာကုဒ် မှားနေပါသည်။</string>
     <string name="ip_version_v4_unavailable">IPv4 ကို မရရှိနိုင်ပါသဖြင့် \"စက် IP ဗားရှင်း\" ဆက်တင်ကို ပြောင်းလဲကြည့်ပါ။</string>

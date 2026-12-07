@@ -288,8 +288,8 @@
     <string name="info">Інформація</string>
     <string name="internet">Інтернет</string>
     <string name="invalid_address_blank_warning">Введіть IP-адресу</string>
-    <string name="invalid_address_invalid_warning">Недійсна IP-адреса</string>
     <string name="invalid_dns_servers">Недійсні адреси користувацького DNS-сервера %1$s</string>
+    <string name="invalid_ip_address">Недійсна IP-адреса</string>
     <string name="invalid_ipv6_config">Помилка конфігурації IPv6, спробуйте змінити налаштування VPN.</string>
     <string name="invalid_voucher">Недійсний код ваучера.</string>
     <string name="ip_version_v4_unavailable">Протокол IPv4 недоступний, спробуйте змінити «Налаштування версії IP» на пристрої.</string>

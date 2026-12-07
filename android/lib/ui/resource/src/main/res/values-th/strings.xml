@@ -288,8 +288,8 @@
     <string name="info">ข้อมูล</string>
     <string name="internet">อินเทอร์เน็ต</string>
     <string name="invalid_address_blank_warning">โปรดป้อนที่อยู่ IP</string>
-    <string name="invalid_address_invalid_warning">ที่อยู่ IP ไม่ถูกต้อง</string>
     <string name="invalid_dns_servers">ที่อยู่เซิร์ฟเวอร์ DNS ที่กำหนดเอง %1$s ไม่ถูกต้อง</string>
+    <string name="invalid_ip_address">ที่อยู่ IP ไม่ถูกต้อง</string>
     <string name="invalid_ipv6_config">การตั้งค่า IPv6 ไม่ถูกต้อง โปรดลองเปลี่ยนการตั้งค่า VPN</string>
     <string name="invalid_voucher">รหัสบัตรกำนัลไม่ถูกต้อง</string>
     <string name="ip_version_v4_unavailable">IPv4 ไม่พร้อมใช้งาน โปรดลองเปลี่ยนการตั้งค่า \"เวอร์ชัน IP อุปกรณ์\"</string>

@@ -127,7 +127,7 @@ fun CustomDnsDialog(
                         state.validationError is ValidationError.InvalidAddress.Blank ->
                             stringResource(R.string.invalid_address_blank_warning)
                         state.validationError is ValidationError.InvalidAddress.InvalidIp ->
-                            stringResource(R.string.invalid_address_invalid_warning)
+                            stringResource(R.string.invalid_ip_address)
                         state.validationError is ValidationError.DuplicateAddress ->
                             stringResource(R.string.duplicate_address_warning)
                         // Ordering is important, as we consider the lan error to have higher

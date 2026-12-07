@@ -288,8 +288,8 @@
     <string name="info">情報</string>
     <string name="internet">インターネット</string>
     <string name="invalid_address_blank_warning">IPアドレスを入力してください</string>
-    <string name="invalid_address_invalid_warning">無効なIPアドレス</string>
     <string name="invalid_dns_servers">カスタムDNSサーバーアドレス %1$s は無効です</string>
+    <string name="invalid_ip_address">無効なIPアドレス</string>
     <string name="invalid_ipv6_config">IPv6の設定が無効です。VPNの設定を変更してください。</string>
     <string name="invalid_voucher">バウチャーコードが無効です。</string>
     <string name="ip_version_v4_unavailable">IPv4は利用できません。「デバイスのIPバージョン」の設定を変更してみてください。</string>
