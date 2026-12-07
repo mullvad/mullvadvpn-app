@@ -46,7 +46,6 @@ object RelayListItemPreviewData {
                 add(RelayListItem.CustomListFooter(hasCustomList = includeCustomLists))
             }
         }
-        add(RelayListItem.LocationHeader(120, 300))
         val locations =
             listOf(
                 generateRelayItemCountry(
@@ -62,6 +61,12 @@ object RelayListItemPreviewData {
                     active = false,
                 ),
             )
+        add(
+            RelayListItem.LocationHeader(
+                locations.flatMap { it.cities }.sumOf { it.relays.size },
+                locations.flatMap { it.cities }.sumOf { it.relays.size } + 1,
+            ),
+        )
         addAll(
             listOf(
                 RelayListItem.AutomaticEntryItem.RelayList(isSelected = false),
