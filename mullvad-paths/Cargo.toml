@@ -10,7 +10,7 @@ license.workspace = true
 dirs = { workspace = true }
 log = { workspace = true }
 thiserror = { workspace = true }
-windows-permissions = "0.2.4"
+windows-permissions = { git = "https://github.com/mullvad/windows-permissions-rs" }
 
 [target."cfg(windows)".dependencies]
 once_cell = { workspace = true }
@@ -31,6 +31,9 @@ features = [
   "Win32_System_Threading",
   "Win32_UI_Shell",
 ]
+
+[target."cfg(windows)".dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

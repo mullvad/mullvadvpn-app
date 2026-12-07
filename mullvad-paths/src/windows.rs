@@ -1,42 +1,43 @@
 use crate::{Error, Result, UserPermissions};
 use once_cell::sync::OnceCell;
 use std::{
+    collections::HashSet,
     ffi::c_void,
-    io, mem,
+    io, iter, mem,
     os::windows::io::{
         AsHandle as _, AsRawHandle, BorrowedHandle, FromRawHandle as _, OwnedHandle,
     },
     path::{Path, PathBuf},
     ptr::{self, NonNull},
 };
-use talpid_types::windows::LocalFreeGuard;
 use widestring::{U16CString, WideCStr, u16cstr};
 use windows_permissions::{
-    Acl, LocalBox, SecurityDescriptor, Sid,
-    constants::{SeObjectType, SecurityInformation},
+    Ace, Acl, LocalBox, SecurityDescriptor, Sid,
+    constants::{AceType, SeObjectType, SecurityDescriptorControl, SecurityInformation},
     wrappers::{GetNamedSecurityInfo, SetNamedSecurityInfo},
 };
 use windows_sys::{
     Win32::{
-        Foundation::{
-            ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, GENERIC_ALL, GENERIC_EXECUTE, GENERIC_READ,
-            GENERIC_WRITE, HANDLE, LUID, S_OK,
-        },
+        Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS, GENERIC_READ, HANDLE, LUID, S_OK},
         Security::{
             self, AdjustTokenPrivileges,
             Authorization::{
-                EXPLICIT_ACCESS_W, GetNamedSecurityInfoW, NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT,
-                SET_ACCESS, SetEntriesInAclW, TRUSTEE_IS_GROUP, TRUSTEE_IS_SID, TRUSTEE_W,
+                EXPLICIT_ACCESS_W, NO_MULTIPLE_TRUSTEE, SET_ACCESS, SetEntriesInAclW,
+                TRUSTEE_IS_GROUP, TRUSTEE_IS_SID, TRUSTEE_W,
             },
             CreateWellKnownSid, EqualSid, GetTokenInformation, ImpersonateSelf,
             InitializeSecurityDescriptor, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW,
             NO_INHERITANCE, RevertToSelf, SE_PRIVILEGE_ENABLED, SECURITY_ATTRIBUTES,
             SECURITY_DESCRIPTOR, SUB_CONTAINERS_AND_OBJECTS_INHERIT, SecurityImpersonation,
-            SetSecurityDescriptorDacl, TOKEN_ADJUST_PRIVILEGES, TOKEN_DUPLICATE, TOKEN_IMPERSONATE,
-            TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER, TokenUser, WinAuthenticatedUserSid,
+            SetSecurityDescriptorDacl, SetSecurityDescriptorGroup, SetSecurityDescriptorOwner,
+            TOKEN_ADJUST_PRIVILEGES, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_PRIVILEGES,
+            TOKEN_QUERY, TOKEN_USER, TokenUser, WinAuthenticatedUserSid,
             WinBuiltinAdministratorsSid, WinLocalSystemSid,
         },
-        Storage::FileSystem::{CreateDirectoryW, MAX_SID_SIZE},
+        Storage::FileSystem::{
+            CreateDirectoryW, FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ,
+            FILE_GENERIC_WRITE, MAX_SID_SIZE,
+        },
         System::{
             Com::CoTaskMemFree,
             ProcessStatus::EnumProcesses,
@@ -68,29 +69,20 @@ pub const PRODUCT_NAME: &str = "Mullvad VPN";
 pub fn data_dir() -> Result<PathBuf> {
     let path = get_data_dir()?;
 
-    let dacl = build_acl(UserPermissions {
+    let user_permissions = UserPermissions {
         read: true,
         write: false, // no write-access for normal users
         execute: true,
-    })?;
+    };
+
+    let admin = Sid::well_known_sid(WinBuiltinAdministratorsSid as u32)
+        .expect("Well-known administrator SID exists");
+
+    let dacl = build_acl(user_permissions)?;
 
     // We assume that allusersprofile_dir exists
-    match create_dir_with_dacl(&path, &dacl) {
-        Ok(()) => Ok(path),
-        Err(Error::CreateDirFailed(_, src)) if src.kind() == io::ErrorKind::AlreadyExists => {
-            let sd = get_dacl(&path)?;
-            if let Some(actual_dacl) = sd.dacl()
-                && acl_eq(&dacl, &actual_dacl)
-            {
-                // all good!
-                // TODO: describe reasoning of why all good
-                Ok(path)
-            } else {
-                todo!("bad permissions! bail out and burn everything to the ground.")
-            }
-        }
-        Err(e) => Err(e),
-    }
+    create_or_get_dir_with_dacl(&path, &admin, &admin, &dacl)?;
+    Ok(path)
 }
 
 /// Get the path to the daemon data directory in `C:\ProgramData`.
@@ -107,11 +99,73 @@ pub fn get_allusersprofile_dir() -> Result<PathBuf> {
     }
 }
 
+/// Create a dir with the specified user-permissions,
+/// or validate an existing dir against those permissions.
+///
+/// The following permissions are enforced:
+/// - The "Administrators" group have full read/write access.
+/// - The "Authenticated users" group have permissions set according to `user_permissions`.
+///
+/// # Errors
+/// This functions returns `Err`:
+/// - A syscall unexpectedly errors.
+/// - If the directory exists, but has unexpected permissions.
+fn create_or_get_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, dacl: &Acl) -> Result<()> {
+    let Err(err) = create_dir_with_dacl(path, owner, group, dacl) else {
+        return Ok(());
+    };
+
+    let Error::CreateDirFailed(_, src) = &err else {
+        return Err(err);
+    };
+
+    if src.kind() != io::ErrorKind::AlreadyExists {
+        return Err(err);
+    }
+
+    // A file already exists at `path`.
+    // Check whether it has the expected security descriptor.
+
+    let sd = get_file_sd(&path, SecurityInformation::Dacl)?;
+    let control = sd.control();
+
+    let err = |s: &str| {
+        Err(Error::CreateDirFailed(
+            format!("A directory {s} exists"),
+            io::ErrorKind::AlreadyExists.into(),
+        ))
+    };
+
+    // Check the owner and group.
+    if sd.owner() != Some(owner) {
+        return err("with incorrect owner");
+    }
+    if sd.group() != Some(group) {
+        return err("with incorrect group");
+    }
+
+    // We explicitly deny inherited DACLs. If this SD does not, it's not ours.
+    if !control.contains(SecurityDescriptorControl::DaclProtected) {
+        return err("without SE_DACL_PROTECED");
+    }
+
+    if let Some(actual_dacl) = sd.dacl()
+        && acls_are_equal(&dacl, &actual_dacl)
+    {
+        // The owner, group, and ACL is equal to the one we set.
+        // Assuming that the ACL itself prevents unprivileged users from changing it,
+        // we can safely assume that this folder hasn't been tampered with by such a user.
+        Ok(())
+    } else {
+        err("with an unexpected ACL")
+    }
+}
+
 /// Create a directory with a specified access control list.
 ///
 /// Will return [`io::ErrorKind::AlreadyExists`] if the directory already exists,
 /// in this case the existing directory's ACL will be **unchanged**.
-fn create_dir_with_dacl(path: &Path, acl: &Acl) -> Result<()> {
+fn create_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, acl: &Acl) -> Result<()> {
     let wpath = U16CString::from_os_str(path)?;
 
     let mut security_descriptor = SECURITY_DESCRIPTOR::default();
@@ -147,10 +201,35 @@ fn create_dir_with_dacl(path: &Path, acl: &Acl) -> Result<()> {
         ));
     }
 
-    // TODO: is SetSecurityDescriptorOwner interesting?
-    // TODO: is SetSecurityDescriptorGroup interesting?
+    let success = unsafe {
+        SetSecurityDescriptorOwner(
+            (&raw mut security_descriptor).cast::<c_void>(),
+            (owner as *const Sid).cast::<c_void>().cast_mut(),
+            false.into(), // Owner is not defaulted
+        )
+    };
+    if success == 0 {
+        return Err(Error::CreateDirFailed(
+            format!("SetSecurityDescriptorOwner(...)"),
+            io::Error::last_os_error(),
+        ));
+    }
+
+    let success = unsafe {
+        SetSecurityDescriptorGroup(
+            (&raw mut security_descriptor).cast::<c_void>(),
+            (group as *const Sid).cast::<c_void>().cast_mut(),
+            false.into(), // Owner is not defaulted
+        )
+    };
+    if success == 0 {
+        return Err(Error::CreateDirFailed(
+            format!("SetSecurityDescriptorGroup(...)"),
+            io::Error::last_os_error(),
+        ));
+    }
+
     // TODO: is SetSecurityDescriptorRMControl interesting?
-    // TODO: is SetSecurityDescriptorSacl interesting?
 
     let attrs = SECURITY_ATTRIBUTES {
         nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
@@ -158,7 +237,7 @@ fn create_dir_with_dacl(path: &Path, acl: &Acl) -> Result<()> {
         bInheritHandle: false.into(),
     };
 
-    // SAFETY: TODO:
+    // SAFETY: Pointers are valid.
     let success = unsafe { CreateDirectoryW(wpath.as_ptr(), &raw const attrs) };
     if success == 0 {
         return Err(Error::CreateDirFailed(
@@ -197,15 +276,16 @@ pub fn create_dir(path: PathBuf, user_permissions: Option<UserPermissions>) -> R
 
 impl UserPermissions {
     fn flags(self) -> u32 {
+        // NOTE: avoid using GENERIC_READ and friends. They are mapped to other values by Windows.
         let mut flags = 0;
         if self.read {
-            flags |= GENERIC_READ;
+            flags |= FILE_GENERIC_READ;
         }
         if self.write {
-            flags |= GENERIC_WRITE;
+            flags |= FILE_GENERIC_WRITE;
         }
         if self.execute {
-            flags |= GENERIC_EXECUTE;
+            flags |= FILE_GENERIC_EXECUTE;
         }
         flags
     }
@@ -272,27 +352,114 @@ pub fn create_privileged_directory(path: &Path) -> Result<()> {
     create_dir_recursive_with_permissions(path, UserPermissions::read_only())
 }
 
-/// Get the DACL of a file. [Read more](get_file_security_descriptor)
-fn get_dacl(path: &Path) -> Result<LocalBox<SecurityDescriptor>> {
-    GetNamedSecurityInfo(
-        path,
-        SeObjectType::SE_FILE_OBJECT,
-        SecurityInformation::Dacl,
-    )
-    .map_err(|e| {
-        // if e == ERROR_INSUFFICIENT_BUFFER {
-        //     // https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getnamedsecurityinfow
-        //     todo!("This is a race condition in the syscall. Retry in this case.");
-        // }
-        Error::GetDirPermissionFailed(
-            format!("Could not security desciptor for file: {path:?}"),
-            e,
-        )
+/// Get the security descriptor of a file.
+fn get_file_sd(path: &Path, si: SecurityInformation) -> Result<LocalBox<SecurityDescriptor>> {
+    let mut retry = true;
+    loop {
+        let result = GetNamedSecurityInfo(path, SeObjectType::SE_FILE_OBJECT, si);
+
+        // GetNamedSecurityInfo is racey. It may fail randomly with ERROR_INSUFFICIENT_BUFFER.
+        // Retry once if we hit this case.
+        // https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getnamedsecurityinfow
+        if retry
+            && let Err(e) = &result
+            && e.raw_os_error() == Some(ERROR_INSUFFICIENT_BUFFER as i32)
+        {
+            retry = false;
+            continue;
+        }
+
+        return result.map_err(|e| {
+            Error::GetDirPermissionFailed(
+                format!("Could not security desciptor for file: {path:?}"),
+                e,
+            )
+        });
+    }
+}
+
+/// Iterate over the ACEs in an ACL
+fn acl_entries(acl: &Acl) -> impl Iterator<Item = &Ace> {
+    let mut i = 0..;
+    iter::from_fn(move || {
+        let i = i.next()?;
+        acl.get_ace(i)
     })
 }
 
-/// Check if two ACLs are equal.
-fn acl_eq(acl1: &Acl, acl2: &Acl) -> bool {
+/// Check whether a DACL can be trivially sorted into its canonical form.
+///
+/// This is the case for an ACL where all `deny`-entries come before all `allow`-entries.
+///
+/// Any ACL which follows this order can be trivially canonicalized by sorting, which
+/// allows for easy comparison between two ACLs. Otherwise, if `deny` and `allow`-rules
+/// intermingle, an ACL should not be sorted, as this may change its semantic meaning.
+///
+/// Additionally, this function returns `false` if it encounters any ACEs that you would
+/// not expect to see in a normal NTFS directory DACL.
+fn directory_dacl_is_sortable(acl: &Acl) -> bool {
+    #[derive(PartialEq, Eq)]
+    enum AceGroup {
+        Deny,
+        Allow,
+    }
+
+    fn ace_group(ace: &Ace) -> Option<AceGroup> {
+        match ace.ace_type() {
+            AceType::ACCESS_ALLOWED_ACE_TYPE => Some(AceGroup::Allow),
+            AceType::ACCESS_DENIED_ACE_TYPE => Some(AceGroup::Deny),
+            _ => None, // unsupported ACE type
+        }
+    }
+
+    let order = [AceGroup::Deny, AceGroup::Allow];
+
+    let mut order = order.into_iter();
+    let mut expected = order.next().unwrap();
+
+    for ace in acl_entries(acl) {
+        let Some(ty) = ace_group(ace) else {
+            // If the ACL contains any unsupported `AceType`s, assume it's not sortable.
+            return false;
+        };
+
+        while ty != expected {
+            match order.next() {
+                Some(next) => expected = next,
+                // ACL is not in `deny -> allow` form
+                None => return false,
+            }
+        }
+    }
+
+    true // ACL is in `deny -> allow` form
+}
+
+/// Check if two ACLs are semantically equal.
+///
+/// This is not a perfect implementation. Some ACLs which are
+/// semantically equal may be incorrectly classified as not equal.
+///
+/// A notable example is ACLs which contain ACEs inherited from parent folders.
+fn acls_are_equal(acl1: &Acl, acl2: &Acl) -> bool {
+    if !(directory_dacl_is_sortable(acl1) && directory_dacl_is_sortable(acl2)) {
+        return acls_are_exactly_equal(acl1, acl2);
+    }
+
+    // Compare ACLs by converting the ACE lists into sets.
+    // This handles ACLs with different sorting, and ignores duplicate
+    // entries which don't change the semantic meaning of the ACL.
+    let [acl1, acl2] = [acl1, acl2].map(|acl| {
+        acl_entries(acl)
+            .map(|ace| (ace.sid(), ace.ace_type() as u8, ace.flags(), ace.mask()))
+            .collect::<HashSet<_>>()
+    });
+
+    acl1 == acl2
+}
+
+/// Check if two ACLs are exactly equal.
+fn acls_are_exactly_equal(acl1: &Acl, acl2: &Acl) -> bool {
     if acl1.len() != acl2.len() {
         return false;
     }
@@ -305,66 +472,14 @@ fn acl_eq(acl1: &Acl, acl2: &Acl) -> bool {
             return false;
         };
 
-        let ace1 = (ace1.ace_type(), ace1.flags(), ace1.mask(), ace1.sid());
-        let ace2 = (ace2.ace_type(), ace2.flags(), ace2.mask(), ace2.sid());
+        let ace1 = (ace1.sid(), ace1.ace_type(), ace1.flags(), ace1.mask());
+        let ace2 = (ace2.sid(), ace2.ace_type(), ace2.flags(), ace2.mask());
 
         ace1 == ace2
     })
 }
 
-/// Get the security descriptor of a file. `mask` defines which fields of the descriptor to get.
-///
-/// ## Example
-/// ```ignore
-/// let sd = get_file_security_descriptor(/* path */, Security::DACL_SECURITY_INFORMATION);
-/// let dacl = unsafe { sd.as_ptr().as_ref_unchecked() }.Dacl;
-/// ```
-///
-/// ## Further reading
-/// - https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-security_descriptor
-/// - https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getnamedsecurityinfow
-fn get_file_security_descriptor(
-    path: &Path,
-    mask: Security::OBJECT_SECURITY_INFORMATION,
-) -> Result<LocalFreeGuard<SECURITY_DESCRIPTOR>> {
-    let wide_path = U16CString::from_os_str(path)?;
-
-    let mut security_descriptor: *mut SECURITY_DESCRIPTOR = ptr::null_mut();
-
-    let result = unsafe {
-        GetNamedSecurityInfoW(
-            wide_path.as_ptr(),
-            SE_FILE_OBJECT,
-            mask,
-            // These null_mut()s are helper args for getting pointers to fields inside the
-            // security descriptor. Ignore them to stay sane.
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
-            ptr::null_mut(),
-            (&raw mut security_descriptor).cast::<*mut c_void>(),
-        )
-    };
-
-    if result != ERROR_SUCCESS {
-        if result == ERROR_INSUFFICIENT_BUFFER {
-            // https://learn.microsoft.com/en-us/windows/win32/api/aclapi/nf-aclapi-getnamedsecurityinfow
-            todo!("This is a race condition in the syscall. Retry in this case.");
-        }
-        return Err(Error::GetDirPermissionFailed(
-            format!("Could not security desciptor for file: {path:?}"),
-            io::Error::last_os_error(),
-        ));
-    }
-
-    let security_descriptor = NonNull::new(security_descriptor)
-        .expect("GetNamedSecurityInfoW returns non-null on success");
-    // SAFETY: GetNamedSecurityInfoW created this object and requires us to LocalFree it.
-    let security_descriptor = unsafe { LocalFreeGuard::from_ptr(security_descriptor) };
-    Ok(security_descriptor)
-}
-
-/// Build a windows ACL (access-control-list)
+/// Build a windows ACL (Access Control List)
 ///
 // TODO: explain what this function does
 fn build_acl(user_permissions: UserPermissions) -> Result<LocalBox<Acl>> {
@@ -378,7 +493,7 @@ fn build_acl(user_permissions: UserPermissions) -> Result<LocalBox<Acl>> {
                 MultipleTrusteeOperation: NO_MULTIPLE_TRUSTEE,
                 TrusteeForm: TRUSTEE_IS_SID,
                 TrusteeType: TRUSTEE_IS_GROUP,
-                // TODO is casting from a SID to a string really legit???
+                // Note that despite the name, pointee can be a SID *or* a string. FFI is just bad.
                 // Note that despite the type, this value is not actually mutated. FFI is just bad.
                 ptstrName: (&raw const *sid).cast::<u16>().cast_mut(),
             },
@@ -388,14 +503,15 @@ fn build_acl(user_permissions: UserPermissions) -> Result<LocalBox<Acl>> {
     // Grant admin user full access
     let admin_sid = Sid::well_known_sid(WinBuiltinAdministratorsSid as u32)
         .expect("Well-known administrator SID exists");
-    let admin_ea = new_explicit_access_entry(&admin_sid, GENERIC_ALL);
+
+    let admin_ea = new_explicit_access_entry(&admin_sid, FILE_ALL_ACCESS);
 
     // Grant authenticated user the specified access
     let au_sid =
         Sid::well_known_sid(WinAuthenticatedUserSid as u32).expect("Well-known AU-SID exists");
     let authenticated_users_ea = new_explicit_access_entry(&au_sid, user_permissions.flags());
 
-    let ea_entries = [admin_ea, authenticated_users_ea];
+    let ea_entries = [authenticated_users_ea, admin_ea];
     let mut new_dacl = ptr::null_mut();
 
     // Build ACL from access entries.
@@ -763,4 +879,60 @@ fn is_local_system_user_token(token: &impl AsRawHandle) -> io::Result<bool> {
             local_system_sid.as_mut_ptr().cast::<c_void>(),
         )
     } != 0)
+}
+
+#[cfg(test)]
+mod tests {
+    use tempfile::tempdir;
+
+    use super::*;
+    use crate::UserPermissions;
+
+    /// Test that we can
+    /// 1. Create a directory with a custom ACL.
+    /// 2. Read back that ACL and confirm it's the same one.
+    #[test]
+    #[ignore] // this test must be run as administrator
+    fn create_dir_sec() {
+        let user_perms = UserPermissions {
+            read: true,
+            write: false,
+            execute: true,
+        };
+        let tempdir = tempdir().unwrap();
+        let path = tempdir.path().join("dir_with_custom_acl");
+        let dacl = build_acl(user_perms).unwrap();
+        let users = Sid::well_known_sid(WinBuiltinAdministratorsSid as u32).unwrap();
+        create_dir_with_dacl(&path, &users, &users, &dacl).expect("can create dir with acl");
+        create_or_get_dir_with_dacl(&path, &users, &users, &dacl)
+            .expect("dir exists with the correct permissions");
+        let sddl = get_file_sd(
+            &path,
+            // Get everything except Sacl and Backup
+            (SecurityInformation::Sacl | SecurityInformation::Backup).complement(),
+        )
+        .expect("Get SecurityInformation")
+        .as_sddl()
+        .unwrap();
+        let sddl = sddl.into_string().unwrap();
+        let expected = "O:BAG:BAD:P(A;OICI;0x1200a9;;;AU)(A;OICI;FA;;;BA)";
+        assert_eq!(expected, &sddl);
+    }
+
+    #[test]
+    fn acl_neq() {
+        let user_perms1 = UserPermissions {
+            read: true,
+            write: false,
+            execute: true,
+        };
+        let user_perms2 = UserPermissions {
+            read: true,
+            write: true,
+            execute: true,
+        };
+        let acl1 = build_acl(user_perms1).unwrap();
+        let acl2 = build_acl(user_perms2).unwrap();
+        assert!(!acls_are_equal(&acl1, &acl2));
+    }
 }
