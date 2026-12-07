@@ -1,5 +1,6 @@
 package net.mullvad.mullvadvpn.lib.ui.component.relaylist
 
+import net.mullvad.mullvadvpn.lib.common.util.relaylist.relaysSize
 import net.mullvad.mullvadvpn.lib.model.CustomList
 import net.mullvad.mullvadvpn.lib.model.CustomListId
 import net.mullvad.mullvadvpn.lib.model.CustomListName
@@ -63,8 +64,8 @@ object RelayListItemPreviewData {
             )
         add(
             RelayListItem.LocationHeader(
-                locations.flatMap { it.cities }.sumOf { it.relays.size },
-                locations.flatMap { it.cities }.sumOf { it.relays.size } + 1,
+                locations.relaysSize(),
+                locations.relaysSize() + 1,
             ),
         )
         addAll(

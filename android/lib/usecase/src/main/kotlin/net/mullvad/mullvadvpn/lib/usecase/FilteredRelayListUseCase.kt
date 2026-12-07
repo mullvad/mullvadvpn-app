@@ -9,6 +9,7 @@ import net.mullvad.mullvadvpn.lib.common.util.isWhenNeededMultihop
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.FilteredCountry
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.RelayMetadataMap
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filter
+import net.mullvad.mullvadvpn.lib.common.util.relaylist.relaysSize
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.DiscardedRelay
@@ -118,11 +119,6 @@ class FilteredRelayListUseCase(
 
     private fun RelayPartitions.allRelaysSize() = matches.size + discards.size
 
-    private fun List<RelayItem.Location.Country>.relaysSize() = flatMap {
-        it.cities
-    }
-        .sumOf { it.relays.size }
-
     private fun DiscardedRelay.shouldBeShown(): Boolean =
         with(why) {
             (conflictWithOtherHop or inactive) &&
@@ -151,12 +147,14 @@ class FilteredRelayListUseCase(
                         when (ownershipProviderSource) {
                             RelayHopType.ENTRY ->
                                 relaySettings.relayConstraints.wireguardConstraints.entryProviders
+
                             RelayHopType.EXIT -> relaySettings.relayConstraints.providers
                         },
                     ownership =
                         when (ownershipProviderSource) {
                             RelayHopType.ENTRY ->
                                 relaySettings.relayConstraints.wireguardConstraints.entryOwnership
+
                             RelayHopType.EXIT -> relaySettings.relayConstraints.ownership
                         },
                 ),

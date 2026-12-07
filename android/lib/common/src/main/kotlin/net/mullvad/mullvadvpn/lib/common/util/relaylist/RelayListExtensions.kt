@@ -134,3 +134,5 @@ fun <T : RelayItem> List<T>.sortedByName(locale: Locale): List<T> {
         }
     return sortedWith(compareBy(Collator.getInstance(locale), selector))
 }
+
+fun List<RelayItem.Location.Country>.relaysSize() = sumOf { it.relays.size }
