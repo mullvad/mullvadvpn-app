@@ -94,6 +94,8 @@ Line wrap the file at 100 chars.                                              Th
 - Fix "Failed to open named pipe" error.
 - Show a troubleshooting notification when connecting fails because device installation is
   disabled.
+- Update split tunnel driver to 1.3.1.0. This fixes a bug check that occurred when failing to abort
+  transactions in the Windows Filtering Platform API.
 
 #### macOS
 - Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
