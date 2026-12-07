@@ -49,8 +49,8 @@ fun ListHeader(modifier: Modifier = Modifier, text: String, trailingText: String
 @Composable
 fun ListHeader(
     modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
     trailingText: String?,
+    content: @Composable () -> Unit,
 ) {
     ListHeader(
         modifier = modifier,
