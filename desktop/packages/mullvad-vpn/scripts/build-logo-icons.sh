@@ -58,7 +58,7 @@ for icon in "$GRAPHICS_DIR/macOS"/*; do
 done
 
 iconutil --convert icns --output "$DIST_ASSETS_DIR/icon-macos.icns" "$TMP_ICONSET_DIR"
-rm "$TMP_ICONSET_DIR"/*
+rm "${TMP_ICONSET_DIR:?}"/*
 
 # Linux .icns icon
 for size in 16 32 128 256 512; do
