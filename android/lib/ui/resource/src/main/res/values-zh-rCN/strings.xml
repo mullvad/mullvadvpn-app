@@ -288,8 +288,8 @@
     <string name="info">信息</string>
     <string name="internet">互联网</string>
     <string name="invalid_address_blank_warning">请输入 IP 地址</string>
-    <string name="invalid_address_invalid_warning">IP 地址无效</string>
     <string name="invalid_dns_servers">自定义 DNS 服务器地址 %1$s 无效</string>
+    <string name="invalid_ip_address">IP 地址无效</string>
     <string name="invalid_ipv6_config">IPv6 配置无效，请尝试更改 VPN 设置。</string>
     <string name="invalid_voucher">该优惠券码无效。</string>
     <string name="ip_version_v4_unavailable">IPv4 不可用，请尝试更改“设备 IP 版本”设置。</string>

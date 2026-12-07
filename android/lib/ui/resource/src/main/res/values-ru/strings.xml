@@ -288,8 +288,8 @@
     <string name="info">Информация</string>
     <string name="internet">Интернет</string>
     <string name="invalid_address_blank_warning">Введите IP-адрес</string>
-    <string name="invalid_address_invalid_warning">Недопустимый IP-адрес</string>
     <string name="invalid_dns_servers">Недопустимые пользовательские адреса DNS-серверов %1$s</string>
+    <string name="invalid_ip_address">Недопустимый IP-адрес</string>
     <string name="invalid_ipv6_config">Недействительная конфигурация IPv6. Попробуйте изменить настройки VPN.</string>
     <string name="invalid_voucher">Код ваучера недействителен.</string>
     <string name="ip_version_v4_unavailable">Протокол IPv4 недоступен, попробуйте изменить настройку «Версия IP на устройстве».</string>

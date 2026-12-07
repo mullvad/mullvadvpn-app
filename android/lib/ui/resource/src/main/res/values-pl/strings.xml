@@ -288,8 +288,8 @@
     <string name="info">Informacje</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Wprowadź adres IP</string>
-    <string name="invalid_address_invalid_warning">Nieprawidłowy adres IP</string>
     <string name="invalid_dns_servers">Niestandardowe adresy serwerów DNS %1$s są nieprawidłowe</string>
+    <string name="invalid_ip_address">Nieprawidłowy adres IP</string>
     <string name="invalid_ipv6_config">Nieprawidłowa konfiguracja protokołu IPv6, spróbuj zmienić ustawienia VPN.</string>
     <string name="invalid_voucher">Nieprawidłowy kod kuponu.</string>
     <string name="ip_version_v4_unavailable">Protokół IPv4 jest niedostępny, spróbuj zmienić ustawienie „Wersja protokołu IP urządzenia”.</string>

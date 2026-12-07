@@ -4037,9 +4037,6 @@ msgstr ""
 msgid "Invalid MTU value"
 msgstr ""
 
-msgid "Invalid address IP"
-msgstr ""
-
 msgid "Invalid or missing value \"%1$s\""
 msgstr ""
 

@@ -288,8 +288,8 @@
     <string name="info">資訊</string>
     <string name="internet">網際網路</string>
     <string name="invalid_address_blank_warning">請輸入 IP 位址</string>
-    <string name="invalid_address_invalid_warning">IP 位址無效</string>
     <string name="invalid_dns_servers">自訂 DNS 伺服器位址 %1$s 無效</string>
+    <string name="invalid_ip_address">IP 位址無效</string>
     <string name="invalid_ipv6_config">IPv6 組態無效，請嘗試變更 VPN 設定。</string>
     <string name="invalid_voucher">憑證兌換碼無效。</string>
     <string name="ip_version_v4_unavailable">無法使用 IPv4，請嘗試變更「裝置 IP 版本」設定。</string>

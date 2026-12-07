@@ -288,8 +288,8 @@
     <string name="info">Info</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Ange en IP-adress</string>
-    <string name="invalid_address_invalid_warning">Ogiltig IP-adress</string>
     <string name="invalid_dns_servers">De anpassade DNS-serveradresserna %1$s är ogiltiga</string>
+    <string name="invalid_ip_address">Ogiltig IP-adress</string>
     <string name="invalid_ipv6_config">Ogiltig IPv6-konfiguration. Prova att ändra VPN-inställningarna.</string>
     <string name="invalid_voucher">Kupongkoden är ogiltig.</string>
     <string name="ip_version_v4_unavailable">IPv4 är inte tillgängligt, prova att ändra inställningen \"Enhetens IP-version\".</string>

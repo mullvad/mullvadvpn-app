@@ -288,8 +288,8 @@
     <string name="info">المعلومات</string>
     <string name="internet">الإنترنت</string>
     <string name="invalid_address_blank_warning">الرجاء إدخال عنوان IP</string>
-    <string name="invalid_address_invalid_warning">عنوان IP غير صالح</string>
     <string name="invalid_dns_servers">عناوين خادم DNS المُخصَّصة %1$s غير صالحة</string>
+    <string name="invalid_ip_address">عنوان IP غير صالح</string>
     <string name="invalid_ipv6_config">تكوين IPv6 غير صالح، يرجى تجربة تغيير إعدادات VPN.</string>
     <string name="invalid_voucher">رمز القسيمة غير صالح.</string>
     <string name="ip_version_v4_unavailable">IPv4 غير متاح، يُرجى محاولة تغيير إعداد \"نسخة عنوان IP للجهاز\".</string>

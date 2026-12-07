@@ -288,8 +288,8 @@
     <string name="info">Tietoa</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Syötä IP-osoite</string>
-    <string name="invalid_address_invalid_warning">Virheellinen IP-osoite</string>
     <string name="invalid_dns_servers">Mukautetut DNS-palvelimen osoitteet %1$s ovat virheellisiä</string>
+    <string name="invalid_ip_address">Virheellinen IP-osoite</string>
     <string name="invalid_ipv6_config">Virheellinen IPv6-määritys, kokeile muuttaa VPN-asetuksia.</string>
     <string name="invalid_voucher">Kuponkikoodi ei kelpaa.</string>
     <string name="ip_version_v4_unavailable">IPv4 ei ole käytettävissä. Kokeile vaihtaa Laitteen IP-versio -asetus.</string>

@@ -288,8 +288,8 @@
     <string name="info">Bilgiler</string>
     <string name="internet">İnternet</string>
     <string name="invalid_address_blank_warning">Lütfen bir IP adresi girin</string>
-    <string name="invalid_address_invalid_warning">Geçersiz IP adresi</string>
     <string name="invalid_dns_servers">Özel DNS sunucu adresleri (%1$s) geçersiz</string>
+    <string name="invalid_ip_address">Geçersiz IP adresi</string>
     <string name="invalid_ipv6_config">Geçersiz IPv6 yapılandırması, lütfen VPN ayarlarını değiştirmeyi deneyin.</string>
     <string name="invalid_voucher">Kupon kodu geçersiz.</string>
     <string name="ip_version_v4_unavailable">IPv4 mevcut değil. Lütfen \"Cihaz IP sürümü\" ayarını değiştirmeyi deneyin.</string>
