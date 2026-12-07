@@ -1269,7 +1269,7 @@ class ApplicationMain
   public handleTunnelStateUpdate = (tunnelState: TunnelState) => {
     this.userInterface?.updateTray(this.account.isLoggedIn(), tunnelState);
 
-    this.updateDeviceInstallDisabled(tunnelState);
+    void this.updateDeviceInstallDisabled(tunnelState);
 
     this.notificationController.notifyTunnelState(
       tunnelState,
@@ -1291,7 +1291,7 @@ class ApplicationMain
    * Check the `DeviceInstallDisabled` registry value when the tunnel error indicates that device
    * installation is disabled, and push the result to the renderer.
    */
-  private updateDeviceInstallDisabled(tunnelState: TunnelState) {
+  private async updateDeviceInstallDisabled(tunnelState: TunnelState) {
     if (process.platform !== 'win32') {
       // The tunnel adapter os errors only occur on Windows.
       return;
@@ -1311,7 +1311,8 @@ class ApplicationMain
       return;
     }
 
-    this.setDeviceInstallDisabled(isDeviceInstallDisabled());
+    const { isDeviceInstallDisabled } = await import('windows-utils');
+    this.setDeviceInstallDisabled(isDeviceInstallDisabled() ?? undefined);
   }
 
   private setDeviceInstallDisabled(deviceInstallDisabled: boolean | undefined) {
