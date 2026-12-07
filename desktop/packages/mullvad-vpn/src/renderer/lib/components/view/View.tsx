@@ -19,7 +19,12 @@ export const StyledView = styled(Flex)<{ $backgroundColor?: ColorVariables }>`
 
 function View({ backgroundColor = 'blue', ...props }: ViewProps) {
   return (
-    <StyledView $backgroundColor={colors[backgroundColor]} flexDirection="column" {...props} />
+    <StyledView
+      tabIndex={-1}
+      $backgroundColor={colors[backgroundColor]}
+      flexDirection="column"
+      {...props}
+    />
   );
 }
 
