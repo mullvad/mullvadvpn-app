@@ -45,7 +45,7 @@ import NetworkExtension
     final class SimulatorTunnelProvider: Sendable {
         static let shared = SimulatorTunnelProvider()
 
-        nonisolated(unsafe) public var delegate: SimulatorTunnelProviderDelegate!
+        nonisolated(unsafe) public var delegate: SimulatorTunnelProviderDelegate?
 
         private init() {}
 

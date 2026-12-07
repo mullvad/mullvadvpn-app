@@ -744,7 +744,7 @@ actor TunnelManager {
     private func subscribeVPNStatusObserver(tunnel: any TunnelProtocol) async {
         unsubscribeVPNStatusObserver()
 
-        statusObserver = tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
+        statusObserver = await tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
             self?.assumeIsolated { actor in
                 // Save the NEVPNStatus so we can reject stale IPC updates
                 actor.setNEVPNStatus(status)
