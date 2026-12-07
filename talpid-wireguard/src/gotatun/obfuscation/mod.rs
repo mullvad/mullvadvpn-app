@@ -11,10 +11,14 @@ use gotatun::{
     },
 };
 use talpid_net::bypass::{BypassSocket, SocketBypass};
-use talpid_types::net::obfuscation::{LwoVersion, ObfuscatorConfig, TransportConfig};
-use tunnel_obfuscation::gotatun_transport::MaybeObfuscatingTransportFactory;
+use talpid_types::net::obfuscation::{
+    LwoVersion, ObfuscatedTransports, ObfuscatorConfig, TransportConfig,
+};
+use tunnel_obfuscation::{
+    gotatun_transport::MaybeObfuscatingTransportFactory, multiplexer::MultiplexerTransport,
+};
 
-use crate::{config::Config, obfuscation::RunningObfuscation};
+use crate::obfuscation::RunningObfuscation;
 
 pub use tunnel_obfuscation::gotatun_transport::lwo_timer_params;
 
@@ -27,22 +31,35 @@ pub type TransportFactory = MaybeObfuscatingTransportFactory<BypassingSocketFact
 ///   This could be beneficial for performance reasons.
 pub fn transport_factory(
     optimize_buffer_size: bool,
-    obfuscation: Option<RunningObfuscation>,
-    peer_endpoint: SocketAddr,
+    obfuscation: RunningObfuscation,
     bypass: Arc<dyn SocketBypass>,
 ) -> TransportFactory {
     let sockets = BypassingSocketFactory {
         inner: udp_socket_factory(optimize_buffer_size),
         bypass,
     };
-    MaybeObfuscatingTransportFactory::new(sockets, obfuscation, peer_endpoint)
+    MaybeObfuscatingTransportFactory::new(sockets, obfuscation)
+}
+
+/// Create a factory for the transport used while a multiplexer is discovering its winner.
+///
+/// There is no selected transport yet, so the ingress endpoint is supplied separately to report
+/// received datagrams as coming from the logical WireGuard peer.
+pub fn multiplexer_transport_factory(
+    transport: MultiplexerTransport,
+    peer_endpoint: SocketAddr,
+) -> TransportFactory {
+    MaybeObfuscatingTransportFactory::Transport {
+        transport: Arc::new(transport),
+        peer_endpoint,
+    }
 }
 
 /// The LWO version the tunnel config connects with, if it uses LWO at all.
 ///
 /// [`LwoVersion::V2`] peers must have [`lwo_timer_params`] applied.
-pub fn lwo_version(config: &Config) -> Option<LwoVersion> {
-    match &config.obfuscator_config[..] {
+pub fn lwo_version(obfuscator_config: &ObfuscatedTransports) -> Option<LwoVersion> {
+    match &obfuscator_config[..] {
         [TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { version, .. })] => Some(*version),
         _ => None,
     }

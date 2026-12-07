@@ -22,12 +22,20 @@
 //!
 //! See the [Transport] enum.
 
-use std::{collections::VecDeque, fmt::Display, io, net::SocketAddr, sync::Arc, time::Duration};
+use std::{
+    collections::VecDeque,
+    fmt::Display,
+    io,
+    net::{IpAddr, SocketAddr},
+    sync::Arc,
+    time::Duration,
+};
 
 use async_trait::async_trait;
 use futures::{StreamExt, stream::FuturesUnordered};
 use itertools::Itertools;
 use talpid_net::bypass::SocketBypass;
+use talpid_tunnel::{IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, UDP_HEADER_SIZE};
 use talpid_types::net::{Endpoint, ObfuscationEndpoint, wireguard::PublicKey};
 use tokio::{
     sync::{Mutex, mpsc, watch},
@@ -91,9 +99,6 @@ pub struct MultiplexerTransport {
     /// Which phase the multiplexer is in.
     phase: watch::Receiver<Phase>,
 
-    /// The largest overhead among the raced transports.
-    packet_overhead: u16,
-
     /// Datagrams to fan out, drained by [`Multiplexer::discover`] while it is still racing.
     outgoing: mpsc::Sender<Box<[u8]>>,
 
@@ -112,16 +117,12 @@ impl Multiplexer {
     /// # Arguments
     /// * `settings` - Configuration containing the list of transports to try and network settings
     pub fn new(bypass: Arc<dyn SocketBypass>, settings: Settings) -> (Self, MultiplexerTransport) {
-        // Use the largest transport overhead.
-        let packet_overhead = packet_overhead(&settings.transports);
-
         let (outgoing, outgoing_rx) = mpsc::channel(DATAGRAM_QUEUE_LEN);
         let (incoming_tx, incoming) = mpsc::channel(DATAGRAM_QUEUE_LEN);
         let (phase_tx, phase) = watch::channel(Phase::Discovery);
 
         let transport = MultiplexerTransport {
             phase: phase.clone(),
-            packet_overhead,
             outgoing: outgoing.clone(),
             incoming: Mutex::new(incoming),
         };
@@ -240,10 +241,6 @@ impl ObfuscatedTransport for MultiplexerTransport {
                 }
             }
         }
-    }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
     }
 }
 
@@ -485,6 +482,7 @@ async fn forward(incoming: &mpsc::Sender<Box<[u8]>>, datagram: &[u8]) -> io::Res
 }
 
 /// The transport that the multiplexer committed to.
+#[derive(Clone)]
 pub struct Selected {
     /// The configuration that the transport was spawned from.
     pub config: Transport,
@@ -547,10 +545,11 @@ impl Display for Transport {
 }
 
 impl Transport {
-    /// The overhead (in bytes) that this transport adds to every packet.
+    /// The overhead (in bytes) that this transport adds on top the WireGuard packet.
+    /// This includes the IP and UDP/TCP headers, as well as any obfuscation protocol headers.
     pub fn packet_overhead(&self) -> u16 {
         match self {
-            Transport::Direct(_) => 0,
+            Transport::Direct(addr) => ip_udp_overhead(addr.ip()),
             Transport::Obfuscated(settings) => settings.packet_overhead(),
         }
     }
@@ -569,16 +568,18 @@ impl Transport {
     }
 }
 
-/// The largest overhead among `transports`.
-///
-/// Which of them is selected is not known until one of them answers, and the MTU has to be
-/// decided before that, so every transport has to fit within it.
-pub fn packet_overhead(transports: &[Transport]) -> u16 {
-    transports
-        .iter()
-        .map(Transport::packet_overhead)
-        .max()
-        .unwrap_or(0)
+/// Size of the IP and UDP headers, which is the overhead of a non-obfuscated WireGuard
+/// connection, not counting the WireGuard header itself.
+pub const fn ip_udp_overhead(addr: IpAddr) -> u16 {
+    let ip_header = ip_header_size(addr);
+    ip_header + UDP_HEADER_SIZE
+}
+
+pub const fn ip_header_size(addr: IpAddr) -> u16 {
+    match addr {
+        IpAddr::V4(_) => IPV4_HEADER_SIZE,
+        IpAddr::V6(_) => IPV6_HEADER_SIZE,
+    }
 }
 
 #[cfg(test)]
