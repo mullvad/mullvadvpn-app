@@ -4319,6 +4319,9 @@ msgstr ""
 msgid "Show text"
 msgstr ""
 
+msgid "Showing %d of %d"
+msgstr ""
+
 msgid "Shows current VPN tunnel status"
 msgstr ""
 
