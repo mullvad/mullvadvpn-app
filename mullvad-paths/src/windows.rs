@@ -29,10 +29,10 @@ use windows_sys::{
             InitializeSecurityDescriptor, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW,
             NO_INHERITANCE, RevertToSelf, SE_PRIVILEGE_ENABLED, SECURITY_ATTRIBUTES,
             SECURITY_DESCRIPTOR, SUB_CONTAINERS_AND_OBJECTS_INHERIT, SecurityImpersonation,
-            SetSecurityDescriptorDacl, SetSecurityDescriptorGroup, SetSecurityDescriptorOwner,
-            TOKEN_ADJUST_PRIVILEGES, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_PRIVILEGES,
-            TOKEN_QUERY, TOKEN_USER, TokenUser, WinAuthenticatedUserSid,
-            WinBuiltinAdministratorsSid, WinLocalSystemSid,
+            SetSecurityDescriptorControl, SetSecurityDescriptorDacl, SetSecurityDescriptorGroup,
+            SetSecurityDescriptorOwner, TOKEN_ADJUST_PRIVILEGES, TOKEN_DUPLICATE,
+            TOKEN_IMPERSONATE, TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER, TokenUser,
+            WinAuthenticatedUserSid, WinBuiltinAdministratorsSid, WinLocalSystemSid,
         },
         Storage::FileSystem::{
             CreateDirectoryW, FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ,
@@ -126,7 +126,10 @@ fn create_or_get_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, dacl: &Acl
     // A file already exists at `path`.
     // Check whether it has the expected security descriptor.
 
-    let sd = get_file_sd(&path, SecurityInformation::Dacl)?;
+    let sd = get_file_sd(
+        &path,
+        SecurityInformation::Dacl | SecurityInformation::Owner | SecurityInformation::Group,
+    )?;
     let control = sd.control();
 
     let err = |s: &str| {
@@ -229,7 +232,19 @@ fn create_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, acl: &Acl) -> Res
         ));
     }
 
-    // TODO: is SetSecurityDescriptorRMControl interesting?
+    let success = unsafe {
+        SetSecurityDescriptorControl(
+            (&raw mut security_descriptor).cast::<c_void>(),
+            SecurityDescriptorControl::DaclProtected.bits(),
+            SecurityDescriptorControl::DaclProtected.bits(),
+        )
+    };
+    if success == 0 {
+        return Err(Error::CreateDirFailed(
+            format!("SetSecurityDescriptorControl(...)"),
+            io::Error::last_os_error(),
+        ));
+    }
 
     let attrs = SECURITY_ATTRIBUTES {
         nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,

@@ -21,7 +21,7 @@ pub fn cache_dir() -> Result<PathBuf> {
 pub fn cache_dir() -> Result<PathBuf> {
     // TODO: the MULLVAD_CACHE_DIR codepath is less secure. Fix?
 
-    use std::fs;
+    use std::{fs, io};
     if let Some(path) = env::var_os("MULLVAD_CACHE_DIR") {
         let path = PathBuf::from(path);
         return crate::windows::create_dir(path, Some(PERMISSIONS));
@@ -29,6 +29,10 @@ pub fn cache_dir() -> Result<PathBuf> {
 
     let path = crate::windows::data_dir()?.join("cache");
     fs::create_dir(&path)
+        .or_else(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => Ok(()),
+            _anything_else => Err(e),
+        })
         .map_err(|e| crate::Error::CreateDirFailed(format!("Failed to create {path:?}"), e))?;
     Ok(path)
 }

@@ -138,6 +138,10 @@ async fn create_download_dir() -> Result<PathBuf> {
     log::trace!("Download directory: {download_dir:?}");
     fs::create_dir(&download_dir)
         .await
+        .or_else(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => Ok(()),
+            _anything_else => Err(e),
+        })
         .map_err(Error::CreateDownloadDir)?;
     Ok(download_dir)
 }
