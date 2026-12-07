@@ -30,12 +30,13 @@ use gotatun::{
     x25519::StaticSecret,
 };
 use talpid_error::ErrorExt;
+use talpid_net::bypass::NoopBypass;
 use talpid_netstack::{
     ip_mux::ip_mux,
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
 };
 use talpid_tunnel_config_client::negotiation::{
-    Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
+    self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
     negotiate_ephemeral_peers,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
@@ -162,7 +163,7 @@ struct ActiveConnection {
     /// When the tunnel was last suspended, to decide whether to restart the obfuscator on wake.
     last_suspended_at: Option<talpid_time::Instant>,
     obfuscation: ObfuscatingTransports,
-    params: TunnelParameters,
+    params: Arc<TunnelParameters>,
     /// Key the ingress device handshakes with, which LWO obfuscates for.
     ingress_public_key: PublicKey,
     pinger: SmoltcpPinger,
@@ -427,11 +428,17 @@ impl IosTunnelAdapter {
         udp: BoundUdpTransports,
         rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
     ) -> Result<Option<ActiveConnection>, TunnelError> {
+        let params = Arc::new(params);
+        log::error!(
+            "🦀 starting connection; {:?}",
+            params.ingress_peer().endpoints
+        );
         // log::error!(
         //     "🦀 socket route check to: {:?} ({:?})",
         //     params.exit_peer.endpoint,
         //     check_route(params.exit_peer.endpoint)
         // );
+
         // 1. Create the TUN device from the fd handed over by iOS.
         let tun_dev = IosTunDevice::new(params.tun_fd, params.mtu, IosTunDevice::DEFAULT_BLOCKED)
             .map_err(TunnelError::TunnelDevice)?;
@@ -440,13 +447,79 @@ impl IosTunnelAdapter {
             .await
             .map_err(TunnelError::ObfuscationProxyError)?;
 
+        // let ingress_peer = tunnel_obfuscation::multiplexer::Multiplexer::new(bypass, settings);
+
         // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
         //    or fall back to the static device peer(s).
-        let negotiated = {
+        let ingress_peer_endpoint = params.ingress_peer().endpoints[0];
+
+        let (negotiated, potential_transport) = if obfuscation.is_none() {
+            let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
+                Arc::new(NoopBypass),
+                tunnel_obfuscation::multiplexer::Settings {
+                    transports: params
+                        .ingress_peer()
+                        .endpoints
+                        .iter()
+                        .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
+                        .collect(),
+                    client_public_key: PrivateKey::from(params.private_key).public_key(),
+                    timeout: None,
+                },
+            );
+
+            log::error!("🦀 Start PQ");
+
+            let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
+            let negotiated = tokio::spawn({
+                let params = params.clone();
+                let udp = udp.clone();
+                let mut count = 0;
+                async move {
+                    loop {
+                        let negotiation =
+                            Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone()))
+                                .await;
+
+                        match negotiation {
+                            Ok(o) => break Ok(o),
+                            Err(e) => match e {
+                                TunnelError::NegotiatePQError(e) => {
+                                    log::error!("🦀 big fail: {e}");
+                                    if count > 2 {
+                                        return Err(TunnelError::NegotiatePQError(e));
+                                    }
+                                    match e {
+                                        NegotiationError::Timeout(_) => {
+                                            tokio::time::sleep(Duration::from_secs(2)).await;
+                                            count += 1;
+                                        }
+                                        e => {
+                                            break Err(TunnelError::NegotiatePQError(e));
+                                        }
+                                    }
+                                }
+                                e => {
+                                    break Err(e);
+                                }
+                            },
+                        }
+                    }
+                }
+            });
+
+            let selected = multiplexer.discover().await.map_err(|error| {
+                log::warn!("🦀 the multiplexer stopped before selecting a transport: {error}");
+                TunnelError::TunnelDevice(error)
+            })?;
+            log::error!("🦀 selected {selected:?}");
+            let transport = selected.transport;
+            (negotiated.await.unwrap()?, Some(transport))
+        } else {
             let mut negotiate_pq = pin!(Self::negotiate_pq(&params, &udp, obfuscation.clone()));
             loop {
                 tokio::select! {
-                    negotiated = &mut negotiate_pq => break negotiated?,
+                    negotiated = &mut negotiate_pq => break (negotiated?, None),
                     command = rx.recv() => match command {
                         Some(TunnelAdapterChannelCommand::Stop) | None => {
                             // NOTE: PQ devices are stopped when dropped
@@ -456,6 +529,11 @@ impl IosTunnelAdapter {
                     },
                 }
             }
+        };
+        let obfuscation = if let Some(transport) = potential_transport {
+            Some(RunningObfuscation::Transport(transport))
+        } else {
+            obfuscation
         };
 
         // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
@@ -469,7 +547,7 @@ impl IosTunnelAdapter {
             udp.clone(),
             obfuscation
                 .map(|obfuscation| obfuscation.with_client_public_key(ingress_public_key.clone())),
-            params.ingress_peer().endpoint,
+            ingress_peer_endpoint,
         );
 
         // 4. Build the user-traffic device(s) behind an IpMuxRecv and IpMuxSend (TUN + smoltcp).
@@ -509,9 +587,9 @@ impl IosTunnelAdapter {
     }
 
     /// Negotiate the post-quantum / DAITA ephemeral peer(s), if either is enabled.
-    async fn negotiate_pq(
+    async fn negotiate_pq<U: UdpTransportFactory + Clone>(
         params: &TunnelParameters,
-        udp: &BoundUdpTransports,
+        udp: &U,
         obfuscation: Option<RunningObfuscation>,
     ) -> Result<Option<NegotiatedPeers>, TunnelError> {
         if !(params.enable_pq || params.enable_daita) {
@@ -520,7 +598,7 @@ impl IosTunnelAdapter {
 
         let relay = |peer: &PeerParameters| Relay {
             public_key: PublicKey::from(peer.public_key),
-            endpoint: peer.endpoint,
+            endpoint: peer.endpoints[0],
         };
         let relays = match &params.entry_peer {
             None => Relays::Singlehop(relay(&params.exit_peer)),
@@ -548,7 +626,7 @@ impl IosTunnelAdapter {
             separate_exit_key: true,
         };
 
-        let ingress_endpoint = params.ingress_peer().endpoint;
+        let ingress_endpoint = params.ingress_peer().endpoints[0];
         let ingress_transport = |client_public_key: &PublicKey| {
             let obfuscation = obfuscation
                 .clone()
@@ -597,7 +675,7 @@ impl IosTunnelAdapter {
 
         // Multihop: exit device tunnels its UDP through the entry device.
         let entry_mtu = MtuWatcher::new(params.mtu)
-            .increase(Self::multihop_overhead(entry_peer_config.endpoint))
+            .increase(Self::multihop_overhead(entry_peer_config.endpoints[0]))
             .expect("MTU overflow");
         let (tun_channel_tx, tun_channel_rx, udp_channels) =
             new_udp_tun_channel(100, params.ipv4_addr, params.ipv6_addr, entry_mtu);
@@ -624,8 +702,8 @@ impl IosTunnelAdapter {
 
         log::trace!(
             "Multihop: entry={}, exit={}",
-            entry_peer_config.endpoint,
-            params.exit_peer.endpoint
+            entry_peer_config.endpoints[0],
+            params.exit_peer.endpoints[0]
         );
 
         let entry_device = match DeviceBuilder::new()
@@ -684,7 +762,7 @@ impl IosTunnelAdapter {
     fn build_peer(peer: &PeerParameters) -> Peer {
         Peer::new(peer.public_key.into())
             .with_allowed_ips(peer.allowed_ips.clone())
-            .with_endpoint(peer.endpoint)
+            .with_endpoint(peer.endpoints[0])
     }
 
     /// Per-packet overhead the entry hop adds to the exit device's MTU budget.
@@ -836,7 +914,7 @@ mod tests {
     ) -> (IosTunnelAdapter, Arc<CountingCallback>) {
         let mut params = super::params::tests::params();
         params.tun_fd = tun.as_raw_fd();
-        params.exit_peer.endpoint = "127.0.0.1:1".parse().unwrap();
+        params.exit_peer.endpoints = vec!["127.0.0.1:1".parse().unwrap()];
         params.enable_pq = enable_pq;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
         let (concrete, dynamic) = callback();
@@ -899,7 +977,7 @@ mod tests {
 
         let mut params = super::params::tests::params();
         params.tun_fd = tun.as_raw_fd();
-        params.exit_peer.endpoint = relay.local_addr().unwrap();
+        params.exit_peer.endpoints = vec![relay.local_addr().unwrap()];
         // Outlast the test, so that the adapter only stops when told to.
         params.establish_timeout_secs = 30;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
