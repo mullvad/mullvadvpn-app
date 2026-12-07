@@ -215,13 +215,16 @@ function run_tests_for_os {
         env_arg=()
     fi
 
-    # Prefer `ACCOUNT_TOKENS` over `PARTNER_API_TOKEN` if it set.
-    if [[ -z "${ACCOUNT_TOKEN:-}" ]]; then
-        # Needed to redact the account number from the output
-        ACCOUNT_TOKEN=$($test_manager config account "${env_arg[@]}") || exit 1
-        account_arg=(--account "$ACCOUNT_TOKEN")
-    elif [[ -n "${PARTNER_API_TOKEN+-}" ]]; then
+
+    # Prefer `PARTNER_API_TOKEN` over `ACCOUNT_TOKENS`  if it is set.
+    if [[ -n "${PARTNER_API_TOKEN:-}" ]]; then
         account_arg=(--partner-api-token "$PARTNER_API_TOKEN")
+    else
+        if [[ -z "${ACCOUNT_TOKEN:-}" ]]; then
+            ACCOUNT_TOKEN=$($test_manager config account "${env_arg[@]}") || exit 1
+            [[ -n "$ACCOUNT_TOKEN" ]] || { echo "test_manager returned no account token" >&2; exit 1; }
+        fi
+        account_arg=(--account "$ACCOUNT_TOKEN")
     fi
 
     if ! RUST_LOG_STYLE=always $test_manager run-tests \
