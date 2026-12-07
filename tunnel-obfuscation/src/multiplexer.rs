@@ -582,11 +582,15 @@ impl Transport {
 /// Size of the IP and UDP headers, which is the overhead of a non-obfuscated WireGuard
 /// connection, not counting the WireGuard header itself.
 pub const fn ip_udp_overhead(addr: IpAddr) -> u16 {
-    let ip_header = match addr {
+    let ip_header = ip_header_size(addr);
+    ip_header + UDP_HEADER_SIZE
+}
+
+pub const fn ip_header_size(addr: IpAddr) -> u16 {
+    match addr {
         IpAddr::V4(_) => IPV4_HEADER_SIZE,
         IpAddr::V6(_) => IPV6_HEADER_SIZE,
-    };
-    ip_header + UDP_HEADER_SIZE
+    }
 }
 
 /// The largest overhead among `transports`.

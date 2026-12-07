@@ -11,7 +11,7 @@ use tokio::{
 use tokio_util::task::AbortOnDropHandle;
 use udp2tcp::{DatagramSocket, HEADER_LEN, process_udp_over_tcp};
 
-use crate::transport::ObfuscatedTransport;
+use crate::{multiplexer::ip_header_size, transport::ObfuscatedTransport};
 
 /// How many datagrams may be waiting in either direction between us and the forwarder.
 ///
@@ -26,11 +26,9 @@ pub struct Settings {
 impl Settings {
     /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
     pub fn packet_overhead(&self) -> u16 {
-        let max_tcp_header_len = 60; // https://datatracker.ietf.org/doc/html/rfc9293#section-3.1-6.22.1
+        let max_tcp_header_len: u16 = 60; // https://datatracker.ietf.org/doc/html/rfc9293#section-3.1-6.22.1
 
-        let overhead = max_tcp_header_len + HEADER_LEN;
-
-        u16::try_from(overhead).expect("packet overhead is less than u16::MAX")
+        max_tcp_header_len + ip_header_size(self.peer.ip()) + HEADER_LEN as u16
     }
 }
 
