@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.map
 import net.mullvad.mullvadvpn.lib.common.util.isWhenNeededMultihop
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.FilteredCountry
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.RelayMetadataMap
-import net.mullvad.mullvadvpn.lib.common.util.relaylist.descendants
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filter
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
@@ -105,7 +104,7 @@ class FilteredRelayListUseCase(
                 relayMetadata = metadata,
                 relayListMetaData =
                     RelayListMetaData(
-                        filteredRelays = filtered.sumOf { it.country.descendants().size },
+                        filteredRelays = countries.relaysSize(),
                         allRelays = partitions.allRelaysSize(),
                     ),
             )
@@ -118,6 +117,11 @@ class FilteredRelayListUseCase(
     }
 
     private fun RelayPartitions.allRelaysSize() = matches.size + discards.size
+
+    private fun List<RelayItem.Location.Country>.relaysSize() = flatMap {
+        it.cities
+    }
+        .sumOf { it.relays.size }
 
     private fun DiscardedRelay.shouldBeShown(): Boolean =
         with(why) {
