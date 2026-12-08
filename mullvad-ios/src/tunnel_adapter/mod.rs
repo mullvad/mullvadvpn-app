@@ -507,7 +507,7 @@ impl IosTunnelAdapter {
     async fn negotiate_pq(
         params: &TunnelParameters,
         udp: &BoundUdpTransports,
-        obfuscation: Option<RunningObfuscation>,
+        obfuscation: RunningObfuscation,
     ) -> Result<Option<NegotiatedPeers>, TunnelError> {
         if !(params.enable_pq || params.enable_daita) {
             return Ok(None);
@@ -545,9 +545,7 @@ impl IosTunnelAdapter {
 
         let ingress_endpoint = params.ingress_peer().endpoint;
         let ingress_transport = |client_public_key: &PublicKey| {
-            let obfuscation = obfuscation
-                .clone()
-                .map(|obfuscation| obfuscation.with_client_public_key(client_public_key.clone()));
+            let obfuscation = obfuscation.with_client_public_key(client_public_key.clone());
             MaybeObfuscatingTransportFactory::new(udp.clone(), obfuscation, ingress_endpoint)
         };
         negotiate_ephemeral_peers(&negotiation_config, negotiate, ingress_transport)

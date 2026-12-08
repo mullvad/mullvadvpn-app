@@ -30,7 +30,7 @@ use super::params::{ObfuscationParameters, TunnelParameters};
 #[derive(Clone)]
 pub struct ObfuscatingTransports {
     udp: BoundUdpTransports,
-    obfuscation: Arc<Mutex<Option<RunningObfuscation>>>,
+    obfuscation: Arc<Mutex<RunningObfuscation>>,
     /// The relay this addresses. See [`MaybeObfuscatingTransportFactory`].
     peer_endpoint: SocketAddr,
 }
@@ -38,7 +38,7 @@ pub struct ObfuscatingTransports {
 impl ObfuscatingTransports {
     pub fn new(
         udp: BoundUdpTransports,
-        obfuscation: Option<RunningObfuscation>,
+        obfuscation: RunningObfuscation,
         peer_endpoint: SocketAddr,
     ) -> Self {
         Self {
@@ -49,7 +49,7 @@ impl ObfuscatingTransports {
     }
 
     /// Replace the obfuscation. The device uses it from its next bind on.
-    pub async fn replace(&self, obfuscation: Option<RunningObfuscation>) {
+    pub async fn replace(&self, obfuscation: RunningObfuscation) {
         *self.obfuscation.lock().await = obfuscation;
     }
 }
@@ -88,7 +88,7 @@ impl std::fmt::Display for ObfuscationProxyError {
 /// Returns `None` if obfuscation is off.
 pub async fn create_obfuscation(
     params: &TunnelParameters,
-) -> Result<Option<RunningObfuscation>, ObfuscationProxyError> {
+) -> Result<RunningObfuscation, ObfuscationProxyError> {
     let Some(settings) = obfuscation_settings(params)? else {
         log::info!("Obfuscation is off");
         return Ok(None);

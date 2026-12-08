@@ -609,20 +609,17 @@ impl ConnectingState {
                 },
                 _,
             )) => {
+                let (entry_endpoint, endpoint) =
+                    match self.tunnel_parameters.connection.get_exit_endpoint() {
+                        Some(exit) => (Some(selected_endpoint.endpoint), exit),
+                        None => (None, selected_endpoint.endpoint),
+                    };
                 let tunnel_endpoint = TunnelEndpoint {
                     tunnel_interface: Some(metadata.interface.clone()),
                     daita: self.tunnel_parameters.options.daita,
-                    endpoint: self
-                        .tunnel_parameters
-                        .connection
-                        .get_exit_endpoint()
-                        .unwrap_or_else(|| self.tunnel_parameters.connection.get_endpoint()),
+                    endpoint,
                     obfuscation: selected_endpoint,
-                    entry_endpoint: self
-                        .tunnel_parameters
-                        .connection
-                        .get_exit_endpoint()
-                        .map(|_| self.tunnel_parameters.connection.get_endpoint()),
+                    entry_endpoint,
                     quantum_resistant: self.tunnel_parameters.options.quantum_resistant,
                 };
 

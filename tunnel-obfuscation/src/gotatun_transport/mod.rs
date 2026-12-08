@@ -186,6 +186,8 @@ impl<F: UdpTransportFactory> MaybeObfuscatingTransportFactory<F> {
                 peer_endpoint,
             },
 
+            // FIXME: The address in `Plain` is the one returned in the running obfuscation, and the one we should use
+            // the one in `inner` comes from the tunnel config, which is outdated.
             // Use `Self::Plain` when there is no obfuscation
             RunningObfuscation::Plain(_) => Self::Plain(inner),
         }

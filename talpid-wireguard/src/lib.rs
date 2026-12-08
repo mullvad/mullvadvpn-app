@@ -257,6 +257,8 @@ impl WireguardMonitor {
             let tunnel_mtu =
                 calculate_tunnel_mtu(route_mtu, &params, userspace_wireguard, &obfuscation);
 
+            // TODO: Create the config pointing to the selected obfuscation, as was done by `Config::with_transport`
+            // OR: remove the peer endpoint from config and read it exclusively from the running transport
             // TODO: Make config with negotiated peers from the get go
             let mut config = Config::from_parameters(&params, tunnel_mtu)
                 .map_err(|e| CloseMsg::SetupError(Error::WireguardConfigError(e)))?;
@@ -695,7 +697,7 @@ impl WireguardMonitor {
         runtime: tokio::runtime::Handle,
         config: &Config,
         daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-        obfuscation: Option<obfuscation::RunningObfuscation>,
+        obfuscation: obfuscation::RunningObfuscation,
         resource_dir: &Path,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
@@ -737,7 +739,7 @@ impl WireguardMonitor {
         runtime: tokio::runtime::Handle,
         config: &Config,
         daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-        obfuscation: Option<obfuscation::RunningObfuscation>,
+        obfuscation: obfuscation::RunningObfuscation,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
         _userspace_wireguard: bool,
@@ -1286,8 +1288,8 @@ async fn get_route_mtu(
     route_manager: &talpid_routing::RouteManagerHandle,
 ) -> u16 {
     // NOTE: The IP chosen here is not really important, it's only used to find the physical
-    // interface that the route to the peer goes through. Should yield the same MTU for
-    // every IP in the multiplexer.
+    // interface that the route to the peer goes through. This interface should be the same for
+    // every IP in the multiplexer, so the MTU should be appropriate for all of them.
     route_manager
         .get_mtu_for_route(params.connection.peer.endpoint.ip())
         .await
@@ -1358,7 +1360,7 @@ fn clamp_tunnel_mtu(params: &TunnelParameters, mtu: u16) -> u16 {
     // The largest peer MTU that we allow
     // TODO: userspace multihop?
     let max_peer_mtu: u16 =
-        1500 - MTU_SAFETY_MARGIN - wireguard_overhead(params.connection.peer.endpoint.ip());
+        1500 - MTU_SAFETY_MARGIN - wireguard_overhead(params.connection.peer.endpoint.ip()); // TODO: The IP family must be based on the selected transport.
 
     mtu.clamp(min_mtu, max_peer_mtu)
 }
