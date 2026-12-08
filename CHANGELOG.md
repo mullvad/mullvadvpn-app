@@ -100,6 +100,7 @@ Line wrap the file at 100 chars.                                              Th
 #### macOS
 - Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
   in-flight. This could cause several other issues like firewall state failing.
+- Fix split tunneling corrupting fragmented IPv4 TCP and UDP packets.
 
 ### Security
 - Prevent LAN traffic from leaking into the tunnel when "local network sharing" is enabled.
