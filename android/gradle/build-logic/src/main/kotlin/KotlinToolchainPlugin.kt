@@ -14,24 +14,16 @@ private val COMPILER_ARGS = listOf("-Wextra")
 class KotlinToolchainPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
-            // Use 'withType' to ensure this only runs if a Kotlin plugin is applied
-            // 'KotlinBasePluginWrapper' covers Kotlin JVM, Android, and Multiplatform
-            plugins.withType(KotlinBasePluginWrapper::class.java) {
-                extensions.configure<KotlinProjectExtension> {
-                    jvmToolchain(libs.findVersion("jvm-toolchain").get().toString().toInt())
+            plugins.withType<JavaBasePlugin> {
+                extensions.configure<JavaPluginExtension> {
+                    toolchain.languageVersion.set(
+                        JavaLanguageVersion.of(libs.findVersion("jvm-toolchain").get().requiredVersion)
+                    )
                 }
             }
 
-            plugins.withType(AndroidBasePlugin::class.java) {
-                extensions.configure<KotlinAndroidProjectExtension> {
-                    compilerOptions { freeCompilerArgs.addAll(COMPILER_ARGS) }
-                }
-            }
-
-            plugins.withType(KotlinPluginWrapper::class.java) {
-                extensions.configure<KotlinJvmProjectExtension> {
-                    compilerOptions { freeCompilerArgs.addAll(COMPILER_ARGS) }
-                }
+            tasks.withType<KotlinJvmCompile>().configureEach {
+                compilerOptions.freeCompilerArgs.addAll(COMPILER_ARGS)
             }
         }
     }
