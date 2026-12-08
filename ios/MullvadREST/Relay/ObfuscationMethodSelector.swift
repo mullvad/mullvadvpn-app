@@ -12,7 +12,7 @@ import MullvadSettings
 import MullvadTypes
 
 public protocol ObfuscationProviding {
-    func bypassUnsupportedObfuscation(_: WireGuardObfuscationState) -> WireGuardObfuscationState
+    func bypassUnsupportedObfuscation(_: RelayObfuscation) -> RelayObfuscation
 }
 
 public struct ObfuscationMethodSelector {
@@ -32,57 +32,70 @@ public struct ObfuscationMethodSelector {
     /// - Note: This method should never return `.automatic`.
     public static func obfuscationMethodBy(
         connectionAttemptCount: UInt,
-        tunnelSettings: LatestTunnelSettings,
-        obfuscationBypass: any ObfuscationProviding
+        tunnelSettings: LatestTunnelSettings
     ) -> WireGuardObfuscationState {
         if tunnelSettings.wireGuardObfuscation.state == .automatic {
             let attemptIndex = Int(connectionAttemptCount) % obfuscationOrder.count
-            let selectedObfuscation = obfuscationOrder[attemptIndex]
-
-            return obfuscationBypass.bypassUnsupportedObfuscation(selectedObfuscation)
+            return obfuscationOrder[attemptIndex]
         }
         return tunnelSettings.wireGuardObfuscation.state
     }
 }
 
 public struct UnsupportedObfuscationProvider: ObfuscationProviding {
-    let relayConstraint: RelayConstraint<UserSelectedRelays>
-    let relays: REST.ServerRelaysResponse
-    let filterConstraint: RelayConstraint<RelayFilter>
-    let daitaEnabled: Bool
-
-    public init(
-        relayConstraint: RelayConstraint<UserSelectedRelays>,
-        relays: REST.ServerRelaysResponse,
-        filterConstraint: RelayConstraint<RelayFilter>,
-        daitaEnabled: Bool
-    ) {
-        self.relayConstraint = relayConstraint
-        self.relays = relays
-        self.filterConstraint = filterConstraint
-        self.daitaEnabled = daitaEnabled
+    enum Ingress {
+        case entry
+        case exit
     }
 
-    public func bypassUnsupportedObfuscation(_ obfuscation: WireGuardObfuscationState) -> WireGuardObfuscationState {
-        guard obfuscation != .off else { return .off }
-        do {
-            let candidates = try RelaySelector.WireGuard.findCandidates(
+    let relays: REST.ServerRelaysResponse
+    let tunnelSettings: LatestTunnelSettings
+    let ingress: Ingress
+
+    public func bypassUnsupportedObfuscation(_ obfuscation: RelayObfuscation) -> RelayObfuscation {
+        // Only test relay availability if obfuscation methods are automatically rotating, thus
+        // jumping to next method in line if no supported relays were found.
+        guard tunnelSettings.wireGuardObfuscation.state == .automatic else {
+            return obfuscation
+        }
+
+        let relayConstraint =
+            ingress == .entry
+            ? tunnelSettings.relayConstraints.entryLocations
+            : tunnelSettings.relayConstraints.exitLocations
+
+        let filterConstraint =
+            ingress == .entry
+            ? tunnelSettings.relayConstraints.entryFilter
+            : tunnelSettings.relayConstraints.exitFilter
+
+        let fallbackObfuscation = RelayObfuscation(
+            relays: relays,
+            port: .any,
+            method: .udpOverTcp
+        )
+
+        // Finding relay candidates means that the obfuscation method is viable,
+        // otherwise return a backup one.
+        return
+            if let candidates = try? RelaySelector.WireGuard.findCandidates(
                 by: relayConstraint,
                 in: relays,
                 filterConstraint: filterConstraint,
-                daitaEnabled: daitaEnabled,
-                obfuscation: nil
-            )
-            return candidates.isEmpty ? .udpOverTcp : obfuscation
-        } catch {
-            return .udpOverTcp
+                daitaEnabled: tunnelSettings.daita.isEnabled,
+                obfuscation: obfuscation
+            ), !candidates.isEmpty
+        {
+            obfuscation
+        } else {
+            fallbackObfuscation
         }
     }
 }
 
 public struct IdentityObfuscationProvider: ObfuscationProviding {
     public init() {}
-    public func bypassUnsupportedObfuscation(_ obfuscation: WireGuardObfuscationState) -> WireGuardObfuscationState {
+    public func bypassUnsupportedObfuscation(_ obfuscation: RelayObfuscation) -> RelayObfuscation {
         obfuscation
     }
 }

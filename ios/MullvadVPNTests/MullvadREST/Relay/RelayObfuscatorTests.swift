@@ -412,7 +412,8 @@ final class RelayObfuscatorTests: XCTestCase {
         let obfuscationResult = try RelayObfuscator(
             relays: sampleRelays,
             tunnelSettings: tunnelSettings,
-            connectionAttemptCount: 0, obfuscationBypass: ForceShadowsocksObfuscationBypassStub()
+            connectionAttemptCount: 0,
+            obfuscationBypass: ForceShadowsocksObfuscationBypassStub()
         ).obfuscate()
 
         XCTAssertEqual(obfuscationResult.method, .shadowsocks)
@@ -420,8 +421,12 @@ final class RelayObfuscatorTests: XCTestCase {
 }
 
 struct ForceShadowsocksObfuscationBypassStub: ObfuscationProviding {
-    func bypassUnsupportedObfuscation(_: WireGuardObfuscationState) -> WireGuardObfuscationState {
-        .shadowsocks
+    func bypassUnsupportedObfuscation(_: RelayObfuscation) -> RelayObfuscation {
+        .init(
+            relays: ServerRelaysResponseStubs.sampleRelays,
+            port: .any,
+            method: .shadowsocks
+        )
     }
 }
 
