@@ -46,13 +46,13 @@ talpid-dbus = { workspace = true }
 [target.'cfg(target_os = "macos")'.dependencies]
 async-trait = { workspace = true }
 either = { version = "1.15.0", features = ["serde"] }
+gotatun.workspace = true
 hickory-proto = { workspace = true }
 hickory-server = { workspace = true, features = ["resolver"] }
 internet-checksum = { workspace = true }
 nix = { workspace = true, features = ["signal", "socket", "user"] }
 pcap = { version = "2.1", features = ["capture-stream"] }
 pfctl = "0.7.0"
-pnet_packet = { workspace = true }
 serde = { workspace = true, features = ["derive"] }
 serde_json = { workspace = true }
 socket2 = { workspace = true }
@@ -62,6 +62,7 @@ talpid-netstack.workspace = true
 talpid-platform-metadata.workspace = true
 tokio-util = { workspace = true }
 tun = { workspace = true }
+zerocopy.workspace = true
 
 [target.'cfg(target_os = "macos")'.dev-dependencies]
 typed-builder = "0.20.0"

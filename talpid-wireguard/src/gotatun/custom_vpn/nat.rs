@@ -121,7 +121,7 @@ impl<S: IpSend> IpSend for NatIpSend<S> {
 #[cfg(test)]
 mod tests {
     use super::super::{
-        packet::tests::{checksums_are_valid, udp_packet},
+        packet::test_utils::{checksums_are_valid, udp_packet},
         test_util::{ChannelIpRecv, ChannelIpSend},
     };
     use super::*;

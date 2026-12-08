@@ -8,30 +8,28 @@ use super::{
     default::DefaultInterface,
 };
 use futures::{Stream, StreamExt};
+use gotatun::packet::{Ip, Packet};
 use libc::{AF_INET, AF_INET6};
 use pcap::PacketCodec;
-use pnet_packet::{
-    MutablePacket, Packet,
-    ethernet::{EtherTypes, MutableEthernetPacket},
-    icmpv6::MutableIcmpv6Packet,
-    ip::IpNextHeaderProtocols,
-    ipv4::{Ipv4Flags, MutableIpv4Packet},
-    ipv6::MutableIpv6Packet,
-    tcp::MutableTcpPacket,
-    udp::MutableUdpPacket,
-};
 use std::{
     ffi::c_uint,
     io::Write,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     sync::{Arc, Mutex},
 };
-use talpid_netstack::connection_tracker::ConnectionTracker;
+use talpid_netstack::{
+    connection_tracker::ConnectionTracker,
+    packet::{Direction, rewrite_address},
+};
 use talpid_tunnel::split_tunnel::{PacketRedirect, RedirectGuard};
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
 use tokio::{io::AsyncReadExt, sync::broadcast};
+use zerocopy::IntoBytes;
 
 const DEFAULT_BUFFER_SIZE: c_uint = 16 * 1024 * 1024;
+const ETHERNET_HEADER_LEN: usize = 14;
+const ETHERTYPE_IPV4: u16 = 0x0800;
+const ETHERTYPE_IPV6: u16 = 0x86dd;
 
 /// Errors related to split tunneling.
 #[derive(thiserror::Error, Debug)]
@@ -334,112 +332,161 @@ fn classify_and_send(
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
     match classify(packet) {
-        RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
-            EtherTypes::Ipv4 => {
+        RoutingDecision::DefaultInterface => match packet.ip.header.version() {
+            4 => {
                 let Some(ref addrs) = default_interface.v4_addrs else {
                     log::trace!("dropping IPv4 packet since there's no default route");
                     return;
                 };
-                packet
-                    .frame
-                    .set_destination(addrs.gateway_address.into_bytes().into());
-                let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
+                let Some(source) = packet.ip.source() else {
                     log::error!("dropping invalid IPv4 packet");
                     return;
                 };
-                if let Some(vpn_v4) = vpn_interface.v4_address {
-                    let src_ip = ip.get_source();
-                    if src_ip != vpn_v4 && src_ip != addrs.source_ip {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                } else if ip.get_source() != addrs.source_ip {
-                    // Drop packet from invalid source
+                if !source_is_allowed(
+                    source,
+                    vpn_interface.v4_address.map(IpAddr::from),
+                    addrs.source_ip.into(),
+                ) {
                     return;
                 }
-                fix_ipv4_checksums(&mut ip, Some(addrs.source_ip), None);
-                connection_tracker
-                    .lock()
-                    .unwrap()
-                    .track_outbound(ip.packet());
-                if let Err(error) = default_write.write(packet.frame.packet()) {
-                    log::error!("Failed to forward to default device: {error}");
-                }
+                rewrite_and_forward_excluded(
+                    packet,
+                    ConnectionMetadata {
+                        source,
+                        gateway: addrs.gateway_address,
+                    },
+                    addrs.source_ip.into(),
+                    default_write,
+                    connection_tracker,
+                );
             }
-            EtherTypes::Ipv6 => {
+            6 => {
                 let Some(ref addrs) = default_interface.v6_addrs else {
                     log::trace!("dropping IPv6 packet since there's no default route");
                     return;
                 };
-                packet
-                    .frame
-                    .set_destination(addrs.gateway_address.into_bytes().into());
-                let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
+                let Some(source) = packet.ip.source() else {
                     log::error!("dropping invalid IPv6 packet");
                     return;
                 };
-                if let Some(vpn_v6) = vpn_interface.v6_address {
-                    let src_ip = ip.get_source();
-                    if src_ip != vpn_v6 && src_ip != addrs.source_ip {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                } else if ip.get_source() != addrs.source_ip {
-                    // Drop packet from invalid source
+                if !source_is_allowed(
+                    source,
+                    vpn_interface.v6_address.map(IpAddr::from),
+                    addrs.source_ip.into(),
+                ) {
                     return;
                 }
-                fix_ipv6_checksums(&mut ip, Some(addrs.source_ip), None);
-                connection_tracker
-                    .lock()
-                    .unwrap()
-                    .track_outbound(ip.packet());
-                if let Err(error) = default_write.write(packet.frame.packet()) {
-                    log::error!("Failed to forward to default device: {error}");
-                }
+                rewrite_and_forward_excluded(
+                    packet,
+                    ConnectionMetadata {
+                        source,
+                        gateway: addrs.gateway_address,
+                    },
+                    addrs.source_ip.into(),
+                    default_write,
+                    connection_tracker,
+                );
             }
-            other => log::error!("unknown ethertype: {other}"),
+            other => log::error!("unknown IP version: {other}"),
         },
         RoutingDecision::VpnTunnel => {
-            match packet.frame.get_ethertype() {
-                EtherTypes::Ipv4 => {
-                    let Some(addr) = vpn_interface.v4_address else {
-                        log::trace!("dropping IPv4 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv4 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv4_checksums(&mut ip, Some(addr), None);
-                    send_to_tunnel(vpn_interface, packet.frame.payload());
+            let tunnel_address = match packet.ip.header.version() {
+                4 => vpn_interface.v4_address.map(IpAddr::from),
+                6 => vpn_interface.v6_address.map(IpAddr::from),
+                other => {
+                    log::error!("unknown IP version: {other}");
+                    return;
                 }
-                EtherTypes::Ipv6 => {
-                    let Some(addr) = vpn_interface.v6_address else {
-                        log::trace!("dropping IPv6 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv6 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv6_checksums(&mut ip, Some(addr), None);
-                    send_to_tunnel(vpn_interface, packet.frame.payload());
-                }
-                other => log::error!("unknown ethertype: {other}"),
+            };
+            let Some(tunnel_address) = tunnel_address else {
+                log::trace!("dropping packet since there's no matching tun address");
+                return;
+            };
+            if packet.ip.source() != Some(tunnel_address) {
+                return;
             }
+            if !rewrite_address(
+                &mut packet.ip,
+                Direction::Source,
+                tunnel_address,
+                tunnel_address,
+            ) {
+                log::trace!("Failed to prepare packet for VPN tunnel");
+                return;
+            }
+            send_to_tunnel(vpn_interface, packet.ip.as_bytes());
         }
         RoutingDecision::Drop => {
             log::trace!("Dropped packet from pid {}", packet.header.pth_pid);
         }
     }
+}
+
+#[derive(Clone, Copy)]
+struct ConnectionMetadata {
+    source: IpAddr,
+    gateway: talpid_routing::MacAddress,
+}
+
+fn source_is_allowed(source: IpAddr, vpn_address: Option<IpAddr>, physical: IpAddr) -> bool {
+    source == physical || vpn_address == Some(source)
+}
+
+fn rewrite_and_forward_excluded(
+    packet: &mut PktapPacket,
+    metadata: ConnectionMetadata,
+    physical_address: IpAddr,
+    default_write: &mut bpf::WriteHalf,
+    connection_tracker: &Mutex<ConnectionTracker>,
+) {
+    if !rewrite_address(
+        &mut packet.ip,
+        Direction::Source,
+        metadata.source,
+        physical_address,
+    ) {
+        log::trace!("Failed to prepare packet for default interface");
+        return;
+    }
+    connection_tracker
+        .lock()
+        .unwrap()
+        .track_outbound(packet.ip.as_bytes());
+    if let Err(error) = write_ethernet_frame(default_write, metadata.gateway, &packet.ip) {
+        log::error!("Failed to forward to default device: {error}");
+    }
+}
+
+fn write_ethernet_frame(
+    writer: &mut bpf::WriteHalf,
+    gateway: talpid_routing::MacAddress,
+    ip: &Packet<Ip>,
+) -> std::io::Result<()> {
+    let ethertype = match ip.header.version() {
+        4 => ETHERTYPE_IPV4,
+        6 => ETHERTYPE_IPV6,
+        version => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("unknown IP version: {version}"),
+            ));
+        }
+    };
+    let mut header = [0u8; ETHERNET_HEADER_LEN];
+    header[..6].copy_from_slice(&gateway.into_bytes());
+    header[12..14].copy_from_slice(&ethertype.to_be_bytes());
+    let frame_len = header.len() + ip.as_bytes().len();
+    let written = writer.write_vectored(&[
+        std::io::IoSlice::new(&header),
+        std::io::IoSlice::new(ip.as_bytes()),
+    ])?;
+    if written != frame_len {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::WriteZero,
+            format!("partial frame written: {written} of {frame_len} bytes"),
+        ));
+    }
+    Ok(())
 }
 
 fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
@@ -453,112 +500,73 @@ fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
 
 fn handle_incoming_data(
     vpn_interface: &VpnInterface,
-    payload: &mut [u8],
+    payload: &[u8],
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
-    let Some(mut frame) = MutableEthernetPacket::new(payload) else {
-        log::trace!("discarding non-Ethernet frame");
+    let Some(header) = payload.first_chunk::<ETHERNET_HEADER_LEN>() else {
+        log::trace!("discarding incomplete Ethernet frame");
         return;
     };
-
-    match frame.get_ethertype() {
-        EtherTypes::Ipv4 => {
-            let Some(vpn_addr) = vpn_interface.v4_address else {
-                log::trace!("discarding incoming IPv4 packet: no tun V4 addr");
-                return;
-            };
-            let Some(ip) = MutableIpv4Packet::new(frame.payload_mut()) else {
-                log::trace!("discarding non-IPv4 packet");
-                return;
-            };
-            handle_incoming_data_v4(
-                &vpn_interface.packet_redirect,
-                ip,
-                vpn_addr,
-                connection_tracker,
-            );
+    let ethertype = u16::from_be_bytes([header[12], header[13]]);
+    let (version, vpn_addr) = match ethertype {
+        ETHERTYPE_IPV4 => (4, vpn_interface.v4_address.map(IpAddr::from)),
+        ETHERTYPE_IPV6 => (6, vpn_interface.v6_address.map(IpAddr::from)),
+        other => {
+            log::trace!("discarding non-IP frame: {other}");
+            return;
         }
-        EtherTypes::Ipv6 => {
-            let Some(vpn_addr) = vpn_interface.v6_address else {
-                log::trace!("discarding incoming IPv6 packet: no tun V6 addr");
-                return;
-            };
-            let Some(ip) = MutableIpv6Packet::new(frame.payload_mut()) else {
-                log::trace!("discarding non-IPv6 packet");
-                return;
-            };
-            handle_incoming_data_v6(
-                &vpn_interface.packet_redirect,
-                ip,
-                vpn_addr,
-                connection_tracker,
-            );
-        }
-        ethertype => {
-            log::trace!("discarding non-IP frame: {ethertype}");
-        }
+    };
+    let Some(vpn_addr) = vpn_addr else {
+        log::trace!("discarding incoming IP packet: no matching tun address");
+        return;
+    };
+    let Ok(ip) = Packet::copy_from(&payload[ETHERNET_HEADER_LEN..]).try_into_ip() else {
+        log::trace!("discarding malformed IP packet");
+        return;
+    };
+    if ip.header.version() != version {
+        log::trace!("discarding packet with mismatched EtherType");
+        return;
     }
+    handle_incoming_packet(
+        &vpn_interface.packet_redirect,
+        ip,
+        vpn_addr,
+        connection_tracker,
+    );
 }
 
-fn handle_incoming_data_v4(
+fn handle_incoming_packet(
     packet_redirect: &PacketRedirect,
-    mut ip: MutableIpv4Packet<'_>,
-    vpn_addr: Ipv4Addr,
+    mut ip: Packet<Ip>,
+    vpn_addr: IpAddr,
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
-    if ip.get_destination() == vpn_addr {
-        // Drop attempt to send packets to tun IP on the real interface
+    let Some(physical_address) = ip.destination() else {
+        return;
+    };
+    if physical_address == vpn_addr {
         log::trace!("Dropping packet to VPN IP on default interface");
         return;
     }
-    if is_private_ip(IpAddr::from(ip.get_source())) {
-        // Drop packets from private IPs
+    if ip.source().is_none_or(is_private_ip) {
         return;
     }
     if !connection_tracker
         .lock()
         .unwrap()
-        .is_return_traffic(ip.packet())
+        .is_return_traffic(ip.as_bytes())
     {
         log::trace!("Dropping packet not associated with an excluded flow");
         return;
     }
-
-    fix_ipv4_checksums(&mut ip, None, Some(vpn_addr));
-
-    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
-        log::trace!("Failed to redirect incoming IPv4 packet: {error}");
-    }
-}
-
-fn handle_incoming_data_v6(
-    packet_redirect: &PacketRedirect,
-    mut ip: MutableIpv6Packet<'_>,
-    vpn_addr: Ipv6Addr,
-    connection_tracker: &Mutex<ConnectionTracker>,
-) {
-    if ip.get_destination() == vpn_addr {
-        // Drop attempt to send packets to tun IP on the real interface
-        log::trace!("Dropping packet to VPN IP on default interface");
-        return;
-    }
-    if is_private_ip(IpAddr::from(ip.get_source())) {
-        // Drop packets from private IPs
-        return;
-    }
-    if !connection_tracker
-        .lock()
-        .unwrap()
-        .is_return_traffic(ip.packet())
-    {
-        log::trace!("Dropping packet not associated with an excluded flow");
+    if !rewrite_address(&mut ip, Direction::Destination, physical_address, vpn_addr) {
+        log::trace!("Failed to prepare return packet");
         return;
     }
 
-    fix_ipv6_checksums(&mut ip, None, Some(vpn_addr));
-
-    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
-        log::trace!("Failed to redirect incoming IPv6 packet: {error}");
+    if let Err(error) = packet_redirect.send_to_tun(ip.as_bytes()) {
+        log::trace!("Failed to redirect incoming packet: {error}");
     }
 }
 
@@ -567,162 +575,6 @@ fn is_private_ip(ip: IpAddr) -> bool {
         .iter()
         .chain(ALLOWED_LAN_MULTICAST_NETS.iter())
         .any(|net| net.contains(ip))
-}
-
-// Recalculate L3 and L4 checksums. Silently fail on error
-fn fix_ipv4_checksums(
-    ip: &mut MutableIpv4Packet<'_>,
-    new_source: Option<Ipv4Addr>,
-    new_destination: Option<Ipv4Addr>,
-) {
-    let old_source = ip.get_source();
-    let old_destination = ip.get_destination();
-
-    // Update source and update checksums
-    if let Some(source_ip) = new_source {
-        ip.set_source(source_ip);
-    }
-    if let Some(dest_ip) = new_destination {
-        ip.set_destination(dest_ip);
-    }
-
-    let source_ip = ip.get_source();
-    let destination_ip = ip.get_destination();
-    let more_fragments = ip.get_flags() & Ipv4Flags::MoreFragments != 0;
-
-    if ip.get_fragment_offset() == 0 {
-        match ip.get_next_level_protocol() {
-            IpNextHeaderProtocols::Tcp
-                if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
-            {
-                if more_fragments {
-                    let checksum = update_ipv4_checksum_for_addresses(
-                        tcp.get_checksum(),
-                        [old_source, old_destination],
-                        [source_ip, destination_ip],
-                    );
-                    tcp.set_checksum(checksum);
-                } else {
-                    tcp.set_checksum(pnet_packet::tcp::ipv4_checksum(
-                        &tcp.to_immutable(),
-                        &source_ip,
-                        &destination_ip,
-                    ));
-                }
-            }
-            IpNextHeaderProtocols::Udp
-                if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
-            {
-                if more_fragments {
-                    update_ipv4_udp_fragment_checksum(
-                        &mut udp,
-                        [old_source, old_destination],
-                        [source_ip, destination_ip],
-                    );
-                } else if udp.get_checksum() != 0 {
-                    let checksum = pnet_packet::udp::ipv4_checksum(
-                        &udp.to_immutable(),
-                        &source_ip,
-                        &destination_ip,
-                    );
-                    // A computed zero checksum is transmitted as all ones.
-                    udp.set_checksum(if checksum == 0 { u16::MAX } else { checksum });
-                }
-            }
-            _ => (),
-        }
-    }
-
-    ip.set_checksum(pnet_packet::ipv4::checksum(&ip.to_immutable()));
-}
-
-/// Incrementally update an IPv4 transport checksum for an address change.
-fn update_ipv4_checksum_for_addresses(
-    checksum: u16,
-    old_addresses: [Ipv4Addr; 2],
-    new_addresses: [Ipv4Addr; 2],
-) -> u16 {
-    if old_addresses == new_addresses {
-        return checksum;
-    }
-
-    let old_addresses = old_addresses.map(|addr| addr.octets());
-    let new_addresses = new_addresses.map(|addr| addr.octets());
-    let checksum = internet_checksum::update(
-        checksum.to_be_bytes(),
-        old_addresses.as_flattened(),
-        new_addresses.as_flattened(),
-    );
-    u16::from_be_bytes(checksum)
-}
-
-/// Update the UDP checksum for the address change, since the first fragment does
-/// not contain the whole datagram.
-fn update_ipv4_udp_fragment_checksum(
-    udp: &mut MutableUdpPacket<'_>,
-    old_addresses: [Ipv4Addr; 2],
-    new_addresses: [Ipv4Addr; 2],
-) {
-    let checksum = udp.get_checksum();
-    // IPv4 UDP uses a zero checksum to indicate that no checksum was sent.
-    if checksum == 0 {
-        return;
-    }
-
-    let checksum = update_ipv4_checksum_for_addresses(checksum, old_addresses, new_addresses);
-    // A computed zero checksum is transmitted as all ones.
-    udp.set_checksum(if checksum == 0 { u16::MAX } else { checksum });
-}
-
-// Recalculate L3 and L4 checksums. Silently fail on error
-fn fix_ipv6_checksums(
-    ip: &mut MutableIpv6Packet<'_>,
-    new_source: Option<Ipv6Addr>,
-    new_destination: Option<Ipv6Addr>,
-) {
-    // Update source and update checksums
-    if let Some(source_ip) = new_source {
-        ip.set_source(source_ip);
-    }
-    if let Some(dest_ip) = new_destination {
-        ip.set_destination(dest_ip);
-    }
-
-    let source_ip = ip.get_source();
-    let destination_ip = ip.get_destination();
-
-    match ip.get_next_header() {
-        IpNextHeaderProtocols::Tcp
-            if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::tcp::ipv6_checksum;
-            tcp.set_checksum(ipv6_checksum(
-                &tcp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        IpNextHeaderProtocols::Udp
-            if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::udp::ipv6_checksum;
-            udp.set_checksum(ipv6_checksum(
-                &udp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        IpNextHeaderProtocols::Icmpv6
-            if let Some(mut icmp) = MutableIcmpv6Packet::new(ip.payload_mut()) =>
-        {
-            icmp.set_checksum(pnet_packet::icmpv6::checksum(
-                &icmp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        _ => (),
-    }
 }
 
 /// This returns a stream of outbound packets on a utun tunnel.
@@ -768,17 +620,27 @@ impl PktapCodec {
     }
 }
 
-#[derive(Debug)]
 pub struct PktapPacket {
     pub header: pktap_header,
-    pub frame: MutableEthernetPacket<'static>,
+    pub ip: Packet<Ip>,
+}
+
+impl std::fmt::Debug for PktapPacket {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PktapPacket")
+            .field("header", &self.header)
+            .field("ip", &self.ip.as_bytes())
+            .finish()
+    }
 }
 
 impl PacketCodec for PktapCodec {
     type Item = Option<PktapPacket>;
 
     fn decode(&mut self, packet: pcap::Packet<'_>) -> Self::Item {
-        assert!(packet.data.len() >= std::mem::size_of::<pktap_header>());
+        if packet.data.len() < std::mem::size_of::<pktap_header>() {
+            return None;
+        }
 
         // SAFETY: packet is large enough to contain the header
         let header: &pktap_header = unsafe { &*(packet.data.as_ptr() as *const pktap_header) };
@@ -795,8 +657,7 @@ impl PacketCodec for PktapCodec {
         // TODO: `Capture::direction` is unsupported on macOS 13 and lower, so we determine the
         //       direction using the pktap header. Once macOS 13 is no longer supported, this can
         //       be removed.
-        if header.pth_flags ^ PTH_FLAG_DIR_OUT == 0 {
-            // Ignore incoming packets
+        if header.pth_flags & PTH_FLAG_DIR_OUT == 0 {
             return None;
         }
 
@@ -811,23 +672,20 @@ impl PacketCodec for PktapCodec {
             return None;
         }
 
-        // TODO: Wasteful. Could share single buffer if handling one frame at a time (assuming no
-        // concurrency is needed). Allocating the frame here is purely done for efficiency reasons.
-        let mut frame = MutableEthernetPacket::owned(vec![0u8; 14 + data.len() - 4]).unwrap();
-
         let (raw_family, payload) = data.split_first_chunk()?;
-        let ethertype = match i32::from_ne_bytes(*raw_family) {
-            AF_INET => EtherTypes::Ipv4,
-            AF_INET6 => EtherTypes::Ipv6,
+        let version = match i32::from_ne_bytes(*raw_family) {
+            AF_INET => 4,
+            AF_INET6 => 6,
             _ => return None,
         };
-
-        frame.set_ethertype(ethertype);
-        frame.set_payload(payload);
+        let ip = Packet::copy_from(payload).try_into_ip().ok()?;
+        if ip.header.version() != version {
+            return None;
+        }
 
         Some(PktapPacket {
             header: header.to_owned(),
-            frame,
+            ip,
         })
     }
 }
@@ -835,347 +693,42 @@ impl PacketCodec for PktapCodec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use pnet_packet::{
-        ip::IpNextHeaderProtocol,
-        tcp::{TcpPacket, ipv4_checksum as tcp_ipv4_checksum},
-        udp::{UdpPacket, ipv4_checksum as udp_ipv4_checksum},
-    };
+    use std::net::SocketAddr;
+    use talpid_netstack::packet::test_utils::{checksums_are_valid, udp_packet};
+    use talpid_tunnel::split_tunnel::packet_redirect;
 
-    const SOURCE: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
-    const DESTINATION: Ipv4Addr = Ipv4Addr::new(198, 51, 100, 2);
-    const REWRITTEN_ADDRESS: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 3);
-    const UDP_FIRST_FRAGMENT_LEN: usize = 16;
-    const TCP_FIRST_FRAGMENT_LEN: usize = 24;
+    #[test]
+    fn return_traffic_is_redirected_to_vpn_address() {
+        let cases: [(IpAddr, IpAddr, IpAddr); 2] = [
+            (
+                "10.64.0.2".parse().unwrap(),
+                "192.168.1.2".parse().unwrap(),
+                "1.1.1.1".parse().unwrap(),
+            ),
+            (
+                "fd00::2".parse().unwrap(),
+                "2001:db8:1::2".parse().unwrap(),
+                "2606:4700:4700::1111".parse().unwrap(),
+            ),
+        ];
 
-    fn udp_datagram() -> [u8; 32] {
-        let mut datagram = [0; 32];
-        let len = datagram.len() as u16;
-        let mut udp = MutableUdpPacket::new(&mut datagram).unwrap();
-        udp.set_source(12345);
-        udp.set_destination(23456);
-        udp.set_length(len);
-        udp.set_payload(&[0x5a; 24]);
-        let checksum = udp_ipv4_checksum(&udp.to_immutable(), &SOURCE, &DESTINATION);
-        assert_ne!(checksum, 0);
-        udp.set_checksum(checksum);
-        datagram
-    }
+        for (vpn_addr, physical_addr, remote_addr) in cases {
+            let (redirect, mut receiver) = packet_redirect();
+            let tracker = Mutex::new(ConnectionTracker::default());
+            let local = SocketAddr::new(physical_addr, 49152);
+            let remote = SocketAddr::new(remote_addr, 53);
 
-    fn tcp_segment() -> [u8; 48] {
-        let mut segment = [0; 48];
-        let mut tcp = MutableTcpPacket::new(&mut segment).unwrap();
-        tcp.set_source(12345);
-        tcp.set_destination(443);
-        tcp.set_sequence(0x0102_0304);
-        tcp.set_acknowledgement(0x0506_0708);
-        tcp.set_data_offset(5);
-        tcp.set_window(65535);
-        tcp.set_payload(&[0x5a; 28]);
-        let checksum = tcp_ipv4_checksum(&tcp.to_immutable(), &SOURCE, &DESTINATION);
-        assert_ne!(checksum, 0);
-        tcp.set_checksum(checksum);
-        segment
-    }
+            let outbound = udp_packet(local, remote, b"request");
+            tracker.lock().unwrap().track_outbound(outbound.as_bytes());
+            let inbound = udp_packet(remote, local, b"response");
 
-    fn ipv4_fragment(
-        protocol: IpNextHeaderProtocol,
-        payload: &[u8],
-        offset: u16,
-        more_fragments: bool,
-    ) -> MutableIpv4Packet<'static> {
-        let len = MutableIpv4Packet::minimum_packet_size() + payload.len();
-        let mut ip = MutableIpv4Packet::owned(vec![0; len]).unwrap();
-        ip.set_version(4);
-        ip.set_header_length(5);
-        ip.set_total_length(len as u16);
-        ip.set_identification(42);
-        ip.set_fragment_offset(offset);
-        if more_fragments {
-            ip.set_flags(Ipv4Flags::MoreFragments);
+            handle_incoming_packet(&redirect, inbound, vpn_addr, &tracker);
+
+            let redirected = receiver.tun_packets.try_recv().unwrap();
+            let redirected = Packet::from_bytes(redirected).try_into_ip().unwrap();
+            assert_eq!(redirected.destination(), Some(vpn_addr));
+            assert_eq!(redirected.source(), Some(remote_addr));
+            assert!(checksums_are_valid(&redirected));
         }
-        ip.set_ttl(64);
-        ip.set_next_level_protocol(protocol);
-        ip.set_source(SOURCE);
-        ip.set_destination(DESTINATION);
-        ip.set_payload(payload);
-        ip
-    }
-
-    fn udp_datagram_with_zero_checksum_for(source: Ipv4Addr, destination: Ipv4Addr) -> [u8; 32] {
-        let mut datagram = udp_datagram();
-        // Choose a payload word that makes the RFC 1071 checksum zero for `(source, destination)`.
-        datagram[30..].fill(0);
-        let word = udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination);
-        datagram[30..].copy_from_slice(&word.to_be_bytes());
-        assert_eq!(
-            udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination),
-            0
-        );
-        datagram
-    }
-
-    fn tcp_segment_with_zero_checksum_for(source: Ipv4Addr, destination: Ipv4Addr) -> [u8; 48] {
-        let mut segment = tcp_segment();
-        // Choose a payload word that makes the RFC 1071 checksum zero for `(source, destination)`.
-        segment[46..].fill(0);
-        let word = tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination);
-        segment[46..].copy_from_slice(&word.to_be_bytes());
-        assert_eq!(
-            tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination),
-            0
-        );
-        segment
-    }
-
-    #[test]
-    fn rewrites_first_udp_fragment_checksum() {
-        let datagram = udp_datagram();
-        for (new_source, new_destination) in [
-            (Some(REWRITTEN_ADDRESS), None),
-            (None, Some(REWRITTEN_ADDRESS)),
-            (None, None),
-        ] {
-            let mut first = ipv4_fragment(
-                IpNextHeaderProtocols::Udp,
-                &datagram[..UDP_FIRST_FRAGMENT_LEN],
-                0,
-                true,
-            );
-            fix_ipv4_checksums(&mut first, new_source, new_destination);
-
-            let source = new_source.unwrap_or(SOURCE);
-            let destination = new_destination.unwrap_or(DESTINATION);
-            assert_eq!(first.get_source(), source);
-            assert_eq!(first.get_destination(), destination);
-            assert_eq!(
-                first.get_checksum(),
-                pnet_packet::ipv4::checksum(&first.to_immutable())
-            );
-            let expected =
-                udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination);
-            assert_eq!(
-                UdpPacket::new(first.payload()).unwrap().get_checksum(),
-                expected
-            );
-            assert_eq!(&first.payload()[..6], &datagram[..6]);
-            assert_eq!(&first.payload()[8..], &datagram[8..UDP_FIRST_FRAGMENT_LEN]);
-        }
-    }
-
-    #[test]
-    fn preserves_non_initial_udp_fragment_payload() {
-        let datagram = udp_datagram();
-        let payload = &datagram[UDP_FIRST_FRAGMENT_LEN..];
-        for (more_fragments, new_source, new_destination) in [
-            (true, Some(REWRITTEN_ADDRESS), None),
-            (false, Some(REWRITTEN_ADDRESS), None),
-            (false, None, Some(REWRITTEN_ADDRESS)),
-        ] {
-            let mut fragment = ipv4_fragment(
-                IpNextHeaderProtocols::Udp,
-                payload,
-                (UDP_FIRST_FRAGMENT_LEN / 8) as u16,
-                more_fragments,
-            );
-            fix_ipv4_checksums(&mut fragment, new_source, new_destination);
-
-            assert_eq!(fragment.get_source(), new_source.unwrap_or(SOURCE));
-            assert_eq!(
-                fragment.get_destination(),
-                new_destination.unwrap_or(DESTINATION)
-            );
-            assert_eq!(
-                fragment.get_checksum(),
-                pnet_packet::ipv4::checksum(&fragment.to_immutable())
-            );
-            assert_eq!(fragment.payload(), payload);
-        }
-    }
-
-    #[test]
-    fn preserves_absent_udp_checksum() {
-        let mut datagram = udp_datagram();
-        MutableUdpPacket::new(&mut datagram)
-            .unwrap()
-            .set_checksum(0);
-
-        for (payload, more_fragments) in [
-            (&datagram[..UDP_FIRST_FRAGMENT_LEN], true),
-            (&datagram[..], false),
-        ] {
-            let mut packet = ipv4_fragment(IpNextHeaderProtocols::Udp, payload, 0, more_fragments);
-            fix_ipv4_checksums(&mut packet, Some(REWRITTEN_ADDRESS), None);
-
-            assert_eq!(UdpPacket::new(packet.payload()).unwrap().get_checksum(), 0);
-        }
-    }
-
-    #[test]
-    fn encodes_a_computed_zero_udp_checksum_as_all_ones() {
-        let mut datagram = udp_datagram_with_zero_checksum_for(REWRITTEN_ADDRESS, DESTINATION);
-        let mut udp = MutableUdpPacket::new(&mut datagram).unwrap();
-        let checksum = udp_ipv4_checksum(&udp.to_immutable(), &SOURCE, &DESTINATION);
-        assert_ne!(checksum, 0);
-        udp.set_checksum(checksum);
-
-        for (payload, more_fragments) in [
-            (&datagram[..UDP_FIRST_FRAGMENT_LEN], true),
-            (&datagram[..], false),
-        ] {
-            let mut packet = ipv4_fragment(IpNextHeaderProtocols::Udp, payload, 0, more_fragments);
-            fix_ipv4_checksums(&mut packet, Some(REWRITTEN_ADDRESS), None);
-            assert_eq!(
-                UdpPacket::new(packet.payload()).unwrap().get_checksum(),
-                u16::MAX
-            );
-        }
-    }
-
-    #[test]
-    fn rewrites_first_udp_fragment_starting_from_all_ones_checksum() {
-        let mut datagram = udp_datagram_with_zero_checksum_for(SOURCE, DESTINATION);
-        MutableUdpPacket::new(&mut datagram)
-            .unwrap()
-            .set_checksum(u16::MAX);
-
-        let mut unchanged = ipv4_fragment(
-            IpNextHeaderProtocols::Udp,
-            &datagram[..UDP_FIRST_FRAGMENT_LEN],
-            0,
-            true,
-        );
-        fix_ipv4_checksums(&mut unchanged, None, None);
-        assert_eq!(
-            UdpPacket::new(unchanged.payload()).unwrap().get_checksum(),
-            u16::MAX
-        );
-
-        let mut rewritten = ipv4_fragment(
-            IpNextHeaderProtocols::Udp,
-            &datagram[..UDP_FIRST_FRAGMENT_LEN],
-            0,
-            true,
-        );
-        fix_ipv4_checksums(&mut rewritten, Some(REWRITTEN_ADDRESS), None);
-        let expected = udp_ipv4_checksum(
-            &UdpPacket::new(&datagram).unwrap(),
-            &REWRITTEN_ADDRESS,
-            &DESTINATION,
-        );
-        assert_ne!(expected, 0);
-        assert_eq!(
-            UdpPacket::new(rewritten.payload()).unwrap().get_checksum(),
-            expected
-        );
-    }
-
-    #[test]
-    fn rewrites_first_tcp_fragment_and_unfragmented_checksum() {
-        let segment = tcp_segment();
-        for (payload, more_fragments) in [
-            (&segment[..TCP_FIRST_FRAGMENT_LEN], true),
-            (&segment[..], false),
-        ] {
-            for (new_source, new_destination) in [
-                (Some(REWRITTEN_ADDRESS), None),
-                (None, Some(REWRITTEN_ADDRESS)),
-                (None, None),
-            ] {
-                let mut packet =
-                    ipv4_fragment(IpNextHeaderProtocols::Tcp, payload, 0, more_fragments);
-                fix_ipv4_checksums(&mut packet, new_source, new_destination);
-
-                let source = new_source.unwrap_or(SOURCE);
-                let destination = new_destination.unwrap_or(DESTINATION);
-                assert_eq!(packet.get_source(), source);
-                assert_eq!(packet.get_destination(), destination);
-                assert_eq!(
-                    packet.get_checksum(),
-                    pnet_packet::ipv4::checksum(&packet.to_immutable())
-                );
-                let expected =
-                    tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination);
-                assert_eq!(
-                    TcpPacket::new(packet.payload()).unwrap().get_checksum(),
-                    expected
-                );
-                assert_eq!(&packet.payload()[..16], &payload[..16]);
-                assert_eq!(&packet.payload()[18..], &payload[18..]);
-            }
-        }
-    }
-
-    #[test]
-    fn preserves_non_initial_tcp_fragment_payload() {
-        let segment = tcp_segment();
-        let payload = &segment[TCP_FIRST_FRAGMENT_LEN..];
-        assert!(payload.len() >= MutableTcpPacket::minimum_packet_size());
-
-        for (more_fragments, new_source, new_destination) in [
-            (true, Some(REWRITTEN_ADDRESS), None),
-            (false, Some(REWRITTEN_ADDRESS), None),
-            (false, None, Some(REWRITTEN_ADDRESS)),
-        ] {
-            let mut fragment = ipv4_fragment(
-                IpNextHeaderProtocols::Tcp,
-                payload,
-                (TCP_FIRST_FRAGMENT_LEN / 8) as u16,
-                more_fragments,
-            );
-            fix_ipv4_checksums(&mut fragment, new_source, new_destination);
-
-            assert_eq!(fragment.get_source(), new_source.unwrap_or(SOURCE));
-            assert_eq!(
-                fragment.get_destination(),
-                new_destination.unwrap_or(DESTINATION)
-            );
-            assert_eq!(
-                fragment.get_checksum(),
-                pnet_packet::ipv4::checksum(&fragment.to_immutable())
-            );
-            assert_eq!(fragment.payload(), payload);
-        }
-    }
-
-    #[test]
-    fn preserves_zero_tcp_checksum_in_first_fragment() {
-        let mut to_zero = tcp_segment_with_zero_checksum_for(REWRITTEN_ADDRESS, DESTINATION);
-        let initial = tcp_ipv4_checksum(&TcpPacket::new(&to_zero).unwrap(), &SOURCE, &DESTINATION);
-        assert_ne!(initial, 0);
-        MutableTcpPacket::new(&mut to_zero)
-            .unwrap()
-            .set_checksum(initial);
-
-        let mut first = ipv4_fragment(
-            IpNextHeaderProtocols::Tcp,
-            &to_zero[..TCP_FIRST_FRAGMENT_LEN],
-            0,
-            true,
-        );
-        fix_ipv4_checksums(&mut first, Some(REWRITTEN_ADDRESS), None);
-        assert_eq!(TcpPacket::new(first.payload()).unwrap().get_checksum(), 0);
-
-        let mut from_zero = tcp_segment_with_zero_checksum_for(SOURCE, DESTINATION);
-        MutableTcpPacket::new(&mut from_zero)
-            .unwrap()
-            .set_checksum(0);
-
-        let mut first = ipv4_fragment(
-            IpNextHeaderProtocols::Tcp,
-            &from_zero[..TCP_FIRST_FRAGMENT_LEN],
-            0,
-            true,
-        );
-        fix_ipv4_checksums(&mut first, Some(REWRITTEN_ADDRESS), None);
-        let expected = tcp_ipv4_checksum(
-            &TcpPacket::new(&from_zero).unwrap(),
-            &REWRITTEN_ADDRESS,
-            &DESTINATION,
-        );
-        assert_ne!(expected, 0);
-        assert_eq!(
-            TcpPacket::new(first.payload()).unwrap().get_checksum(),
-            expected
-        );
     }
 }
