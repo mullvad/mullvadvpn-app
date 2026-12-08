@@ -27,10 +27,9 @@ public struct SinglehopPicker: RelayPicking {
     public func pick() throws -> SelectedRelays {
         do {
             let obfuscationBypass = UnsupportedObfuscationProvider(
-                relayConstraint: tunnelSettings.relayConstraints.exitLocations,
                 relays: relays,
-                filterConstraint: tunnelSettings.relayConstraints.exitFilter,
-                daitaEnabled: tunnelSettings.daita.isEnabled
+                tunnelSettings: tunnelSettings,
+                ingress: .exit
             )
 
             let obfuscation = try RelayObfuscator(

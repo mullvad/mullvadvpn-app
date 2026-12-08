@@ -22,7 +22,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             var method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
             XCTAssertEqual(method, .off)
 
@@ -30,7 +30,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
 
             let attemptIndex = Int(attempt) % ObfuscationMethodSelector.obfuscationOrder.count
@@ -48,7 +48,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             var method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
             XCTAssertEqual(method, .shadowsocks)
 
@@ -56,7 +56,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
 
             let attemptIndex = Int(attempt) % ObfuscationMethodSelector.obfuscationOrder.count
@@ -74,7 +74,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             var method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
             XCTAssertEqual(method, .quic)
 
@@ -82,7 +82,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
 
             let attemptIndex = Int(attempt) % ObfuscationMethodSelector.obfuscationOrder.count
@@ -100,7 +100,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             var method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
             XCTAssertEqual(method, .udpOverTcp)
 
@@ -108,7 +108,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
             method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
 
             let attemptIndex = Int(attempt) % ObfuscationMethodSelector.obfuscationOrder.count
@@ -125,7 +125,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
 
         let method = ObfuscationMethodSelector.obfuscationMethodBy(
             connectionAttemptCount: 0,
-            tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+            tunnelSettings: tunnelSettings
         )
         XCTAssertEqual(method, .lwo)
     }
@@ -136,7 +136,7 @@ class ObfuscationMethodSelectorTests: XCTestCase {
         (UInt(0)...10).forEach { attempt in
             let method = ObfuscationMethodSelector.obfuscationMethodBy(
                 connectionAttemptCount: attempt,
-                tunnelSettings: tunnelSettings, obfuscationBypass: IdentityObfuscationProvider()
+                tunnelSettings: tunnelSettings
             )
 
             let attemptIndex = Int(attempt) % ObfuscationMethodSelector.obfuscationOrder.count

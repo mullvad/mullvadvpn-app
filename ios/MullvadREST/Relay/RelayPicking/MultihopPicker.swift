@@ -31,10 +31,9 @@ public struct MultihopPicker: RelayPicking {
 
         // Guarantee that the entry relay supports selected obfuscation
         let obfuscationBypass = UnsupportedObfuscationProvider(
-            relayConstraint: entryConstraints,
             relays: relays,
-            filterConstraint: entryFilter,
-            daitaEnabled: tunnelSettings.daita.isEnabled
+            tunnelSettings: tunnelSettings,
+            ingress: .entry
         )
 
         let obfuscation = try RelayObfuscator(

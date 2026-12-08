@@ -241,6 +241,21 @@ public struct WireGuardObfuscationSettings: Codable, Equatable, Sendable, Custom
     public var shadowsocksPort: WireGuardObfuscationShadowsocksPort
     public var lwoPort: WireGuardObfuscationLwoPort
 
+    public var portValue: UInt16? {
+        switch state {
+        case .udpOverTcp, .on:
+            udpOverTcpPort.portValue
+        case .shadowsocks:
+            shadowsocksPort.portValue
+        case .quic:
+            443
+        case .lwo:
+            lwoPort.portValue
+        case .off, .automatic:
+            nil
+        }
+    }
+
     public var debugDescription: String {
         switch state {
         case .automatic:
