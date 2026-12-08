@@ -62,7 +62,10 @@ fun LazyListScope.relayListContent(
         @Composable
         (LazyItemScope.(listItem: RelayListItem.CustomListHeader) -> Unit) =
         {},
-    locationHeader: @Composable (LazyItemScope.() -> Unit) = { RelayLocationHeader() },
+    locationHeader: @Composable (LazyItemScope.(Int, Int) -> Unit) =
+        { filteredRelaysCount, totalRelaysCount ->
+            RelayLocationHeader(filteredRelaysCount, totalRelaysCount)
+        },
 ) {
     items(
         items = relayListItems,
@@ -96,7 +99,9 @@ fun LazyListScope.relayListContent(
                         )
 
                     is RelayListItem.CustomListFooter -> CustomListFooter(listItem)
-                    RelayListItem.LocationHeader -> locationHeader()
+                    is RelayListItem.LocationHeader ->
+                        locationHeader(listItem.filteredRelays, listItem.allRelays)
+
                     is RelayListItem.AutomaticEntryItem ->
                         AutomaticItem(
                             listItem,
@@ -346,7 +351,7 @@ private fun CustomListEntryItem(
 fun CustomListHeader(addCustomList: () -> Unit, editCustomLists: (() -> Unit)?) {
     ListHeader(
         { Text(stringResource(R.string.custom_lists), overflow = TextOverflow.Ellipsis) },
-        actions = {
+        trailingContent = {
             IconButton(onClick = addCustomList) {
                 Icon(
                     imageVector = Icons.Rounded.Add,
@@ -379,11 +384,20 @@ private fun CustomListFooter(item: RelayListItem.CustomListFooter) {
 }
 
 @Composable
-private fun RelayLocationHeader() {
+private fun RelayLocationHeader(
+    filteredRelaysCount: Int,
+    totalRelaysCount: Int,
+) {
     ListHeader(
         content = {
             Text(text = stringResource(R.string.all_locations), overflow = TextOverflow.Ellipsis)
         },
+        trailingText =
+            if (filteredRelaysCount < totalRelaysCount) {
+                stringResource(R.string.showing_x_of_x, filteredRelaysCount, totalRelaysCount)
+            } else {
+                null
+            },
     )
 }
 

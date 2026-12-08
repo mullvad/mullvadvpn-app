@@ -312,7 +312,7 @@ private fun Lce<Unit, SelectLocationListUiState, Unit>.indexOfSelectedRelayItem(
                     is RelayListItem.CustomListEntryItem,
                     is RelayListItem.CustomListFooter,
                     is RelayListItem.CustomListHeader,
-                    RelayListItem.LocationHeader,
+                    is RelayListItem.LocationHeader,
                     is RelayListItem.LocationsEmptyText,
                     is RelayListItem.EmptyRelayList,
                     RelayListItem.RecentsListFooter,
