@@ -85,7 +85,7 @@ class AddAccessMethodAPIUnreachableAlert: Page {
         return self
     }
 
-    @discardableResult func tapBackButton() -> Self {
+    @discardableResult override func tapBackButton() -> Self {
         app.buttons[AccessibilityIdentifier.accessMethodUnreachableBackButton].tap()
         return self
     }
