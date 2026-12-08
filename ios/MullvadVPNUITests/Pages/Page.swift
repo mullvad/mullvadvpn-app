@@ -54,6 +54,13 @@ class Page {
         return self
     }
 
+    /// Tap the navigation Back button, which may be a system-provided button or a custom one implemented for aesthetic purposes
+    @discardableResult func tapBackButton() -> Self {
+        ([app.buttons[.navigationBackButton]] + app.buttons.matching(identifier: "Settings").allElementsBoundByIndex)
+            .first(where: { $0.isHittable })?.tap()
+        return self
+    }
+
     @discardableResult func tapWhereStatusBarShouldBeToScrollToTopMostPosition() -> Self {
         // Tapping but not at center x coordinate because on iPad there's an ellipsis button in the center of the status bar
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0)).tap()
