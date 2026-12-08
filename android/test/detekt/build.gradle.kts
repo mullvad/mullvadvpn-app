@@ -1,5 +1,6 @@
 plugins {
     kotlin("jvm")
+    alias(libs.plugins.mullvad.kotlin.toolchain)
     alias(libs.plugins.mullvad.ktfmt.config)
     id("io.github.ben-manes.versions.contributor")
 }
