@@ -754,7 +754,6 @@ actor TunnelManager {
             print(Date(), "🦀 ipv4/6 availability: \(availablePaths)")
         } else {
             print(Date(), "🦀 blocked path: \(path)")
-            
         }
 
         if [.disconnected, .invalid].contains(status) {

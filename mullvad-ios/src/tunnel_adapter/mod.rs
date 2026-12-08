@@ -459,96 +459,68 @@ impl IosTunnelAdapter {
 
         // TODO: The obsfuscators being attempted should be reported back to the app
         // (we can expose a trait using UniFFI and sort of use it as a "channel")
-        let (negotiated, potential_transport) = {
-            let mut transports = params
-                .ingress_peer()
-                .endpoints
-                .iter()
-                .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
-                .collect::<Vec<_>>();
+        let mut transports = params
+            .ingress_peer()
+            .endpoints
+            .iter()
+            .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
+            .collect::<Vec<_>>();
 
-            if let Some(obs) =
-                obfuscation_settings(&params).map_err(TunnelError::ObfuscationProxyError)?
-            {
-                transports.push(Transport::Obfuscated(obs));
-            }
+        if let Some(obs) =
+            obfuscation_settings(&params).map_err(TunnelError::ObfuscationProxyError)?
+        {
+            transports.push(Transport::Obfuscated(obs));
+        }
 
-            let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
-                Arc::new(NoopBypass),
-                tunnel_obfuscation::multiplexer::Settings {
-                    transports,
-                    client_public_key: PrivateKey::from(params.private_key).public_key(),
-                    timeout: None,
-                },
-            );
+        let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
+            Arc::new(NoopBypass),
+            tunnel_obfuscation::multiplexer::Settings {
+                transports,
+                client_public_key: PrivateKey::from(params.private_key).public_key(),
+                timeout: None,
+            },
+        );
 
-            log::error!("🦀 Start PQ");
+        log::error!("🦀 Start PQ");
 
-            let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
-            let negotiated = tokio::spawn({
-                let params = params.clone();
-                let udp = udp.clone();
-                let mut count = 0;
-                async move {
-                    loop {
-                        let negotiation =
-                            Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone()))
-                                .await;
+        let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
+        let negotiated = tokio::spawn({
+            let params = params.clone();
+            let udp = udp.clone();
+            let mut count = 0;
+            async move {
+                loop {
+                    let negotiation =
+                        Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await;
 
-                        // combine pattern matches
-                        match negotiation {
-                            Err(TunnelError::NegotiatePQError(e)) if count <= 2 => match e {
-                                NegotiationError::Handshake(gotatun::device::Error::IoError(e))
-                                    if matches!(e.kind(), io::ErrorKind::NotConnected) =>
-                                {
-                                    log::error!("🦀 routing error: {e}");
-                                    tokio::time::sleep(Duration::from_secs(2)).await;
-                                    count += 1;
-                                }
-                                NegotiationError::Timeout(_) => {
-                                    log::error!("🦀 timeout error");
-                                    tokio::time::sleep(Duration::from_secs(2)).await;
-                                    count += 1;
-                                }
-                                e => {
-                                    log::error!("🦀 other error: {e}");
-                                    break Err(TunnelError::NegotiatePQError(e));
-                                }
-                            },
-                            res => break res,
-                        }
+                    // combine pattern matches
+                    match negotiation {
+                        Err(TunnelError::NegotiatePQError(e)) if count <= 2 => match e {
+                            NegotiationError::Handshake(gotatun::device::Error::IoError(e))
+                                if matches!(e.kind(), io::ErrorKind::NotConnected) =>
+                            {
+                                tokio::time::sleep(Duration::from_secs(2)).await;
+                                count += 1;
+                            }
+                            NegotiationError::Timeout(_) => {
+                                tokio::time::sleep(Duration::from_secs(2)).await;
+                                count += 1;
+                            }
+                            e => break Err(TunnelError::NegotiatePQError(e)),
+                        },
+                        res => break res,
                     }
                 }
-            });
+            }
+        });
 
-            let selected = multiplexer.discover().await.map_err(|error| {
-                log::warn!("🦀 the multiplexer stopped before selecting a transport: {error}");
-                TunnelError::TunnelDevice(error)
-            })?;
-            log::error!("🦀 selected {selected:?}");
-            let transport = selected.transport;
-            (negotiated.await.unwrap()?, Some(transport))
-        }; /*else {
-        let mut negotiate_pq = pin!(Self::negotiate_pq(&params, &udp, obfuscation.clone()));
-        loop {
-        tokio::select! {
-        negotiated = &mut negotiate_pq => break (negotiated?, None),
-        command = rx.recv() => match command {
-        Some(TunnelAdapterChannelCommand::Stop) | None => {
-        // NOTE: PQ devices are stopped when dropped
-        return Ok(None);
-        }
-        Some(_) => {}
-        },
-        }
-        }
-        };*/
-        // TODO: this ought to be removed
-        let obfuscation = if let Some(transport) = potential_transport {
-            Some(RunningObfuscation::Transport(transport))
-        } else {
-            todo!()
-        };
+        let selected = multiplexer.discover().await.map_err(|error| {
+            log::warn!("🦀 the multiplexer stopped before selecting a transport: {error}");
+            TunnelError::TunnelDevice(error)
+        })?;
+        log::error!("🦀 selected {selected:?}");
+        let obfuscation = RunningObfuscation::Transport(selected.transport);
+        let negotiated = negotiated.await.unwrap()?;
 
         // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
         let ingress_key = negotiated.as_ref().map_or_else(
@@ -559,8 +531,7 @@ impl IosTunnelAdapter {
             PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
         let obfuscation = ObfuscatingTransports::new(
             udp.clone(),
-            obfuscation
-                .map(|obfuscation| obfuscation.with_client_public_key(ingress_public_key.clone())),
+            Some(obfuscation.with_client_public_key(ingress_public_key.clone())),
             ingress_peer_endpoint,
         );
 
