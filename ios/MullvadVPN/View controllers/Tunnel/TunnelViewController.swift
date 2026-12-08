@@ -29,16 +29,13 @@ class TunnelViewController: UIViewController, RootContainment {
     var shouldShowCancelTunnelAlert: (() -> Void)?
     var shouldShowSettingsForFeature: ((FeatureType) -> Void)?
 
-    let activityIndicator: SpinnerActivityIndicatorView = {
-        let activityIndicator = SpinnerActivityIndicatorView(style: .large)
-        activityIndicator.translatesAutoresizingMaskIntoConstraints = false
-        activityIndicator.tintColor = .white
-        activityIndicator.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-        activityIndicator.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-        return activityIndicator
-    }()
+    var globeViewModel: GlobeViewModel {
+        globeViewHostingController.rootView.viewModel
+    }
 
-    private let mapViewController = MapViewController()
+    private let globeViewHostingController = UIHostingController(
+        rootView: GlobeViewContainer(viewModel: .init(), offset: -1 / 2)
+    )
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
@@ -153,7 +150,6 @@ class TunnelViewController: UIViewController, RootContainment {
         }
 
         addMapController()
-        addActivityIndicator()
         addConnectionView()
         updateMap(animated: false)
     }
@@ -185,42 +181,41 @@ class TunnelViewController: UIViewController, RootContainment {
     private func updateMap(animated: Bool) {
         switch tunnelState {
         case let .connecting(tunnelRelays, _, _):
-            mapViewController.removeLocationMarker()
-            mapViewController.setCenter(tunnelRelays?.exit.location.geoCoordinate, animated: animated)
-            activityIndicator.startAnimating()
+            globeViewModel.removeLocationMarker()
+            globeViewModel.setCenter(tunnelRelays?.exit.location.geoCoordinate)
+            globeViewModel.isShowingSpinner = true
 
         case let .reconnecting(tunnelRelays, _, _), let .negotiatingEphemeralPeer(tunnelRelays, _, _, _):
-            activityIndicator.startAnimating()
-            mapViewController.removeLocationMarker()
-            mapViewController.setCenter(tunnelRelays.exit.location.geoCoordinate, animated: animated)
+            globeViewModel.isShowingSpinner = true
+            globeViewModel.removeLocationMarker()
+            globeViewModel.setCenter(tunnelRelays.exit.location.geoCoordinate)
 
         case let .connected(tunnelRelays, _, _):
             let center = tunnelRelays.exit.location.geoCoordinate
-            mapViewController.setCenter(center, animated: animated)
-            activityIndicator.stopAnimating()
-            mapViewController.addLocationMarker(coordinate: center)
+            globeViewModel.setCenter(center)
+            globeViewModel.isShowingSpinner = false
+            globeViewModel.addLocationMarker(coordinate: center, id: "exit-location")
 
         case .pendingReconnect:
-            activityIndicator.startAnimating()
-            mapViewController.removeLocationMarker()
+            globeViewModel.isShowingSpinner = true
+            globeViewModel.removeLocationMarker()
 
         case .waitingForConnectivity, .error:
-            activityIndicator.stopAnimating()
-            mapViewController.removeLocationMarker()
+            globeViewModel.isShowingSpinner = false
+            globeViewModel.removeLocationMarker()
 
         case .disconnected, .disconnecting:
-            activityIndicator.stopAnimating()
-            mapViewController.removeLocationMarker()
-            mapViewController.setCenter(nil, animated: animated)
+            globeViewModel.isShowingSpinner = false
+            globeViewModel.removeLocationMarker()
+            globeViewModel.setCenter(nil)
         }
     }
 
     private func addMapController() {
-        let mapView = mapViewController.view!
+        let mapView = globeViewHostingController.view!
 
-        addChild(mapViewController)
-        mapViewController.alignmentView = activityIndicator
-        mapViewController.didMove(toParent: self)
+        addChild(globeViewHostingController)
+        globeViewHostingController.didMove(toParent: self)
 
         view.addConstrainedSubviews([mapView]) {
             mapView.pinEdgesToSuperview()
@@ -233,21 +228,6 @@ class TunnelViewController: UIViewController, RootContainment {
         return screenBounds.height < 700 ? 2.0 : 1.5
     }
 
-    private func addActivityIndicator() {
-        // If the device doesn't have a lot of vertical screen estate, center the progress view higher on the map
-        // so the connection view details do not shadow it unless fully expanded if possible
-        let heightConstraintMultiplier = computeHeightBreakpointMultiplier()
-
-        let verticalCenteredAnchor = activityIndicator.centerYAnchor.anchorWithOffset(to: view.centerYAnchor)
-        view.addConstrainedSubviews([activityIndicator]) {
-            activityIndicator.centerXAnchor.constraint(equalTo: view.centerXAnchor)
-            verticalCenteredAnchor.constraint(
-                equalTo: activityIndicator.heightAnchor,
-                multiplier: heightConstraintMultiplier
-            )
-        }
-    }
-
     private func addConnectionView() {
         let connectionController = UIHostingController(rootView: connectionView)
         self.connectionController = connectionController
@@ -257,7 +237,7 @@ class TunnelViewController: UIViewController, RootContainment {
 
         addChild(connectionController)
         connectionController.didMove(toParent: self)
-        view.addConstrainedSubviews([activityIndicator, connectionViewProxy]) {
+        view.addConstrainedSubviews([connectionViewProxy]) {
             connectionViewProxy.pinEdgesToSuperview(.all())
         }
     }
