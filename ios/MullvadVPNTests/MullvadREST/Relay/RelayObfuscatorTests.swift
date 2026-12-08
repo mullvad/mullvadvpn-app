@@ -19,8 +19,20 @@ final class RelayObfuscatorTests: XCTestCase {
     let defaultWireguardPort: RelayConstraint<UInt16> = .only(56)
     let defaultQuicPort: RelayConstraint<UInt16> = .only(443)
 
-    let sampleRelays = ServerRelaysResponseStubs.sampleRelays
     var tunnelSettings = LatestTunnelSettings()
+
+    let sampleRelays = ServerRelaysResponseStubs.sampleRelays
+    let emptyRelays = REST.ServerRelaysResponse(
+        locations: [:],
+        wireguard: REST.ServerWireguardTunnels(
+            ipv4Gateway: .loopback,
+            ipv6Gateway: .loopback,
+            portRanges: [],
+            relays: [],
+            shadowsocksPortRanges: []
+        ),
+        bridge: REST.ServerBridges(shadowsocks: [], relays: [])
+    )
 
     override func setUp() {
         tunnelSettings.relayConstraints.port = defaultWireguardPort
@@ -406,22 +418,58 @@ final class RelayObfuscatorTests: XCTestCase {
 
     // MARK: Obfuscation Bypass
 
-    func testObfuscatorBypass() throws {
+    func testObfuscatorBypassNeeded() throws {
         tunnelSettings.wireGuardObfuscation = WireGuardObfuscationSettings(state: .automatic)
 
-        let obfuscationResult = try RelayObfuscator(
-            relays: sampleRelays,
-            tunnelSettings: tunnelSettings,
-            connectionAttemptCount: 0, obfuscationBypass: ForceShadowsocksObfuscationBypassStub()
-        ).obfuscate()
+        try ObfuscationMethodSelector.obfuscationOrder.enumerated().forEach { index, method in
+            guard method != .off else { return }
 
-        XCTAssertEqual(obfuscationResult.method, .shadowsocks)
+            let obfuscationBypass = UnsupportedObfuscationProvider(
+                relays: emptyRelays,
+                bypassSettings: ObfuscationBypassSettings(
+                    relayConstraint: .any,
+                    filterConstraint: .any,
+                    daitaEnabled: false,
+                    obfuscationState: tunnelSettings.wireGuardObfuscation.state
+                )
+            )
+
+            let obfuscationResult = try RelayObfuscator(
+                relays: sampleRelays,
+                tunnelSettings: tunnelSettings,
+                connectionAttemptCount: UInt(index),
+                obfuscationBypass: obfuscationBypass
+            ).obfuscate()
+
+            XCTAssertEqual(obfuscationResult.method, .udpOverTcp)
+        }
     }
-}
 
-struct ForceShadowsocksObfuscationBypassStub: ObfuscationProviding {
-    func bypassUnsupportedObfuscation(_: WireGuardObfuscationState) -> WireGuardObfuscationState {
-        .shadowsocks
+    func testObfuscatorBypassNotNeeded() throws {
+        tunnelSettings.wireGuardObfuscation = WireGuardObfuscationSettings(state: .automatic)
+
+        try ObfuscationMethodSelector.obfuscationOrder.enumerated().forEach { index, method in
+            guard method != .off else { return }
+
+            let obfuscationBypass = UnsupportedObfuscationProvider(
+                relays: sampleRelays,
+                bypassSettings: ObfuscationBypassSettings(
+                    relayConstraint: .any,
+                    filterConstraint: .any,
+                    daitaEnabled: false,
+                    obfuscationState: tunnelSettings.wireGuardObfuscation.state
+                )
+            )
+
+            let obfuscationResult = try RelayObfuscator(
+                relays: sampleRelays,
+                tunnelSettings: tunnelSettings,
+                connectionAttemptCount: UInt(index),
+                obfuscationBypass: obfuscationBypass
+            ).obfuscate()
+
+            XCTAssertEqual(obfuscationResult.method, method)
+        }
     }
 }
 

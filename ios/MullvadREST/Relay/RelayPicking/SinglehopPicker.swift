@@ -26,11 +26,19 @@ public struct SinglehopPicker: RelayPicking {
 
     public func pick() throws -> SelectedRelays {
         do {
+            let exitConstraint = tunnelSettings.relayConstraints.exitLocations
+            let exitFilter = tunnelSettings.relayConstraints.exitFilter
+            let daitaIsEnabled = tunnelSettings.daita.isEnabled
+
+            // Guarantee that the exit relay supports selected obfuscation.
             let obfuscationBypass = UnsupportedObfuscationProvider(
-                relayConstraint: tunnelSettings.relayConstraints.exitLocations,
                 relays: relays,
-                filterConstraint: tunnelSettings.relayConstraints.exitFilter,
-                daitaEnabled: tunnelSettings.daita.isEnabled
+                bypassSettings: ObfuscationBypassSettings(
+                    relayConstraint: exitConstraint,
+                    filterConstraint: exitFilter,
+                    daitaEnabled: daitaIsEnabled,
+                    obfuscationState: tunnelSettings.wireGuardObfuscation.state
+                )
             )
 
             let obfuscation = try RelayObfuscator(
@@ -41,10 +49,10 @@ public struct SinglehopPicker: RelayPicking {
             ).obfuscate()
 
             let exitCandidates = try RelaySelector.WireGuard.findCandidates(
-                by: tunnelSettings.relayConstraints.exitLocations,
+                by: exitConstraint,
                 in: relays,
-                filterConstraint: tunnelSettings.relayConstraints.exitFilter,
-                daitaEnabled: tunnelSettings.daita.isEnabled,
+                filterConstraint: exitFilter,
+                daitaEnabled: daitaIsEnabled,
                 obfuscation: obfuscation
             )
 
