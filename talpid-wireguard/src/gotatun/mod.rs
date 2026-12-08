@@ -4,6 +4,8 @@ use crate::{
     obfuscation::RunningObfuscation,
     stats::{Stats, StatsMap},
 };
+#[cfg(not(all(feature = "multihop-pcap", target_os = "linux")))]
+use gotatun::tun::channel::IpDefrag;
 use gotatun::{
     device::{Device, DeviceBuilder, DeviceTransports},
     packet::{Ipv4Header, Ipv6Header, UdpHeader, WgData},
@@ -59,7 +61,7 @@ type SinglehopDevice = Device<(TransportFactory, TunTx, TunRx)>;
 type ExitDevice = Device<(UdpChannelFactory, TunTx, TunRx)>;
 
 #[cfg(not(all(feature = "multihop-pcap", target_os = "linux")))]
-type EntryDevice = Device<(TransportFactory, TunChannelTx, TunChannelRx)>;
+type EntryDevice = Device<(TransportFactory, IpDefrag<TunChannelTx>, TunChannelRx)>;
 #[cfg(all(feature = "multihop-pcap", target_os = "linux"))]
 type EntryDevice = Device<(
     TransportFactory,
