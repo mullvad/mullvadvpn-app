@@ -1,4 +1,5 @@
 import com.github.benmanes.gradle.versions.updates.DependencyUpdatesTask
+import java.util.Properties
 import utilities.PreBuildTask
 import utilities.appVersionProvider
 import utilities.isNonStableVersion
@@ -72,6 +73,25 @@ buildscript {
 tasks.withType<DependencyUpdatesTask> {
     gradleReleaseChannel = "current"
     rejectVersionIf { candidate.version.isNonStableVersion() }
+}
+
+// F-Droid's build server deletes this file, so only check it when it exists.
+val daemonJvmVersion =
+    providers
+        .fileContents(layout.projectDirectory.file("gradle/gradle-daemon-jvm.properties"))
+        .asText
+        .orNull
+        ?.let { Properties().apply { load(it.reader()) }.getProperty("toolchainVersion") }
+
+val jvmToolchainVersion = libs.versions.jvm.toolchain.get()
+
+check(daemonJvmVersion == null || daemonJvmVersion == jvmToolchainVersion) {
+    """
+    JVM version mismatch:
+    jvm-toolchain = $jvmToolchainVersion (in gradle/libs.versions.toml)
+    toolchainVersion = $daemonJvmVersion (in gradle/gradle-daemon-jvm.properties)
+    """
+        .trimIndent()
 }
 
 tasks.register("cleanAll") { dependsOn("clean", subprojects.map { "${it.path}:clean" }) }
