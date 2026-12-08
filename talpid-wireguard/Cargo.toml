@@ -12,7 +12,7 @@ byteorder = "1"
 either = { workspace = true, optional = true }
 futures = { workspace = true }
 gotatun = { workspace = true, features = ["daita", "device", "tun"] }
-internet-checksum = "0.2"
+internet-checksum = { workspace = true }
 ip_network = { version = "0.4", optional = true }
 ip_network_table = { version = "0.2", optional = true }
 ipnetwork = { workspace = true }

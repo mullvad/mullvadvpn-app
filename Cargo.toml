@@ -93,6 +93,7 @@ hyper-util = { version = "0.1.8", features = [
   "tokio",
 ] }
 insta = { version = "1.42", features = ["yaml"] }
+internet-checksum = "0.2"
 ipnetwork = "0.21.1"
 itertools = "0.14"
 log = "0.4"
