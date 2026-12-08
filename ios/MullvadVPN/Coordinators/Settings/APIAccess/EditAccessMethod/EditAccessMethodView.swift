@@ -112,6 +112,10 @@ struct EditAccessMethodView: View {
             .accessibilityLabel(NSLocalizedString("Enable method", comment: ""))
             .accessibilityValue(viewModel.isEnabled ? "On" : "Off")
             .accessibilityAddTraits(.isToggle)
+            .accessibilityAction {
+                guard !viewModel.isDisabled else { return }
+                viewModel.isEnabled.toggle()
+            }
 
             if viewModel.isDisabled {
                 Text("At least one method needs to be enabled.")
