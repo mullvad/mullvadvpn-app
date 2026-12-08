@@ -68,7 +68,7 @@ class EditCustomListLocationsPage: Page {
         return self
     }
 
-    @discardableResult func tapBackButton() -> Self {
+    @discardableResult override func tapBackButton() -> Self {
         app.navigationBars["Locations"].buttons.firstMatch.tap()
         return self
     }
