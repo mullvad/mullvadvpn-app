@@ -147,7 +147,7 @@ pub struct TunnelOptions {
 }
 
 /// Wireguard x25519 private key
-#[derive(Clone, Zeroize, ZeroizeOnDrop)]
+#[derive(Clone)]
 pub struct PrivateKey(x25519_dalek::StaticSecret);
 
 impl PrivateKey {
