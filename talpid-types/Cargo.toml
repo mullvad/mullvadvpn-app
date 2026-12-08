@@ -15,8 +15,8 @@ serde = { workspace = true, features = ["derive"] }
 shadowsocks-crypto.workspace = true
 thiserror = { workspace = true }
 vec1 = { workspace = true, features = ["serde"] }
-x25519-dalek = { version = "2.0.1", features = ["getrandom", "static_secrets", "zeroize"] }
-zeroize = { workspace = true }
+x25519-dalek = { workspace = true, features = ["getrandom", "static_secrets", "zeroize"] }
+zeroize = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
 insta = { workspace = true }
