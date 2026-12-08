@@ -122,7 +122,7 @@ fn obfuscation_type(settings: &tunnel_obfuscation::Settings) -> ObfuscationType 
 
 /// The settings of the obfuscator that reaches the ingress relay.
 /// Returns `None` if obfuscation is off.
-fn obfuscation_settings(
+pub fn obfuscation_settings(
     params: &TunnelParameters,
 ) -> Result<Option<tunnel_obfuscation::Settings>, ObfuscationProxyError> {
     let ingress_endpoint = params.ingress_peer().endpoints[0];

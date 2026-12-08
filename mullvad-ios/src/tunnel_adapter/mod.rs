@@ -44,7 +44,12 @@ use tokio::sync::{
     Mutex,
     mpsc::{UnboundedReceiver, UnboundedSender},
 };
-use tunnel_obfuscation::gotatun_transport::{MaybeObfuscatingTransportFactory, RunningObfuscation};
+use tunnel_obfuscation::{
+    gotatun_transport::{MaybeObfuscatingTransportFactory, RunningObfuscation},
+    multiplexer::Transport,
+};
+
+use crate::tunnel_adapter::{obfuscation::obfuscation_settings, params::ObfuscationParameters};
 
 use self::monitor::{ConnectivityMonitor, TunnelStats, TunnelStatus};
 use self::obfuscation::{ObfuscatingTransports, create_obfuscation};
@@ -443,9 +448,6 @@ impl IosTunnelAdapter {
         let tun_dev = IosTunDevice::new(params.tun_fd, params.mtu, IosTunDevice::DEFAULT_BLOCKED)
             .map_err(TunnelError::TunnelDevice)?;
         let user_tx = tun_dev.tx_packets();
-        let obfuscation = create_obfuscation(&params)
-            .await
-            .map_err(TunnelError::ObfuscationProxyError)?;
 
         // let ingress_peer = tunnel_obfuscation::multiplexer::Multiplexer::new(bypass, settings);
 
@@ -457,16 +459,24 @@ impl IosTunnelAdapter {
 
         // TODO: The obsfuscators being attempted should be reported back to the app
         // (we can expose a trait using UniFFI and sort of use it as a "channel")
-        let (negotiated, potential_transport) = if obfuscation.is_none() {
+        let (negotiated, potential_transport) = {
+            let mut transports = params
+                .ingress_peer()
+                .endpoints
+                .iter()
+                .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
+                .collect::<Vec<_>>();
+
+            if let Some(obs) =
+                obfuscation_settings(&params).map_err(TunnelError::ObfuscationProxyError)?
+            {
+                transports.push(Transport::Obfuscated(obs));
+            }
+
             let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
                 Arc::new(NoopBypass),
                 tunnel_obfuscation::multiplexer::Settings {
-                    transports: params
-                        .ingress_peer()
-                        .endpoints
-                        .iter()
-                        .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
-                        .collect(),
+                    transports,
                     client_public_key: PrivateKey::from(params.private_key).public_key(),
                     timeout: None,
                 },
@@ -518,26 +528,26 @@ impl IosTunnelAdapter {
             log::error!("🦀 selected {selected:?}");
             let transport = selected.transport;
             (negotiated.await.unwrap()?, Some(transport))
-        } else {
-            let mut negotiate_pq = pin!(Self::negotiate_pq(&params, &udp, obfuscation.clone()));
-            loop {
-                tokio::select! {
-                    negotiated = &mut negotiate_pq => break (negotiated?, None),
-                    command = rx.recv() => match command {
-                        Some(TunnelAdapterChannelCommand::Stop) | None => {
-                            // NOTE: PQ devices are stopped when dropped
-                            return Ok(None);
-                        }
-                        Some(_) => {}
-                    },
-                }
-            }
-        };
+        }; /*else {
+        let mut negotiate_pq = pin!(Self::negotiate_pq(&params, &udp, obfuscation.clone()));
+        loop {
+        tokio::select! {
+        negotiated = &mut negotiate_pq => break (negotiated?, None),
+        command = rx.recv() => match command {
+        Some(TunnelAdapterChannelCommand::Stop) | None => {
+        // NOTE: PQ devices are stopped when dropped
+        return Ok(None);
+        }
+        Some(_) => {}
+        },
+        }
+        }
+        };*/
         // TODO: this ought to be removed
         let obfuscation = if let Some(transport) = potential_transport {
             Some(RunningObfuscation::Transport(transport))
         } else {
-            obfuscation
+            todo!()
         };
 
         // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
