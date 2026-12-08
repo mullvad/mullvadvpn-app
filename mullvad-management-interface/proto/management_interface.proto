@@ -335,41 +335,41 @@ message ErrorState {
 message TunnelState {
   message Disconnected {
     bool locked_down = 1;
+    VisibleGeoIpLocation visible_geo_ip_location = 2;
   }
   message Connecting {
     message Multihop {
-        // The connecting state may multiplex several obfuscated connections for the first relay
-        ObfuscationMultiplexer entry_endpoint = 1;
-        // The exit is always a wireugard endpoint
-        Endpoint exit_endpoint = 2;
-        // Whether multihop was applied automatically by the "when needed" setting
-        bool multihop_auto = 3;
+      RelayEntryConnecting entry_endpoint = 1;
+      RelayExit exit_endpoint = 2;
+      // Whether multihop was applied automatically by the "when needed" setting
+      bool multihop_auto = 3;
     }
     oneof hop {
-        // The connecting state may multiplex several obfuscated connections for the first relay
-        ObfuscationMultiplexer singlehop = 1;
-        Multihop multihop = 2;
+      RelayEntryConnecting singlehop = 1;
+      Multihop multihop = 2;
     }
     ConnectionInfo connection_info = 3;
   }
   message Connected {
     message MultihopEndpoint {
-        // The connecting state uses a single obfuscated endpoint for the first relay
-        ObfuscationEndpoint entry_endpoint = 1;
-        // The exit is always a wireugard endpoint
-        Endpoint exit_endpoint = 2;
-        // Whether multihop was applied automatically by the "when needed" setting
-        bool multihop_auto = 3;
+      RelayEntryConnected entry_endpoint = 1;
+      RelayExit exit_endpoint = 2;
+      // Whether multihop was applied automatically by the "when needed" setting
+      bool multihop_auto = 3;
     }
     oneof hop {
-        // The connecting state uses a single obfuscated endpoint for the first relay
-        ObfuscationEndpoint singlehop_endpoint = 1;
-        MultihopEndpoint multihop = 2;
+      RelayEntryConnected singlehop_endpoint = 1;
+      MultihopEndpoint multihop = 2;
     }
     ConnectionInfo connection_info = 3;
+    VisibleGeoIpLocation visible_geo_ip_location = 4;
   }
-  message Disconnecting { AfterDisconnect after_disconnect = 1; }
-  message Error { ErrorState error_state = 1; }
+  message Disconnecting {
+    AfterDisconnect after_disconnect = 1;
+  }
+  message Error {
+    ErrorState error_state = 1;
+  }
 
   oneof state {
     Disconnected disconnected = 1;
@@ -378,7 +378,6 @@ message TunnelState {
     Disconnecting disconnecting = 4;
     Error error = 5;
   }
-  VisibleGeoIpLocation visible_geo_ip_location = 6;
 }
 
 message ConnectionInfo {
@@ -395,7 +394,23 @@ message ConnectionInfo {
   bool custom_vpn = 11;
 }
 
-message ObfuscationMultiplexer { repeated ObfuscationEndpoint endpoints = 1; }
+// The connecting state may multiplex several obfuscated connections for the entry relay
+message RelayEntryConnecting {
+  repeated ObfuscationEndpoint endpoints = 1;
+  string hostname = 2;
+}
+
+// The connecting state uses a single obfuscated endpoint for the first relay
+message RelayEntryConnected {
+  ObfuscationEndpoint endpoint = 1;
+  string hostname = 2;
+}
+
+// The exit is always a wireugard endpoint
+message RelayExit {
+  string socket_address = 1;
+  string hostname = 2;
+}
 
 message ObfuscationEndpoint {
   enum ObfuscationType {
@@ -407,7 +422,7 @@ message ObfuscationEndpoint {
     DIRECT = 4;
   }
 
-  Endpoint endpoint = 1;
+  string socket_address = 1;
   TransportProtocol protocol = 2;
   ObfuscationType obfuscation_type = 3;
 }
