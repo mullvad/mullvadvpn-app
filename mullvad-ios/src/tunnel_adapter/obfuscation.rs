@@ -91,7 +91,7 @@ pub async fn create_obfuscation(
 ) -> Result<RunningObfuscation, ObfuscationProxyError> {
     let Some(settings) = obfuscation_settings(params)? else {
         log::info!("Obfuscation is off");
-        return Ok(None);
+        return Ok(RunningObfuscation::Plain(params.ingress_peer().endpoint));
     };
     log::info!(
         "Obfuscating the traffic towards {} with {}",
@@ -108,7 +108,7 @@ pub async fn create_obfuscation(
                 .map_err(ObfuscationProxyError::LocalSocketError)?,
         ),
     };
-    Ok(Some(obfuscation))
+    Ok(obfuscation)
 }
 
 fn obfuscation_type(settings: &tunnel_obfuscation::Settings) -> ObfuscationType {

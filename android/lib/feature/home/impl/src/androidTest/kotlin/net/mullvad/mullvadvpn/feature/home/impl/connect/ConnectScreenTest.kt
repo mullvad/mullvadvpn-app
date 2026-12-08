@@ -813,10 +813,17 @@ class ConnectScreenTest {
             every { mockLocation.entryLocation } returns null
 
             // In
-            every { mockTunnelEndpoint.obfuscation } returns emptyList()
-            every { mockTunnelEndpoint.entryEndpoint?.address?.address?.hostAddress } returns inHost
-            every { mockTunnelEndpoint.entryEndpoint?.address?.port } returns inPort
-            every { mockTunnelEndpoint.entryEndpoint?.protocol } returns inProtocol
+            every { mockTunnelEndpoint.obfuscation } returns
+                listOf(
+                    ObfuscationEndpoint(
+                        endpoint =
+                            Endpoint(
+                                address = InetSocketAddress(inHost, inPort),
+                                protocol = inProtocol,
+                            ),
+                        obfuscationType = ObfuscationType.Direct,
+                    ),
+                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"

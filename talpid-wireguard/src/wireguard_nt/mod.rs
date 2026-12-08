@@ -1171,7 +1171,6 @@ fn filetime_to_systemtime(filetime: u64) -> SystemTime {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use talpid_types::net::obfuscation::ObfuscatedTransports;
     use talpid_types::net::wireguard;
 
     #[derive(Debug, Eq, PartialEq, Clone, Copy)]

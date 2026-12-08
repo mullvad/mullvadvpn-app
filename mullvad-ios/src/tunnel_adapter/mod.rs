@@ -198,14 +198,11 @@ impl ActiveConnection {
     /// Replace the obfuscation proxy and point the ingress device at the new one.
     /// No-op when obfuscation need not rebind sockets.
     async fn restart_obfuscation(&mut self) -> Result<(), TunnelError> {
-        self.obfuscation.replace(None).await;
         let obfuscation = create_obfuscation(&self.params)
             .await
             .map_err(TunnelError::ObfuscationProxyError)?;
         self.obfuscation
-            .replace(obfuscation.map(|obfuscation| {
-                obfuscation.with_client_public_key(self.ingress_public_key.clone())
-            }))
+            .replace(obfuscation.with_client_public_key(self.ingress_public_key.clone()))
             .await;
         Ok(())
     }
