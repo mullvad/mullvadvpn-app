@@ -227,6 +227,7 @@ function run_tests_for_os {
         account_arg=(--account "$ACCOUNT_TOKEN")
     fi
 
+    # Check if test-manager exit with a non-zero exit code. If it did, the test run failed.
     if ! RUST_LOG_STYLE=always $test_manager run-tests \
         "${account_arg[@]}" \
         --app-package "${APP_PACKAGE:?Error: APP_PACKAGE not set}" \
@@ -237,7 +238,7 @@ function run_tests_for_os {
         "${env_arg[@]}" \
         "${test_filters_arg[@]}" \
         "${runner_dir_flag[@]}" \
-        2>&1 | sed -r "s/${ACCOUNT_TOKEN}/\{ACCOUNT_TOKEN\}/g"; then
+        2>&1 ; then
         echo "Test run failed"
         exit 1
     fi
