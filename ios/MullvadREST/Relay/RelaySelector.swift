@@ -215,7 +215,7 @@ public enum RelaySelector {
         relays: [RelayWithLocation<T>],
         obfuscation: RelayObfuscation?
     ) throws -> [RelayWithLocation<T>] {
-        guard let obfuscation, ![.automatic, .off].contains(obfuscation.method) else {
+        guard let obfuscation, obfuscation.method != .off else {
             return relays
         }
 
