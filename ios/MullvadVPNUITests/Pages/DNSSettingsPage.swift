@@ -33,12 +33,6 @@ class DNSSettingsPage: Page {
         return self
     }
 
-    @discardableResult func tapBackButton() -> Self {
-        ([app.buttons[.navigationBackButton]] + app.buttons.matching(identifier: "Settings").allElementsBoundByIndex)
-            .first(where: { $0.isHittable })?.tap()
-        return self
-    }
-
     @discardableResult func tapDNSContentBlockersHeaderExpandButton() -> Self {
         let headerView = app.otherElements[AccessibilityIdentifier.dnsContentBlockersHeaderView]
         let expandButton = headerView.buttons[AccessibilityIdentifier.expandButton]
