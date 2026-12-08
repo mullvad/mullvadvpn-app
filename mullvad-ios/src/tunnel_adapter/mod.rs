@@ -455,12 +455,7 @@ impl IosTunnelAdapter {
 
         // TODO: wrong IP is being shown in the app, looks suspiciously like the out IPv4 address
 
-        // TODO: make sure the order of IPv4 vs IPv6 is correct according to the users setting
-
-        // TODO: Let us use FWT even with obsfuscators.
-        // We will need to pass in all possible ones outside of just the one.
-        //
-        // The obsfuscators being attempted should be reported back to the app
+        // TODO: The obsfuscators being attempted should be reported back to the app
         // (we can expose a trait using UniFFI and sort of use it as a "channel")
         let (negotiated, potential_transport) = if obfuscation.is_none() {
             let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
@@ -490,28 +485,27 @@ impl IosTunnelAdapter {
                             Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone()))
                                 .await;
 
+                        // combine pattern matches
                         match negotiation {
-                            Ok(o) => break Ok(o),
-                            Err(e) => match e {
-                                TunnelError::NegotiatePQError(e) => {
-                                    log::error!("🦀 big fail: {e}");
-                                    if count > 2 {
-                                        return Err(TunnelError::NegotiatePQError(e));
-                                    }
-                                    match e {
-                                        NegotiationError::Timeout(_) => {
-                                            tokio::time::sleep(Duration::from_secs(2)).await;
-                                            count += 1;
-                                        }
-                                        e => {
-                                            break Err(TunnelError::NegotiatePQError(e));
-                                        }
-                                    }
+                            Err(TunnelError::NegotiatePQError(e)) if count <= 2 => match e {
+                                NegotiationError::Handshake(gotatun::device::Error::IoError(e))
+                                    if matches!(e.kind(), io::ErrorKind::NotConnected) =>
+                                {
+                                    log::error!("🦀 routing error: {e}");
+                                    tokio::time::sleep(Duration::from_secs(2)).await;
+                                    count += 1;
+                                }
+                                NegotiationError::Timeout(_) => {
+                                    log::error!("🦀 timeout error");
+                                    tokio::time::sleep(Duration::from_secs(2)).await;
+                                    count += 1;
                                 }
                                 e => {
-                                    break Err(e);
+                                    log::error!("🦀 other error: {e}");
+                                    break Err(TunnelError::NegotiatePQError(e));
                                 }
                             },
+                            res => break res,
                         }
                     }
                 }
