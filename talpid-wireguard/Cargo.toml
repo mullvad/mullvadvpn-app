@@ -24,6 +24,7 @@ socket2 = { workspace = true, features = ["all"] }
 surge-ping = { workspace = true }
 talpid-error.workspace = true
 talpid-net.workspace = true
+talpid-netstack.workspace = true
 talpid-routing.workspace = true
 talpid-tunnel.workspace = true
 talpid-tunnel-config-client.workspace = true

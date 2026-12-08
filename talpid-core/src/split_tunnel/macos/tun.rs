@@ -8,30 +8,28 @@ use super::{
     default::DefaultInterface,
 };
 use futures::{Stream, StreamExt};
+use gotatun::packet::{Ip, Packet};
 use libc::{AF_INET, AF_INET6};
 use pcap::PacketCodec;
-use pnet_packet::{
-    MutablePacket, Packet,
-    ethernet::{EtherTypes, MutableEthernetPacket},
-    icmpv6::MutableIcmpv6Packet,
-    ip::IpNextHeaderProtocols,
-    ipv4::MutableIpv4Packet,
-    ipv6::MutableIpv6Packet,
-    tcp::MutableTcpPacket,
-    udp::MutableUdpPacket,
-};
 use std::{
     ffi::c_uint,
     io::Write,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     sync::{Arc, Mutex},
 };
-use talpid_netstack::connection_tracker::ConnectionTracker;
+use talpid_netstack::{
+    connection_tracker::ConnectionTracker,
+    packet::{Direction, rewrite_address},
+};
 use talpid_tunnel::split_tunnel::{PacketRedirect, RedirectGuard};
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
 use tokio::{io::AsyncReadExt, sync::broadcast};
+use zerocopy::IntoBytes;
 
 const DEFAULT_BUFFER_SIZE: c_uint = 16 * 1024 * 1024;
+const ETHERNET_HEADER_LEN: usize = 14;
+const ETHERTYPE_IPV4: u16 = 0x0800;
+const ETHERTYPE_IPV6: u16 = 0x86dd;
 
 /// Errors related to split tunneling.
 #[derive(thiserror::Error, Debug)]
@@ -334,112 +332,161 @@ fn classify_and_send(
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
     match classify(packet) {
-        RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
-            EtherTypes::Ipv4 => {
+        RoutingDecision::DefaultInterface => match packet.ip.header.version() {
+            4 => {
                 let Some(ref addrs) = default_interface.v4_addrs else {
                     log::trace!("dropping IPv4 packet since there's no default route");
                     return;
                 };
-                packet
-                    .frame
-                    .set_destination(addrs.gateway_address.into_bytes().into());
-                let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
+                let Some(source) = packet.ip.source() else {
                     log::error!("dropping invalid IPv4 packet");
                     return;
                 };
-                if let Some(vpn_v4) = vpn_interface.v4_address {
-                    let src_ip = ip.get_source();
-                    if src_ip != vpn_v4 && src_ip != addrs.source_ip {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                } else if ip.get_source() != addrs.source_ip {
-                    // Drop packet from invalid source
+                if !source_is_allowed(
+                    source,
+                    vpn_interface.v4_address.map(IpAddr::from),
+                    addrs.source_ip.into(),
+                ) {
                     return;
                 }
-                fix_ipv4_checksums(&mut ip, Some(addrs.source_ip), None);
-                connection_tracker
-                    .lock()
-                    .unwrap()
-                    .track_outbound(ip.packet());
-                if let Err(error) = default_write.write(packet.frame.packet()) {
-                    log::error!("Failed to forward to default device: {error}");
-                }
+                rewrite_and_forward_excluded(
+                    packet,
+                    ConnectionMetadata {
+                        source,
+                        gateway: addrs.gateway_address,
+                    },
+                    addrs.source_ip.into(),
+                    default_write,
+                    connection_tracker,
+                );
             }
-            EtherTypes::Ipv6 => {
+            6 => {
                 let Some(ref addrs) = default_interface.v6_addrs else {
                     log::trace!("dropping IPv6 packet since there's no default route");
                     return;
                 };
-                packet
-                    .frame
-                    .set_destination(addrs.gateway_address.into_bytes().into());
-                let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
+                let Some(source) = packet.ip.source() else {
                     log::error!("dropping invalid IPv6 packet");
                     return;
                 };
-                if let Some(vpn_v6) = vpn_interface.v6_address {
-                    let src_ip = ip.get_source();
-                    if src_ip != vpn_v6 && src_ip != addrs.source_ip {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                } else if ip.get_source() != addrs.source_ip {
-                    // Drop packet from invalid source
+                if !source_is_allowed(
+                    source,
+                    vpn_interface.v6_address.map(IpAddr::from),
+                    addrs.source_ip.into(),
+                ) {
                     return;
                 }
-                fix_ipv6_checksums(&mut ip, Some(addrs.source_ip), None);
-                connection_tracker
-                    .lock()
-                    .unwrap()
-                    .track_outbound(ip.packet());
-                if let Err(error) = default_write.write(packet.frame.packet()) {
-                    log::error!("Failed to forward to default device: {error}");
-                }
+                rewrite_and_forward_excluded(
+                    packet,
+                    ConnectionMetadata {
+                        source,
+                        gateway: addrs.gateway_address,
+                    },
+                    addrs.source_ip.into(),
+                    default_write,
+                    connection_tracker,
+                );
             }
-            other => log::error!("unknown ethertype: {other}"),
+            other => log::error!("unknown IP version: {other}"),
         },
         RoutingDecision::VpnTunnel => {
-            match packet.frame.get_ethertype() {
-                EtherTypes::Ipv4 => {
-                    let Some(addr) = vpn_interface.v4_address else {
-                        log::trace!("dropping IPv4 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv4 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv4_checksums(&mut ip, Some(addr), None);
-                    send_to_tunnel(vpn_interface, packet.frame.payload());
+            let tunnel_address = match packet.ip.header.version() {
+                4 => vpn_interface.v4_address.map(IpAddr::from),
+                6 => vpn_interface.v6_address.map(IpAddr::from),
+                other => {
+                    log::error!("unknown IP version: {other}");
+                    return;
                 }
-                EtherTypes::Ipv6 => {
-                    let Some(addr) = vpn_interface.v6_address else {
-                        log::trace!("dropping IPv6 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv6 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv6_checksums(&mut ip, Some(addr), None);
-                    send_to_tunnel(vpn_interface, packet.frame.payload());
-                }
-                other => log::error!("unknown ethertype: {other}"),
+            };
+            let Some(tunnel_address) = tunnel_address else {
+                log::trace!("dropping packet since there's no matching tun address");
+                return;
+            };
+            if packet.ip.source() != Some(tunnel_address) {
+                return;
             }
+            if !rewrite_address(
+                &mut packet.ip,
+                Direction::Source,
+                tunnel_address,
+                tunnel_address,
+            ) {
+                log::trace!("Failed to prepare packet for VPN tunnel");
+                return;
+            }
+            send_to_tunnel(vpn_interface, packet.ip.as_bytes());
         }
         RoutingDecision::Drop => {
             log::trace!("Dropped packet from pid {}", packet.header.pth_pid);
         }
     }
+}
+
+#[derive(Clone, Copy)]
+struct ConnectionMetadata {
+    source: IpAddr,
+    gateway: talpid_routing::MacAddress,
+}
+
+fn source_is_allowed(source: IpAddr, vpn_address: Option<IpAddr>, physical: IpAddr) -> bool {
+    source == physical || vpn_address == Some(source)
+}
+
+fn rewrite_and_forward_excluded(
+    packet: &mut PktapPacket,
+    metadata: ConnectionMetadata,
+    physical_address: IpAddr,
+    default_write: &mut bpf::WriteHalf,
+    connection_tracker: &Mutex<ConnectionTracker>,
+) {
+    if !rewrite_address(
+        &mut packet.ip,
+        Direction::Source,
+        metadata.source,
+        physical_address,
+    ) {
+        log::trace!("Failed to prepare packet for default interface");
+        return;
+    }
+    connection_tracker
+        .lock()
+        .unwrap()
+        .track_outbound(packet.ip.as_bytes());
+    if let Err(error) = write_ethernet_frame(default_write, metadata.gateway, &packet.ip) {
+        log::error!("Failed to forward to default device: {error}");
+    }
+}
+
+fn write_ethernet_frame(
+    writer: &mut bpf::WriteHalf,
+    gateway: talpid_routing::MacAddress,
+    ip: &Packet<Ip>,
+) -> std::io::Result<()> {
+    let ethertype = match ip.header.version() {
+        4 => ETHERTYPE_IPV4,
+        6 => ETHERTYPE_IPV6,
+        version => {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("unknown IP version: {version}"),
+            ));
+        }
+    };
+    let mut header = [0u8; ETHERNET_HEADER_LEN];
+    header[..6].copy_from_slice(&gateway.into_bytes());
+    header[12..14].copy_from_slice(&ethertype.to_be_bytes());
+    let frame_len = header.len() + ip.as_bytes().len();
+    let written = writer.write_vectored(&[
+        std::io::IoSlice::new(&header),
+        std::io::IoSlice::new(ip.as_bytes()),
+    ])?;
+    if written != frame_len {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::WriteZero,
+            format!("partial frame written: {written} of {frame_len} bytes"),
+        ));
+    }
+    Ok(())
 }
 
 fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
@@ -453,112 +500,73 @@ fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
 
 fn handle_incoming_data(
     vpn_interface: &VpnInterface,
-    payload: &mut [u8],
+    payload: &[u8],
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
-    let Some(mut frame) = MutableEthernetPacket::new(payload) else {
-        log::trace!("discarding non-Ethernet frame");
+    let Some(header) = payload.first_chunk::<ETHERNET_HEADER_LEN>() else {
+        log::trace!("discarding incomplete Ethernet frame");
         return;
     };
-
-    match frame.get_ethertype() {
-        EtherTypes::Ipv4 => {
-            let Some(vpn_addr) = vpn_interface.v4_address else {
-                log::trace!("discarding incoming IPv4 packet: no tun V4 addr");
-                return;
-            };
-            let Some(ip) = MutableIpv4Packet::new(frame.payload_mut()) else {
-                log::trace!("discarding non-IPv4 packet");
-                return;
-            };
-            handle_incoming_data_v4(
-                &vpn_interface.packet_redirect,
-                ip,
-                vpn_addr,
-                connection_tracker,
-            );
+    let ethertype = u16::from_be_bytes([header[12], header[13]]);
+    let (version, vpn_addr) = match ethertype {
+        ETHERTYPE_IPV4 => (4, vpn_interface.v4_address.map(IpAddr::from)),
+        ETHERTYPE_IPV6 => (6, vpn_interface.v6_address.map(IpAddr::from)),
+        other => {
+            log::trace!("discarding non-IP frame: {other}");
+            return;
         }
-        EtherTypes::Ipv6 => {
-            let Some(vpn_addr) = vpn_interface.v6_address else {
-                log::trace!("discarding incoming IPv6 packet: no tun V6 addr");
-                return;
-            };
-            let Some(ip) = MutableIpv6Packet::new(frame.payload_mut()) else {
-                log::trace!("discarding non-IPv6 packet");
-                return;
-            };
-            handle_incoming_data_v6(
-                &vpn_interface.packet_redirect,
-                ip,
-                vpn_addr,
-                connection_tracker,
-            );
-        }
-        ethertype => {
-            log::trace!("discarding non-IP frame: {ethertype}");
-        }
+    };
+    let Some(vpn_addr) = vpn_addr else {
+        log::trace!("discarding incoming IP packet: no matching tun address");
+        return;
+    };
+    let Ok(ip) = Packet::copy_from(&payload[ETHERNET_HEADER_LEN..]).try_into_ip() else {
+        log::trace!("discarding malformed IP packet");
+        return;
+    };
+    if ip.header.version() != version {
+        log::trace!("discarding packet with mismatched EtherType");
+        return;
     }
+    handle_incoming_packet(
+        &vpn_interface.packet_redirect,
+        ip,
+        vpn_addr,
+        connection_tracker,
+    );
 }
 
-fn handle_incoming_data_v4(
+fn handle_incoming_packet(
     packet_redirect: &PacketRedirect,
-    mut ip: MutableIpv4Packet<'_>,
-    vpn_addr: Ipv4Addr,
+    mut ip: Packet<Ip>,
+    vpn_addr: IpAddr,
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
-    if ip.get_destination() == vpn_addr {
-        // Drop attempt to send packets to tun IP on the real interface
+    let Some(physical_address) = ip.destination() else {
+        return;
+    };
+    if physical_address == vpn_addr {
         log::trace!("Dropping packet to VPN IP on default interface");
         return;
     }
-    if is_private_ip(IpAddr::from(ip.get_source())) {
-        // Drop packets from private IPs
+    if ip.source().is_none_or(is_private_ip) {
         return;
     }
     if !connection_tracker
         .lock()
         .unwrap()
-        .is_return_traffic(ip.packet())
+        .is_return_traffic(ip.as_bytes())
     {
         log::trace!("Dropping packet not associated with an excluded flow");
         return;
     }
-
-    fix_ipv4_checksums(&mut ip, None, Some(vpn_addr));
-
-    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
-        log::trace!("Failed to redirect incoming IPv4 packet: {error}");
-    }
-}
-
-fn handle_incoming_data_v6(
-    packet_redirect: &PacketRedirect,
-    mut ip: MutableIpv6Packet<'_>,
-    vpn_addr: Ipv6Addr,
-    connection_tracker: &Mutex<ConnectionTracker>,
-) {
-    if ip.get_destination() == vpn_addr {
-        // Drop attempt to send packets to tun IP on the real interface
-        log::trace!("Dropping packet to VPN IP on default interface");
-        return;
-    }
-    if is_private_ip(IpAddr::from(ip.get_source())) {
-        // Drop packets from private IPs
-        return;
-    }
-    if !connection_tracker
-        .lock()
-        .unwrap()
-        .is_return_traffic(ip.packet())
-    {
-        log::trace!("Dropping packet not associated with an excluded flow");
+    if !rewrite_address(&mut ip, Direction::Destination, physical_address, vpn_addr) {
+        log::trace!("Failed to prepare return packet");
         return;
     }
 
-    fix_ipv6_checksums(&mut ip, None, Some(vpn_addr));
-
-    if let Err(error) = packet_redirect.send_to_tun(ip.packet()) {
-        log::trace!("Failed to redirect incoming IPv6 packet: {error}");
+    if let Err(error) = packet_redirect.send_to_tun(ip.as_bytes()) {
+        log::trace!("Failed to redirect incoming packet: {error}");
     }
 }
 
@@ -567,101 +575,6 @@ fn is_private_ip(ip: IpAddr) -> bool {
         .iter()
         .chain(ALLOWED_LAN_MULTICAST_NETS.iter())
         .any(|net| net.contains(ip))
-}
-
-// Recalculate L3 and L4 checksums. Silently fail on error
-fn fix_ipv4_checksums(
-    ip: &mut MutableIpv4Packet<'_>,
-    new_source: Option<Ipv4Addr>,
-    new_destination: Option<Ipv4Addr>,
-) {
-    // Update source and update checksums
-    if let Some(source_ip) = new_source {
-        ip.set_source(source_ip);
-    }
-    if let Some(dest_ip) = new_destination {
-        ip.set_destination(dest_ip);
-    }
-
-    let source_ip = ip.get_source();
-    let destination_ip = ip.get_destination();
-
-    match ip.get_next_level_protocol() {
-        IpNextHeaderProtocols::Tcp
-            if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::tcp::ipv4_checksum;
-            tcp.set_checksum(ipv4_checksum(
-                &tcp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        IpNextHeaderProtocols::Udp
-            if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::udp::ipv4_checksum;
-            udp.set_checksum(ipv4_checksum(
-                &udp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        _ => (),
-    }
-
-    ip.set_checksum(pnet_packet::ipv4::checksum(&ip.to_immutable()));
-}
-
-// Recalculate L3 and L4 checksums. Silently fail on error
-fn fix_ipv6_checksums(
-    ip: &mut MutableIpv6Packet<'_>,
-    new_source: Option<Ipv6Addr>,
-    new_destination: Option<Ipv6Addr>,
-) {
-    // Update source and update checksums
-    if let Some(source_ip) = new_source {
-        ip.set_source(source_ip);
-    }
-    if let Some(dest_ip) = new_destination {
-        ip.set_destination(dest_ip);
-    }
-
-    let source_ip = ip.get_source();
-    let destination_ip = ip.get_destination();
-
-    match ip.get_next_header() {
-        IpNextHeaderProtocols::Tcp
-            if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::tcp::ipv6_checksum;
-            tcp.set_checksum(ipv6_checksum(
-                &tcp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        IpNextHeaderProtocols::Udp
-            if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::udp::ipv6_checksum;
-            udp.set_checksum(ipv6_checksum(
-                &udp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        IpNextHeaderProtocols::Icmpv6
-            if let Some(mut icmp) = MutableIcmpv6Packet::new(ip.payload_mut()) =>
-        {
-            icmp.set_checksum(pnet_packet::icmpv6::checksum(
-                &icmp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        _ => (),
-    }
 }
 
 /// This returns a stream of outbound packets on a utun tunnel.
@@ -707,17 +620,27 @@ impl PktapCodec {
     }
 }
 
-#[derive(Debug)]
 pub struct PktapPacket {
     pub header: pktap_header,
-    pub frame: MutableEthernetPacket<'static>,
+    pub ip: Packet<Ip>,
+}
+
+impl std::fmt::Debug for PktapPacket {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PktapPacket")
+            .field("header", &self.header)
+            .field("ip", &self.ip.as_bytes())
+            .finish()
+    }
 }
 
 impl PacketCodec for PktapCodec {
     type Item = Option<PktapPacket>;
 
     fn decode(&mut self, packet: pcap::Packet<'_>) -> Self::Item {
-        assert!(packet.data.len() >= std::mem::size_of::<pktap_header>());
+        if packet.data.len() < std::mem::size_of::<pktap_header>() {
+            return None;
+        }
 
         // SAFETY: packet is large enough to contain the header
         let header: &pktap_header = unsafe { &*(packet.data.as_ptr() as *const pktap_header) };
@@ -734,8 +657,7 @@ impl PacketCodec for PktapCodec {
         // TODO: `Capture::direction` is unsupported on macOS 13 and lower, so we determine the
         //       direction using the pktap header. Once macOS 13 is no longer supported, this can
         //       be removed.
-        if header.pth_flags ^ PTH_FLAG_DIR_OUT == 0 {
-            // Ignore incoming packets
+        if header.pth_flags & PTH_FLAG_DIR_OUT == 0 {
             return None;
         }
 
@@ -750,23 +672,63 @@ impl PacketCodec for PktapCodec {
             return None;
         }
 
-        // TODO: Wasteful. Could share single buffer if handling one frame at a time (assuming no
-        // concurrency is needed). Allocating the frame here is purely done for efficiency reasons.
-        let mut frame = MutableEthernetPacket::owned(vec![0u8; 14 + data.len() - 4]).unwrap();
-
         let (raw_family, payload) = data.split_first_chunk()?;
-        let ethertype = match i32::from_ne_bytes(*raw_family) {
-            AF_INET => EtherTypes::Ipv4,
-            AF_INET6 => EtherTypes::Ipv6,
+        let version = match i32::from_ne_bytes(*raw_family) {
+            AF_INET => 4,
+            AF_INET6 => 6,
             _ => return None,
         };
-
-        frame.set_ethertype(ethertype);
-        frame.set_payload(payload);
+        let ip = Packet::copy_from(payload).try_into_ip().ok()?;
+        if ip.header.version() != version {
+            return None;
+        }
 
         Some(PktapPacket {
             header: header.to_owned(),
-            frame,
+            ip,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::net::SocketAddr;
+    use talpid_netstack::packet::test_utils::{checksums_are_valid, udp_packet};
+    use talpid_tunnel::split_tunnel::packet_redirect;
+
+    #[test]
+    fn return_traffic_is_redirected_to_vpn_address() {
+        let cases: [(IpAddr, IpAddr, IpAddr); 2] = [
+            (
+                "10.64.0.2".parse().unwrap(),
+                "192.168.1.2".parse().unwrap(),
+                "1.1.1.1".parse().unwrap(),
+            ),
+            (
+                "fd00::2".parse().unwrap(),
+                "2001:db8:1::2".parse().unwrap(),
+                "2606:4700:4700::1111".parse().unwrap(),
+            ),
+        ];
+
+        for (vpn_addr, physical_addr, remote_addr) in cases {
+            let (redirect, mut receiver) = packet_redirect();
+            let tracker = Mutex::new(ConnectionTracker::default());
+            let local = SocketAddr::new(physical_addr, 49152);
+            let remote = SocketAddr::new(remote_addr, 53);
+
+            let outbound = udp_packet(local, remote, b"request");
+            tracker.lock().unwrap().track_outbound(outbound.as_bytes());
+            let inbound = udp_packet(remote, local, b"response");
+
+            handle_incoming_packet(&redirect, inbound, vpn_addr, &tracker);
+
+            let redirected = receiver.tun_packets.try_recv().unwrap();
+            let redirected = Packet::from_bytes(redirected).try_into_ip().unwrap();
+            assert_eq!(redirected.destination(), Some(vpn_addr));
+            assert_eq!(redirected.source(), Some(remote_addr));
+            assert!(checksums_are_valid(&redirected));
+        }
     }
 }

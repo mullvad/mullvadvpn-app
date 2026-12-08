@@ -190,7 +190,7 @@ fn reassemble(mut header: Ipv6Header, fragments: Vec<Fragment>) -> Packet<Ip> {
 
 #[cfg(test)]
 pub mod tests {
-    use super::super::packet::{UdpPacket, tests::udp_packet};
+    use super::super::packet::{UdpPacket, test_utils::udp_packet};
     use super::*;
     use std::net::SocketAddr;
     use zerocopy::FromBytes;

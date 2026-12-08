@@ -238,6 +238,12 @@ impl Write for WriteHalf {
         self.0.write(buf)
     }
 
+    /// Write all buffers as a single packet. The default implementation would only write the
+    /// first non-empty buffer.
+    fn write_vectored(&mut self, bufs: &[io::IoSlice<'_>]) -> io::Result<usize> {
+        self.0.write_vectored(bufs)
+    }
+
     fn flush(&mut self) -> io::Result<()> {
         // no-op
         Ok(())
