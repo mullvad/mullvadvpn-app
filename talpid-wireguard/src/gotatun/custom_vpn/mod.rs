@@ -12,7 +12,7 @@ use gotatun::{
     packet::{Ip, Ipv4Header, Ipv6Header, Packet, PacketBufPool, UdpHeader, WgData},
     tun::{
         IpRecv, IpSend, MtuWatcher,
-        channel::{TunChannelRx, TunChannelTx},
+        channel::{IpDefrag, TunChannelRx, TunChannelTx},
         tun_async_device::TunDevice as GotaTunDevice,
     },
     udp::channel::{UdpChannelFactory, new_udp_tun_channel},
@@ -49,7 +49,7 @@ pub type InnerDevice = Device<(
 
 /// What the outer device (the singlehop device, or the multihop exit device) writes to instead of
 /// the TUN device.
-type OuterIpSend = TunTxRouter<TunChannelTx, GotaTunDevice>;
+type OuterIpSend = TunTxRouter<IpDefrag<TunChannelTx>, GotaTunDevice>;
 
 /// What the outer device (the singlehop device, or the multihop exit device) reads from instead
 /// of the TUN device.
