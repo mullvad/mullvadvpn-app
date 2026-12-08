@@ -72,6 +72,7 @@ pub struct Lwo {
     remote_socket: BypassSocket<UdpSocket>,
     server_addr: SocketAddr,
     keys: Keys,
+    packet_overhead: u16,
 }
 
 impl Lwo {
@@ -82,6 +83,7 @@ impl Lwo {
             remote_socket,
             server_addr: settings.server_addr,
             keys: Keys::new(settings),
+            packet_overhead: settings.packet_overhead(),
         })
     }
 
@@ -137,7 +139,7 @@ impl ObfuscatedTransport for Lwo {
     }
 
     fn packet_overhead(&self) -> u16 {
-        0
+        self.packet_overhead
     }
 }
 

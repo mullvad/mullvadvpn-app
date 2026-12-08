@@ -228,9 +228,7 @@ impl WireguardMonitor {
         let tunnel_fut = async move {
             let tunnel = moved_tunnel;
 
-            let route_mtu = args
-                .runtime
-                .block_on(get_route_mtu(&params, &args.route_manager));
+            let route_mtu = get_route_mtu(&params, &args.route_manager).await;
 
             let connection = tokio::time::timeout(
                 INGRESS_CONNECT_TIMEOUT,
@@ -1287,8 +1285,11 @@ async fn get_route_mtu(
     params: &TunnelParameters,
     route_manager: &talpid_routing::RouteManagerHandle,
 ) -> u16 {
+    // NOTE: The IP chosen here is not really important, it's only used to find the physical
+    // interface that the route to the peer goes through. Should yield the same MTU for
+    // every IP in the multiplexer.
     route_manager
-        .get_mtu_for_route(params.connection.peer.endpoint.ip())  // TODO: Don't use the peer endpoint. Use the selected obfuscation endpoint
+        .get_mtu_for_route(params.connection.peer.endpoint.ip())
         .await
         .unwrap_or(DEFAULT_MTU)
 }
