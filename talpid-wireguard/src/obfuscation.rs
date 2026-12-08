@@ -160,10 +160,10 @@ pub async fn run_multiplexer(
     let session = ephemeral::open_ingress_session(negotiation_config, obfuscation, bypass).await?;
 
     // Start the handshake before awaiting the multiplexer
-    let handshake = tokio::spawn(async move {
+    let handshake = tokio_util::task::AbortOnDropHandle::new(tokio::spawn(async move {
         ephemeral::handshake(&session).await?;
         Ok(session)
-    });
+    }));
 
     let selected = multiplexer.discover().await.map_err(|error| {
         log::warn!("The multiplexer stopped before selecting a transport: {error}");
