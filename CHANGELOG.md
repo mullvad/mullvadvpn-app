@@ -23,8 +23,6 @@ Line wrap the file at 100 chars.                                              Th
 
 ## [Unreleased]
 ### Added
-- Bump the minimum iOS deployment target to 18.0
-
 #### Linux
 - Add a build option that disables the GUI update notification in packages.
 
