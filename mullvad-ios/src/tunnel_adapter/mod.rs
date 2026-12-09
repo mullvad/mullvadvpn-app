@@ -10,6 +10,7 @@ pub(crate) mod tun_device;
 use std::{
     io,
     net::{IpAddr, SocketAddr},
+    pin::{Pin, pin},
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -17,6 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use futures::stream::FuturesUnordered;
 use gotatun::{
     device::{DeviceBuilder, Peer},
     packet::{Ipv4Header, Ipv6Header, UdpHeader, WgData},
@@ -35,11 +37,12 @@ use talpid_netstack::{
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
 };
 use talpid_tunnel_config_client::negotiation::{
-    Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
+    self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
     negotiate_ephemeral_peers,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
 use tokio::{
+    join,
     sync::{
         Mutex,
         mpsc::{UnboundedReceiver, UnboundedSender},
@@ -473,17 +476,29 @@ impl IosTunnelAdapter {
 
         let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
 
-        // While the multiplexer is picking a transport, we need to drive the connection in another task
-        let worker: JoinHandle<Result<_, _>> = tokio::spawn({
+        let negotiation_result = {
             let params = params.clone();
             let obfuscation = obfuscation.clone();
             let udp = udp.clone();
             async move {
                 // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
                 //    or fall back to the static device peer(s).
-
-                let negotiated =
-                    Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await?;
+                let negotiated = {
+                    let mut negotiate_pq =
+                        pin!(Self::negotiate_pq(&params, &udp, Some(obfuscation.clone())));
+                    loop {
+                        tokio::select! {
+                            negotiated = &mut negotiate_pq => break negotiated?,
+                            command = rx.recv() => match command {
+                                Some(TunnelAdapterChannelCommand::Stop) | None => {
+                                    // NOTE: PQ devices are stopped when dropped
+                                    return Ok(None);
+                                }
+                                Some(_) => {}
+                            },
+                        }
+                    }
+                };
 
                 // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
                 let ingress_key = negotiated.as_ref().map_or_else(
@@ -514,19 +529,26 @@ impl IosTunnelAdapter {
                 )
                 .await?;
 
-                Ok((devices, pinger, smoltcp_guard, ingress_public_key))
+                Ok(Some((devices, pinger, smoltcp_guard, ingress_public_key)))
             }
-        });
+        };
 
         // Step 5. Grab the first transport that is working
-        let selected = multiplexer.discover().await.map_err(|error| {
-            log::warn!("FWT multiplexer stopped before selecting a transport: {error}");
-            TunnelError::TunnelDevice(error)
-        })?;
+        let multiplexer_result = async {
+            multiplexer.discover().await.map_err(|error| {
+                log::warn!("FWT multiplexer stopped before selecting a transport: {error}");
+                TunnelError::TunnelDevice(error)
+            })
+        };
 
-        let (devices, pinger, smoltcp_guard, ingress_public_key) = worker.await.unwrap()?;
+        // While the multiplexer is picking a transport, we need to drive the connection concurrently.
+        let (negotiation, selected) = join!(negotiation_result, multiplexer_result);
 
-        let obfuscation = RunningObfuscation::Transport(selected.transport);
+        let Some((devices, pinger, smoltcp_guard, ingress_public_key)) = negotiation? else {
+            return Ok(None);
+        };
+
+        let obfuscation = RunningObfuscation::Transport(selected?.transport);
         let obfuscation = ObfuscatingTransports::new(
             udp.clone(),
             Some(obfuscation.with_client_public_key(ingress_public_key.clone())),
