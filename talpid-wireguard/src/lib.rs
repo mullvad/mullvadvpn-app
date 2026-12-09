@@ -450,6 +450,8 @@ impl WireguardMonitor {
     /// notable differences:
     /// - No routes are configured on android. Android applies the routes of a new tunnel interface
     ///   asynchronously, so they are waited for before the connectivity check.
+    /// - The tunnel device is opened before ephemeral peers are negotiated, since it keeps traffic
+    ///   from leaking while connecting.
     #[cfg(target_os = "android")]
     pub fn start(
         params: &TunnelParameters,
@@ -459,6 +461,8 @@ impl WireguardMonitor {
         // TODO: previously, we didn't account for userspace multihop on android.
         // but it seems correct to do so.
         let userspace_multihop = true;
+
+        let tun = args.tu
 
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();
 

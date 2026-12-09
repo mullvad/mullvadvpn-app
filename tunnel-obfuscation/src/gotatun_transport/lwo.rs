@@ -113,6 +113,7 @@ impl<S: UdpSend> UdpSend for LwoSend<S> {
         for (packet, _) in packets.iter_mut() {
             pad_and_obfuscate(packet, &self.keys);
         }
+        // This might be broken, it does not replace the destination with `self.endpoint`.
         self.inner.send_many_to(send_buf, packets).await
     }
 
