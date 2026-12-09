@@ -119,12 +119,23 @@ impl AndroidTunProvider {
     pub fn open_tun(&mut self) -> Result<VpnServiceTun, Error> {
         let config = VpnServiceConfig::new(self.config.clone());
 
+        // i have no idea why this is/isn't safe.
+        #[expect(clippy::undocumented_unsafe_blocks)]
+        let jvm = unsafe { JavaVM::from_raw(self.jvm.get_java_vm_pointer()) }
+            .map_err(Error::CloneJavaVm)?;
+
         // If we are recreating the same tunnel we return the same file descriptor to avoid calling
         // open_tun in android since it may cause leaks.
         if let Some((vpn_service_config, raw_fd)) = &self.current_tunnel
             && vpn_service_config == &config
         {
-            return self.cached_tun(*raw_fd);
+            return Ok(VpnServiceTun {
+                tunnel: *raw_fd,
+                is_new: false,
+                jvm,
+                class: self.class.clone(),
+                object: self.object.clone(),
+            });
         }
 
         self.open_tun_forced()
@@ -138,22 +149,6 @@ impl AndroidTunProvider {
             self.open_tun_forced()?;
         }
         Ok(())
-    }
-
-    /// Returns the cached tunnel without changing or re-establishing it.
-    fn cached_tun(&self, raw_fd: i32) -> Result<VpnServiceTun, Error> {
-        // i have no idea why this is/isn't safe.
-        #[expect(clippy::undocumented_unsafe_blocks)]
-        let jvm = unsafe { JavaVM::from_raw(self.jvm.get_java_vm_pointer()) }
-            .map_err(Error::CloneJavaVm)?;
-
-        Ok(VpnServiceTun {
-            tunnel: raw_fd,
-            is_new: false,
-            jvm,
-            class: self.class.clone(),
-            object: self.object.clone(),
-        })
     }
 
     /// Returns an open tunnel with the current configuration
