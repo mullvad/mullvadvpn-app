@@ -181,25 +181,8 @@ async fn handle_eslogger_output(
     let stdout = proc.stdout.take().unwrap();
     let stderr = proc.stderr.take().unwrap();
 
-    // Parse each line from stdout as an ESMessage
-    tokio::spawn(async move {
-        let reader = BufReader::new(stdout);
-        let mut lines = reader.lines();
-
-        while let Ok(Some(line)) = lines.next_line().await {
-            // Each line from eslogger is a JSON object, one of several types of messages;
-            // see `ESMessage`
-            let val: ESMessage = match serde_json::from_str(&line) {
-                Ok(val) => val,
-                Err(error) => {
-                    log_parse_error_throttled(&line, error);
-                    continue;
-                }
-            };
-
-            states.handle_message(val);
-        }
-    });
+    let read_messages = read_eslogger_messages(stdout, states);
+    tokio::pin!(read_messages);
 
     // Store the most recent stderr line in case we need to return an error
     let last_stderr = tokio::spawn(async move {
@@ -213,32 +196,26 @@ async fn handle_eslogger_output(
         last_error
     });
 
-    // Wait for a stop signal or process exit
+    // Wait for a stop signal, process exit, or for the output to end
     let result = tokio::select! {
-        result = proc.wait() => {
-            match result {
-                Ok(status) => {
-                    if let Ok(Some(last_error)) = last_stderr.await {
-                        log::error!("eslogger error: {last_error}");
-                        if let Some(error) = parse_eslogger_error(&last_error) {
-                            return Err(error);
-                        }
-                    }
-                    Err(Error::MonitorFailed(io::Error::other(format!("eslogger stopped unexpectedly: {status}"))))
+        result = proc.wait() => Err(eslogger_exit_error(result, last_stderr).await),
+        result = &mut read_messages => match result {
+            // eslogger closes its output when it exits, so prefer its exit status
+            Ok(()) => match tokio::time::timeout(SHUTDOWN_TIMEOUT, proc.wait()).await {
+                Ok(result) => Err(eslogger_exit_error(result, last_stderr).await),
+                Err(_elapsed) => {
+                    kill_eslogger(&mut proc).await;
+                    Err(Error::MonitorFailed(io::Error::other("eslogger closed its output")))
                 }
-                Err(error) => Err(Error::MonitorFailed(error)),
+            },
+            Err(error) => {
+                log::error!("Failed to read eslogger output: {error}");
+                kill_eslogger(&mut proc).await;
+                Err(Error::MonitorFailed(error))
             }
-        }
+        },
         Ok(response_tx) = stop_rx => {
-            if let Err(error) = proc.kill().await {
-                log::error!("Failed to kill eslogger: {error}");
-            }
-            if tokio::time::timeout(SHUTDOWN_TIMEOUT, proc.wait())
-                .await
-                .is_err()
-            {
-                log::error!("Failed to wait for ST process handler");
-            }
+            kill_eslogger(&mut proc).await;
             let _ = response_tx.send(());
 
             Ok(())
@@ -248,6 +225,68 @@ async fn handle_eslogger_output(
     log::debug!("Process monitor stopped");
 
     result
+}
+
+/// Parse each line that `eslogger` writes to `stdout` as an [ESMessage], and apply it to
+/// `states`. Lines that cannot be parsed are skipped. Return when `stdout` is closed or cannot be
+/// read.
+async fn read_eslogger_messages(
+    stdout: impl AsyncRead + Unpin,
+    states: ProcessStates,
+) -> io::Result<()> {
+    let mut reader = BufReader::new(stdout);
+    let mut line = vec![];
+
+    loop {
+        line.clear();
+        // Read raw bytes, since a line is not guaranteed to be valid UTF-8. If it is not, it is
+        // rejected by the JSON parser like any other malformed line.
+        if reader.read_until(b'\n', &mut line).await? == 0 {
+            return Ok(());
+        }
+        // Each line from eslogger is a JSON object, one of several types of messages;
+        // see `ESMessage`
+        match serde_json::from_slice::<ESMessage>(&line) {
+            Ok(message) => states.handle_message(message),
+            Err(error) => log_parse_error_throttled(&String::from_utf8_lossy(&line), error),
+        }
+    }
+}
+
+/// Return the error that caused `eslogger` to exit, given the result of waiting for it and the
+/// task that returns the last line of its `stderr`
+async fn eslogger_exit_error(
+    result: io::Result<std::process::ExitStatus>,
+    last_stderr: tokio::task::JoinHandle<Option<String>>,
+) -> Error {
+    let status = match result {
+        Ok(status) => status,
+        Err(error) => return Error::MonitorFailed(error),
+    };
+    if let Ok(Some(last_error)) = last_stderr.await {
+        log::error!("eslogger error: {last_error}");
+        if let Some(error) = parse_eslogger_error(&last_error) {
+            return error;
+        }
+    }
+    Error::MonitorFailed(io::Error::other(format!(
+        "eslogger stopped unexpectedly: {status}"
+    )))
+}
+
+/// Kill `eslogger` and wait for it to exit.
+///
+/// This blocks for at most [SHUTDOWN_TIMEOUT].
+async fn kill_eslogger(proc: &mut tokio::process::Child) {
+    if let Err(error) = proc.kill().await {
+        log::error!("Failed to kill eslogger: {error}");
+    }
+    if tokio::time::timeout(SHUTDOWN_TIMEOUT, proc.wait())
+        .await
+        .is_err()
+    {
+        log::error!("Failed to wait for ST process handler");
+    }
 }
 
 /// Logs `"Failed to parse eslogger message: {error}"`, throttled to at most once per minute.
@@ -746,29 +785,57 @@ mod test {
         stdout_read
     }
 
+    /// Output from different versions of `eslogger`
+    const ESMESSAGES: [&str; 6] = [
+        // version 9, taken from macOS 15
+        r#"{"process":{"codesigning_flags":637623057,"cdhash":"F988105881118CD77EF87293D97DECE8E193FA98","session_id":532,"ppid":532,"group_id":532,"is_platform_binary":true,"team_id":null,"audit_token":{"euid":0,"rgid":0,"egid":0,"pid":11221,"asid":100017,"ruid":0,"auid":4294967295,"pidversion":170692},"responsible_audit_token":{"pid":532,"asid":100017,"rgid":0,"auid":4294967295,"euid":0,"ruid":0,"pidversion":1294,"egid":0},"is_es_client":false,"signing_id":"com.apple.ipconfig","start_time":"2025-08-07T15:13:09.798115Z","original_ppid":532,"parent_audit_token":{"pid":532,"asid":100017,"rgid":0,"auid":4294967295,"euid":0,"ruid":0,"pidversion":1294,"egid":0},"executable":{"path_truncated":false,"stat":{"st_gid":0,"st_ino":1152921500312525701,"st_ctimespec":"2025-07-09T06:27:14.000000000Z","st_mtimespec":"2025-07-09T06:27:14.000000000Z","st_gen":0,"st_atimespec":"2025-07-09T06:27:14.000000000Z","st_dev":16777234,"st_uid":0,"st_rdev":0,"st_birthtimespec":"2025-07-09T06:27:14.000000000Z","st_mode":33261,"st_nlink":1,"st_size":259504,"st_blocks":152,"st_flags":524320,"st_blksize":4096},"path":"\/usr\/sbin\/ipconfig"},"tty":null},"time":"2025-08-07T15:13:09.811587464Z","seq_num":362,"action":{"result":{"result_type":0,"result":{"auth":0}}},"event_type":15,"event":{"exit":{"stat":0}},"mach_time":401374797834,"version":9,"thread":{"thread_id":622243},"global_seq_num":1103,"schema_version":1,"action_type":1}"#,
+        // version 9, taken from macOS 15
+        r#"{"action":{"result":{"result":{"auth":0},"result_type":0}},"event_type":9,"global_seq_num":75,"action_type":1,"mach_time":289350913517,"process":{"is_platform_binary":false,"team_id":null,"signing_id":"nu-b9fb5b9dbba2e494","cdhash":"28CD2C759132B07D63C3A2B377AD440A6C66098E","executable":{"stat":{"st_size":38146864,"st_gid":80,"st_ino":13982224,"st_uid":501,"st_ctimespec":"2025-05-09T11:57:32.842789602Z","st_gen":0,"st_mtimespec":"2025-04-29T23:31:45.000000000Z","st_blocks":74512,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T12:32:35.400606076Z","st_nlink":1,"st_mode":33133,"st_blksize":4096,"st_birthtimespec":"2025-04-29T23:31:45.000000000Z","st_flags":0},"path_truncated":false,"path":"\/bin\/nu"},"group_id":97391,"parent_audit_token":{"asid":100019,"ruid":501,"pidversion":87724,"egid":20,"rgid":20,"pid":58916,"euid":501,"auid":501},"session_id":58916,"audit_token":{"auid":501,"asid":100019,"egid":20,"pid":97391,"pidversion":149091,"rgid":20,"euid":501,"ruid":501},"ppid":58916,"responsible_audit_token":{"asid":100019,"ruid":501,"pidversion":2424,"egid":20,"rgid":20,"pid":938,"euid":501,"auid":501},"original_ppid":58916,"codesigning_flags":570556931,"start_time":"2025-08-07T13:21:35.877422Z","tty":{"stat":{"st_size":0,"st_gid":4,"st_uid":501,"st_ino":1223,"st_ctimespec":"2025-08-07T13:21:35.878404000Z","st_gen":0,"st_mtimespec":"2025-08-07T13:21:35.878404000Z","st_blocks":0,"st_rdev":268435459,"st_dev":1333267060,"st_atimespec":"2025-08-07T13:21:35.874434000Z","st_mode":8592,"st_nlink":1,"st_blksize":65536,"st_birthtimespec":"1970-01-01T00:00:00.000000000Z","st_flags":0},"path_truncated":false,"path":"\/dev\/ttys003"},"is_es_client":false},"time":"2025-08-07T13:21:35.880814738Z","seq_num":27,"version":9,"event":{"exec":{"cwd":{"stat":{"st_size":2624,"st_gid":20,"st_uid":501,"st_ino":539935,"st_ctimespec":"2025-08-07T12:36:24.368103159Z","st_gen":0,"st_mtimespec":"2025-08-07T12:36:24.368103159Z","st_blocks":0,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T12:36:24.414321469Z","st_mode":16877,"st_nlink":82,"st_blksize":4096,"st_birthtimespec":"2024-09-25T14:04:33.178667447Z","st_flags":0},"path_truncated":false,"path":"\/bin\/mullvadvpn-app"},"env":["FOO=bar"],"target":{"team_id":null,"is_platform_binary":false,"signing_id":"connection_checker-04fde7bdb8bceee3","cdhash":"33F0A3D85BEA260FED5CAD0529AB0E84EC9A0DF1","executable":{"stat":{"st_size":5087360,"st_gid":20,"st_ino":14784254,"st_uid":501,"st_ctimespec":"2025-05-12T14:47:04.129389008Z","st_gen":0,"st_mtimespec":"2025-05-12T14:47:04.107254919Z","st_blocks":9944,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T13:21:35.888621297Z","st_nlink":1,"st_mode":33261,"st_blksize":4096,"st_birthtimespec":"2025-05-12T14:47:04.106815000Z","st_flags":0},"path_truncated":false,"path":"\/bin\/connection-checker"},"group_id":97391,"parent_audit_token":{"pidversion":87724,"rgid":20,"pid":58916,"egid":20,"ruid":501,"euid":501,"asid":100019,"auid":501},"session_id":58916,"audit_token":{"pid":97391,"rgid":20,"euid":501,"auid":501,"egid":20,"asid":100019,"pidversion":149092,"ruid":501},"ppid":58916,"responsible_audit_token":{"pidversion":2424,"rgid":20,"pid":938,"egid":20,"ruid":501,"euid":501,"asid":100019,"auid":501},"original_ppid":58916,"codesigning_flags":570556931,"start_time":"2025-08-07T13:21:35.877422Z","tty":{"stat":{"st_size":0,"st_gid":4,"st_ino":1223,"st_uid":501,"st_ctimespec":"2025-08-07T13:21:35.878404000Z","st_gen":0,"st_mtimespec":"2025-08-07T13:21:35.878404000Z","st_blocks":0,"st_rdev":268435459,"st_dev":1333267060,"st_mode":8592,"st_nlink":1,"st_atimespec":"2025-08-07T13:21:35.874434000Z","st_blksize":65536,"st_birthtimespec":"1970-01-01T00:00:00.000000000Z","st_flags":0},"path_truncated":false,"path":"\/dev\/ttys003"},"is_es_client":false},"last_fd":9,"image_cpusubtype":0,"fds":[{"fdtype":1,"fd":0},{"fdtype":1,"fd":1},{"fdtype":1,"fd":2},{"fdtype":1,"fd":5},{"fdtype":1,"fd":6},{"fdtype":1,"fd":8},{"fdtype":1,"fd":9}],"image_cputype":16777228,"args":["\/bin\/connection-checker"],"dyld_exec_path":"\/bin\/connection-checker","script":null}},"thread":{"thread_id":505819},"schema_version":1}"#,
+        // version 10, taken from macOS 26
+        r#"{"version":10,"event":{"fork":{"child":{"signing_id":"net.mullvad.vpn","audit_token":[501,501,20,501,20,21497,100013,38282],"ppid":19745,"team_id":"CKG9MXH72F","parent_audit_token":[501,501,20,501,20,19745,100013,35165],"session_id":1,"group_id":19745,"cs_validation_category":6,"responsible_audit_token":[501,501,20,501,20,19745,100013,35165],"is_platform_binary":false,"tty":null,"is_es_client":false,"original_ppid":19745,"executable":{"path":"\/Applications\/Mullvad VPN.app\/Contents\/MacOS\/Mullvad VPN","stat":{"st_ctimespec":"2025-07-22T15:04:55.459801307Z","st_dev":16777234,"st_gid":0,"st_atimespec":"2025-07-22T15:05:14.889095406Z","st_blocks":272,"st_blksize":4096,"st_rdev":0,"st_mode":33261,"st_birthtimespec":"2025-06-23T14:48:03.000000000Z","st_size":135216,"st_flags":0,"st_uid":0,"st_mtimespec":"2025-06-23T14:48:03.000000000Z","st_ino":78460340,"st_nlink":1,"st_gen":0},"path_truncated":false},"codesigning_flags":570491649,"start_time":"2025-07-22T15:09:01.083979Z","cdhash":"C26BC5CF81E08B87DF707685A8EA3652446977F1"}}},"thread":{"thread_id":227846},"time":"2025-07-22T15:09:01.084030274Z","seq_num":0,"schema_version":1,"event_type":11,"action":{"result":{"result":{"auth":0},"result_type":0}},"global_seq_num":1,"process":{"team_id":"CKG9MXH72F","original_ppid":1,"audit_token":[501,501,20,501,20,19745,100013,35165],"signing_id":"net.mullvad.vpn","start_time":"2025-07-22T15:05:14.076236Z","responsible_audit_token":[501,501,20,501,20,19745,100013,35165],"parent_audit_token":[4294967295,0,0,0,0,1,100012,1029],"ppid":1,"codesigning_flags":570491649,"tty":null,"is_es_client":false,"group_id":19745,"session_id":1,"cs_validation_category":6,"executable":{"path_truncated":false,"path":"\/Applications\/Mullvad VPN.app\/Contents\/MacOS\/Mullvad VPN","stat":{"st_size":135216,"st_atimespec":"2025-07-22T15:05:14.889095406Z","st_mode":33261,"st_blocks":272,"st_ctimespec":"2025-07-22T15:04:55.459801307Z","st_uid":0,"st_gen":0,"st_blksize":4096,"st_gid":0,"st_rdev":0,"st_birthtimespec":"2025-06-23T14:48:03.000000000Z","st_nlink":1,"st_dev":16777234,"st_flags":0,"st_ino":78460340,"st_mtimespec":"2025-06-23T14:48:03.000000000Z"}},"is_platform_binary":false,"cdhash":"C26BC5CF81E08B87DF707685A8EA3652446977F1"},"action_type":1,"mach_time":241051246374}"#,
+        // version 11, taken from macOS 27 Beta
+        r#"{"time":"2026-08-04T11:38:25.825904694Z","event_type":9,"global_seq_num":16,"event":{"exec":{"image_cputype":16777228,"script":null,"fds":[{"fd":0,"fdtype":1},{"fd":1,"fdtype":1},{"fd":2,"fdtype":1}],"last_fd":2,"target":{"codesigning_flags":637631233,"group_id":11085,"session_id":1,"tty":null,"cdhash":"61403E0F7C2D928D1CD6EFA652CBA808BD73427B","ppid":1,"audit_token":{"ruid":501,"auid":501,"pidversion":25189,"asid":100015,"euid":501,"pid":11085,"egid":20,"rgid":20},"start_time":"2026-08-04T11:38:25.815739Z","team_id":null,"executable":{"path_truncated":false,"stat":{"st_flags":524320,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":1,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":252752,"st_blocks":152,"st_mode":33261,"st_ino":1152921500312342574,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd"},"parent_audit_token":{"auid":4294967295,"ruid":0,"pidversion":742,"asid":100014,"euid":0,"pid":1,"egid":0,"rgid":0},"cs_validation_category":1,"is_es_client":false,"responsible_audit_token":{"auid":501,"ruid":501,"pidversion":25189,"asid":100015,"euid":501,"pid":11085,"egid":20,"rgid":20},"original_ppid":1,"signing_id":"com.apple.localizationswitcherd","is_platform_binary":true},"dyld_exec_path":"\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd","args":["\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd"],"cwd":{"path_truncated":false,"stat":{"st_flags":1048576,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":23,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":736,"st_blocks":0,"st_mode":16877,"st_ino":2,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/"},"entitlements":{"com.apple.private.biome.client-identifier":"com.apple.localizationswitcherd","com.apple.multitasking.termination":true,"com.apple.security.exception.mach-lookup.global-name":["com.apple.intelligenceplatform.View"],"com.apple.private.tcc.allow":["kTCCServiceAddressBook"],"com.apple.intelligenceplatform.View":true,"com.apple.private.security.storage.AppDataContainers":true,"com.apple.multitasking.unlimitedassertions":true,"com.apple.springboard.opensensitiveurl":true,"com.apple.private.corefollowup.internal":true,"com.apple.private.intelligenceplatform.use-cases":{"LanguageView":{"Streams":["IntelligencePlatform.Views.Updated"]}},"com.apple.private.followup":true,"platform-application":true,"com.apple.security.temporary-exception.mach-lookup.global-name":["com.apple.corefollowup.agent"],"com.apple.frontboard.launchapplications":true,"com.apple.private.intelligenceplatform.views.read-only":["languageView"],"com.apple.private.MobileContainerManager.lookup":{"appData":true},"com.apple.private.security.storage.preferences":true},"env":["OSLogRateLimit=64","MallocSpaceEfficient=1","XPC_SERVICE_NAME=com.apple.localizationswitcherd","SSH_AUTH_SOCK=\/var\/run\/com.apple.launchd.BclgYGxEjP\/Listeners","PATH=\/usr\/bin:\/bin:\/usr\/sbin:\/sbin","XPC_FLAGS=19","LOGNAME=mullvad","USER=mullvad","HOME=\/Users\/mullvad","SHELL=\/bin\/zsh","TMPDIR=\/var\/folders\/04\/rh7vng8164sd599dwgzzq_kh0000gn\/T\/"],"image_cpusubtype":-2147483646}},"action":{"result":{"result_type":0,"result":{"auth":0}}},"seq_num":4,"schema_version":1,"process":{"codesigning_flags":637623057,"group_id":1,"session_id":1,"tty":null,"cdhash":"F4FB6536DA8BFEECDFD895B2EF9576E02C36EC2A","ppid":1,"audit_token":{"pidversion":25188,"rgid":20,"asid":100014,"ruid":501,"pid":11085,"egid":20,"euid":501,"auid":4294967295},"start_time":"2026-08-04T11:38:25.815739Z","team_id":null,"executable":{"stat":{"st_flags":524320,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":1,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":151136,"st_blocks":80,"st_mode":33261,"st_ino":1152921500312606511,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/usr\/libexec\/xpcproxy","path_truncated":false},"parent_audit_token":{"pidversion":742,"rgid":0,"asid":100014,"ruid":0,"pid":1,"euid":0,"egid":0,"auid":4294967295},"cs_validation_category":1,"is_es_client":false,"responsible_audit_token":{"pidversion":25188,"rgid":20,"asid":100014,"ruid":501,"pid":11085,"euid":501,"egid":20,"auid":4294967295},"signing_id":"com.apple.xpc.proxy","original_ppid":1,"is_platform_binary":true},"action_type":1,"thread":{"thread_id":339060},"version":11,"mach_time":318342459586}"#,
+        // version 12, taken from macOS 27.3 Beta
+        r#"{"seq_num":0,"version":12,"time":"2026-11-12T12:27:48.485976007Z","action_type":1,"schema_version":1,"action":{"result":{"result":{"auth":0},"result_type":0}},"event_type":11,"event":{"fork":{"child":{"is_es_client":false,"session_id":1,"original_ppid":6190,"parent_audit_token":{"egid":20,"euid":501,"auid":501,"pid":6190,"ruid":501,"pidversion":17037,"rgid":20,"asid":100014},"executable":{"path_truncated":false,"stat":{"st_dev":16777231,"st_gid":80,"st_mtimespec":"2024-10-22T23:13:49.000000000Z","st_gen":0,"st_atimespec":"2026-11-12T12:27:48.038345578Z","st_mode":33261,"st_rdev":0,"st_uid":501,"st_birthtimespec":"2024-10-22T23:13:49.000000000Z","st_size":14114336,"st_flags":0,"st_nlink":1,"st_blocks":27568,"st_blksize":4096,"st_ino":3680807,"st_ctimespec":"2024-11-04T16:19:58.267172410Z"},"path":"\/Applications\/Alacritty.app\/Contents\/MacOS\/alacritty"},"tty":null,"team_id":null,"cdhash":"BC56A37B65AF42928D56FB74EC66153CCAB95F4B","start_time":"2026-11-12T12:27:48.483645Z","signing_id":"org.alacritty","audit_token":{"egid":20,"euid":501,"auid":501,"pid":33850,"ruid":501,"pidversion":70959,"rgid":20,"asid":100014},"group_id":6190,"coalition":{"resource_id":5473,"jetsam":{"id":5474,"role":0}},"is_platform_binary":false,"ppid":6190,"codesigning_flags":570425859,"responsible_audit_token":{"egid":20,"euid":501,"auid":501,"pid":6190,"ruid":501,"pidversion":17037,"rgid":20,"asid":100014},"cs_validation_category":10}}},"global_seq_num":0,"thread":{"thread_id":575234},"mach_time":787508417554,"process":{"ppid":1,"cdhash":"BC56A37B65AF42928D56FB74EC66153CCAB95F4B","audit_token":{"euid":501,"rgid":20,"asid":100014,"pidversion":17037,"auid":501,"pid":6190,"egid":20,"ruid":501},"codesigning_flags":570425859,"tty":null,"is_es_client":false,"cs_validation_category":10,"is_platform_binary":false,"signing_id":"org.alacritty","team_id":null,"start_time":"2026-11-12T10:41:22.823321Z","original_ppid":1,"group_id":6190,"executable":{"path_truncated":false,"stat":{"st_dev":16777231,"st_gen":0,"st_mtimespec":"2024-10-22T23:13:49.000000000Z","st_flags":0,"st_birthtimespec":"2024-10-22T23:13:49.000000000Z","st_nlink":1,"st_blksize":4096,"st_size":14114336,"st_ctimespec":"2024-11-04T16:19:58.267172410Z","st_ino":3680807,"st_mode":33261,"st_gid":80,"st_uid":501,"st_atimespec":"2026-11-12T12:27:48.038345578Z","st_rdev":0,"st_blocks":27568},"path":"\/Applications\/Alacritty.app\/Contents\/MacOS\/alacritty"},"parent_audit_token":{"euid":0,"rgid":0,"asid":100013,"pidversion":1045,"auid":4294967295,"pid":1,"egid":0,"ruid":0},"session_id":1,"coalition":{"resource_id":5473,"jetsam":{"id":5474,"role":1}},"responsible_audit_token":{"euid":501,"rgid":20,"asid":100014,"pidversion":17037,"auid":501,"pid":6190,"egid":20,"ruid":501}}}"#,
+        // version 13 doesn't exist at the time of writing
+        r#"{"version":13}"#,
+    ];
+
     /// Assert that we can deserialize output from different versions of `eslogger` into valid
     /// [ESMessage]s.
     #[test]
     fn test_deserialize_esmessage() {
-        let esmessages = [
-            // version 9, taken from macOS 15
-            r#"{"process":{"codesigning_flags":637623057,"cdhash":"F988105881118CD77EF87293D97DECE8E193FA98","session_id":532,"ppid":532,"group_id":532,"is_platform_binary":true,"team_id":null,"audit_token":{"euid":0,"rgid":0,"egid":0,"pid":11221,"asid":100017,"ruid":0,"auid":4294967295,"pidversion":170692},"responsible_audit_token":{"pid":532,"asid":100017,"rgid":0,"auid":4294967295,"euid":0,"ruid":0,"pidversion":1294,"egid":0},"is_es_client":false,"signing_id":"com.apple.ipconfig","start_time":"2025-08-07T15:13:09.798115Z","original_ppid":532,"parent_audit_token":{"pid":532,"asid":100017,"rgid":0,"auid":4294967295,"euid":0,"ruid":0,"pidversion":1294,"egid":0},"executable":{"path_truncated":false,"stat":{"st_gid":0,"st_ino":1152921500312525701,"st_ctimespec":"2025-07-09T06:27:14.000000000Z","st_mtimespec":"2025-07-09T06:27:14.000000000Z","st_gen":0,"st_atimespec":"2025-07-09T06:27:14.000000000Z","st_dev":16777234,"st_uid":0,"st_rdev":0,"st_birthtimespec":"2025-07-09T06:27:14.000000000Z","st_mode":33261,"st_nlink":1,"st_size":259504,"st_blocks":152,"st_flags":524320,"st_blksize":4096},"path":"\/usr\/sbin\/ipconfig"},"tty":null},"time":"2025-08-07T15:13:09.811587464Z","seq_num":362,"action":{"result":{"result_type":0,"result":{"auth":0}}},"event_type":15,"event":{"exit":{"stat":0}},"mach_time":401374797834,"version":9,"thread":{"thread_id":622243},"global_seq_num":1103,"schema_version":1,"action_type":1}"#,
-            // version 9, taken from macOS 15
-            r#"{"action":{"result":{"result":{"auth":0},"result_type":0}},"event_type":9,"global_seq_num":75,"action_type":1,"mach_time":289350913517,"process":{"is_platform_binary":false,"team_id":null,"signing_id":"nu-b9fb5b9dbba2e494","cdhash":"28CD2C759132B07D63C3A2B377AD440A6C66098E","executable":{"stat":{"st_size":38146864,"st_gid":80,"st_ino":13982224,"st_uid":501,"st_ctimespec":"2025-05-09T11:57:32.842789602Z","st_gen":0,"st_mtimespec":"2025-04-29T23:31:45.000000000Z","st_blocks":74512,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T12:32:35.400606076Z","st_nlink":1,"st_mode":33133,"st_blksize":4096,"st_birthtimespec":"2025-04-29T23:31:45.000000000Z","st_flags":0},"path_truncated":false,"path":"\/bin\/nu"},"group_id":97391,"parent_audit_token":{"asid":100019,"ruid":501,"pidversion":87724,"egid":20,"rgid":20,"pid":58916,"euid":501,"auid":501},"session_id":58916,"audit_token":{"auid":501,"asid":100019,"egid":20,"pid":97391,"pidversion":149091,"rgid":20,"euid":501,"ruid":501},"ppid":58916,"responsible_audit_token":{"asid":100019,"ruid":501,"pidversion":2424,"egid":20,"rgid":20,"pid":938,"euid":501,"auid":501},"original_ppid":58916,"codesigning_flags":570556931,"start_time":"2025-08-07T13:21:35.877422Z","tty":{"stat":{"st_size":0,"st_gid":4,"st_uid":501,"st_ino":1223,"st_ctimespec":"2025-08-07T13:21:35.878404000Z","st_gen":0,"st_mtimespec":"2025-08-07T13:21:35.878404000Z","st_blocks":0,"st_rdev":268435459,"st_dev":1333267060,"st_atimespec":"2025-08-07T13:21:35.874434000Z","st_mode":8592,"st_nlink":1,"st_blksize":65536,"st_birthtimespec":"1970-01-01T00:00:00.000000000Z","st_flags":0},"path_truncated":false,"path":"\/dev\/ttys003"},"is_es_client":false},"time":"2025-08-07T13:21:35.880814738Z","seq_num":27,"version":9,"event":{"exec":{"cwd":{"stat":{"st_size":2624,"st_gid":20,"st_uid":501,"st_ino":539935,"st_ctimespec":"2025-08-07T12:36:24.368103159Z","st_gen":0,"st_mtimespec":"2025-08-07T12:36:24.368103159Z","st_blocks":0,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T12:36:24.414321469Z","st_mode":16877,"st_nlink":82,"st_blksize":4096,"st_birthtimespec":"2024-09-25T14:04:33.178667447Z","st_flags":0},"path_truncated":false,"path":"\/bin\/mullvadvpn-app"},"env":["FOO=bar"],"target":{"team_id":null,"is_platform_binary":false,"signing_id":"connection_checker-04fde7bdb8bceee3","cdhash":"33F0A3D85BEA260FED5CAD0529AB0E84EC9A0DF1","executable":{"stat":{"st_size":5087360,"st_gid":20,"st_ino":14784254,"st_uid":501,"st_ctimespec":"2025-05-12T14:47:04.129389008Z","st_gen":0,"st_mtimespec":"2025-05-12T14:47:04.107254919Z","st_blocks":9944,"st_rdev":0,"st_dev":16777234,"st_atimespec":"2025-08-07T13:21:35.888621297Z","st_nlink":1,"st_mode":33261,"st_blksize":4096,"st_birthtimespec":"2025-05-12T14:47:04.106815000Z","st_flags":0},"path_truncated":false,"path":"\/bin\/connection-checker"},"group_id":97391,"parent_audit_token":{"pidversion":87724,"rgid":20,"pid":58916,"egid":20,"ruid":501,"euid":501,"asid":100019,"auid":501},"session_id":58916,"audit_token":{"pid":97391,"rgid":20,"euid":501,"auid":501,"egid":20,"asid":100019,"pidversion":149092,"ruid":501},"ppid":58916,"responsible_audit_token":{"pidversion":2424,"rgid":20,"pid":938,"egid":20,"ruid":501,"euid":501,"asid":100019,"auid":501},"original_ppid":58916,"codesigning_flags":570556931,"start_time":"2025-08-07T13:21:35.877422Z","tty":{"stat":{"st_size":0,"st_gid":4,"st_ino":1223,"st_uid":501,"st_ctimespec":"2025-08-07T13:21:35.878404000Z","st_gen":0,"st_mtimespec":"2025-08-07T13:21:35.878404000Z","st_blocks":0,"st_rdev":268435459,"st_dev":1333267060,"st_mode":8592,"st_nlink":1,"st_atimespec":"2025-08-07T13:21:35.874434000Z","st_blksize":65536,"st_birthtimespec":"1970-01-01T00:00:00.000000000Z","st_flags":0},"path_truncated":false,"path":"\/dev\/ttys003"},"is_es_client":false},"last_fd":9,"image_cpusubtype":0,"fds":[{"fdtype":1,"fd":0},{"fdtype":1,"fd":1},{"fdtype":1,"fd":2},{"fdtype":1,"fd":5},{"fdtype":1,"fd":6},{"fdtype":1,"fd":8},{"fdtype":1,"fd":9}],"image_cputype":16777228,"args":["\/bin\/connection-checker"],"dyld_exec_path":"\/bin\/connection-checker","script":null}},"thread":{"thread_id":505819},"schema_version":1}"#,
-            // version 10, taken from macOS 26
-            r#"{"version":10,"event":{"fork":{"child":{"signing_id":"net.mullvad.vpn","audit_token":[501,501,20,501,20,21497,100013,38282],"ppid":19745,"team_id":"CKG9MXH72F","parent_audit_token":[501,501,20,501,20,19745,100013,35165],"session_id":1,"group_id":19745,"cs_validation_category":6,"responsible_audit_token":[501,501,20,501,20,19745,100013,35165],"is_platform_binary":false,"tty":null,"is_es_client":false,"original_ppid":19745,"executable":{"path":"\/Applications\/Mullvad VPN.app\/Contents\/MacOS\/Mullvad VPN","stat":{"st_ctimespec":"2025-07-22T15:04:55.459801307Z","st_dev":16777234,"st_gid":0,"st_atimespec":"2025-07-22T15:05:14.889095406Z","st_blocks":272,"st_blksize":4096,"st_rdev":0,"st_mode":33261,"st_birthtimespec":"2025-06-23T14:48:03.000000000Z","st_size":135216,"st_flags":0,"st_uid":0,"st_mtimespec":"2025-06-23T14:48:03.000000000Z","st_ino":78460340,"st_nlink":1,"st_gen":0},"path_truncated":false},"codesigning_flags":570491649,"start_time":"2025-07-22T15:09:01.083979Z","cdhash":"C26BC5CF81E08B87DF707685A8EA3652446977F1"}}},"thread":{"thread_id":227846},"time":"2025-07-22T15:09:01.084030274Z","seq_num":0,"schema_version":1,"event_type":11,"action":{"result":{"result":{"auth":0},"result_type":0}},"global_seq_num":1,"process":{"team_id":"CKG9MXH72F","original_ppid":1,"audit_token":[501,501,20,501,20,19745,100013,35165],"signing_id":"net.mullvad.vpn","start_time":"2025-07-22T15:05:14.076236Z","responsible_audit_token":[501,501,20,501,20,19745,100013,35165],"parent_audit_token":[4294967295,0,0,0,0,1,100012,1029],"ppid":1,"codesigning_flags":570491649,"tty":null,"is_es_client":false,"group_id":19745,"session_id":1,"cs_validation_category":6,"executable":{"path_truncated":false,"path":"\/Applications\/Mullvad VPN.app\/Contents\/MacOS\/Mullvad VPN","stat":{"st_size":135216,"st_atimespec":"2025-07-22T15:05:14.889095406Z","st_mode":33261,"st_blocks":272,"st_ctimespec":"2025-07-22T15:04:55.459801307Z","st_uid":0,"st_gen":0,"st_blksize":4096,"st_gid":0,"st_rdev":0,"st_birthtimespec":"2025-06-23T14:48:03.000000000Z","st_nlink":1,"st_dev":16777234,"st_flags":0,"st_ino":78460340,"st_mtimespec":"2025-06-23T14:48:03.000000000Z"}},"is_platform_binary":false,"cdhash":"C26BC5CF81E08B87DF707685A8EA3652446977F1"},"action_type":1,"mach_time":241051246374}"#,
-            // version 11, taken from macOS 27 Beta
-            r#"{"time":"2026-08-04T11:38:25.825904694Z","event_type":9,"global_seq_num":16,"event":{"exec":{"image_cputype":16777228,"script":null,"fds":[{"fd":0,"fdtype":1},{"fd":1,"fdtype":1},{"fd":2,"fdtype":1}],"last_fd":2,"target":{"codesigning_flags":637631233,"group_id":11085,"session_id":1,"tty":null,"cdhash":"61403E0F7C2D928D1CD6EFA652CBA808BD73427B","ppid":1,"audit_token":{"ruid":501,"auid":501,"pidversion":25189,"asid":100015,"euid":501,"pid":11085,"egid":20,"rgid":20},"start_time":"2026-08-04T11:38:25.815739Z","team_id":null,"executable":{"path_truncated":false,"stat":{"st_flags":524320,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":1,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":252752,"st_blocks":152,"st_mode":33261,"st_ino":1152921500312342574,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd"},"parent_audit_token":{"auid":4294967295,"ruid":0,"pidversion":742,"asid":100014,"euid":0,"pid":1,"egid":0,"rgid":0},"cs_validation_category":1,"is_es_client":false,"responsible_audit_token":{"auid":501,"ruid":501,"pidversion":25189,"asid":100015,"euid":501,"pid":11085,"egid":20,"rgid":20},"original_ppid":1,"signing_id":"com.apple.localizationswitcherd","is_platform_binary":true},"dyld_exec_path":"\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd","args":["\/System\/Library\/PrivateFrameworks\/IntlPreferences.framework\/Support\/localizationswitcherd"],"cwd":{"path_truncated":false,"stat":{"st_flags":1048576,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":23,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":736,"st_blocks":0,"st_mode":16877,"st_ino":2,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/"},"entitlements":{"com.apple.private.biome.client-identifier":"com.apple.localizationswitcherd","com.apple.multitasking.termination":true,"com.apple.security.exception.mach-lookup.global-name":["com.apple.intelligenceplatform.View"],"com.apple.private.tcc.allow":["kTCCServiceAddressBook"],"com.apple.intelligenceplatform.View":true,"com.apple.private.security.storage.AppDataContainers":true,"com.apple.multitasking.unlimitedassertions":true,"com.apple.springboard.opensensitiveurl":true,"com.apple.private.corefollowup.internal":true,"com.apple.private.intelligenceplatform.use-cases":{"LanguageView":{"Streams":["IntelligencePlatform.Views.Updated"]}},"com.apple.private.followup":true,"platform-application":true,"com.apple.security.temporary-exception.mach-lookup.global-name":["com.apple.corefollowup.agent"],"com.apple.frontboard.launchapplications":true,"com.apple.private.intelligenceplatform.views.read-only":["languageView"],"com.apple.private.MobileContainerManager.lookup":{"appData":true},"com.apple.private.security.storage.preferences":true},"env":["OSLogRateLimit=64","MallocSpaceEfficient=1","XPC_SERVICE_NAME=com.apple.localizationswitcherd","SSH_AUTH_SOCK=\/var\/run\/com.apple.launchd.BclgYGxEjP\/Listeners","PATH=\/usr\/bin:\/bin:\/usr\/sbin:\/sbin","XPC_FLAGS=19","LOGNAME=mullvad","USER=mullvad","HOME=\/Users\/mullvad","SHELL=\/bin\/zsh","TMPDIR=\/var\/folders\/04\/rh7vng8164sd599dwgzzq_kh0000gn\/T\/"],"image_cpusubtype":-2147483646}},"action":{"result":{"result_type":0,"result":{"auth":0}}},"seq_num":4,"schema_version":1,"process":{"codesigning_flags":637623057,"group_id":1,"session_id":1,"tty":null,"cdhash":"F4FB6536DA8BFEECDFD895B2EF9576E02C36EC2A","ppid":1,"audit_token":{"pidversion":25188,"rgid":20,"asid":100014,"ruid":501,"pid":11085,"egid":20,"euid":501,"auid":4294967295},"start_time":"2026-08-04T11:38:25.815739Z","team_id":null,"executable":{"stat":{"st_flags":524320,"st_gid":0,"st_gen":0,"st_rdev":0,"st_blksize":4096,"st_ctimespec":"2026-07-17T05:14:16.000000000Z","st_nlink":1,"st_atimespec":"2026-07-17T05:14:16.000000000Z","st_uid":0,"st_birthtimespec":"2026-07-17T05:14:16.000000000Z","st_size":151136,"st_blocks":80,"st_mode":33261,"st_ino":1152921500312606511,"st_mtimespec":"2026-07-17T05:14:16.000000000Z","st_dev":16777233},"path":"\/usr\/libexec\/xpcproxy","path_truncated":false},"parent_audit_token":{"pidversion":742,"rgid":0,"asid":100014,"ruid":0,"pid":1,"euid":0,"egid":0,"auid":4294967295},"cs_validation_category":1,"is_es_client":false,"responsible_audit_token":{"pidversion":25188,"rgid":20,"asid":100014,"ruid":501,"pid":11085,"euid":501,"egid":20,"auid":4294967295},"signing_id":"com.apple.xpc.proxy","original_ppid":1,"is_platform_binary":true},"action_type":1,"thread":{"thread_id":339060},"version":11,"mach_time":318342459586}"#,
-            // version 12, taken from macOS 27.3 Beta
-            r#"{"seq_num":0,"version":12,"time":"2026-11-12T12:27:48.485976007Z","action_type":1,"schema_version":1,"action":{"result":{"result":{"auth":0},"result_type":0}},"event_type":11,"event":{"fork":{"child":{"is_es_client":false,"session_id":1,"original_ppid":6190,"parent_audit_token":{"egid":20,"euid":501,"auid":501,"pid":6190,"ruid":501,"pidversion":17037,"rgid":20,"asid":100014},"executable":{"path_truncated":false,"stat":{"st_dev":16777231,"st_gid":80,"st_mtimespec":"2024-10-22T23:13:49.000000000Z","st_gen":0,"st_atimespec":"2026-11-12T12:27:48.038345578Z","st_mode":33261,"st_rdev":0,"st_uid":501,"st_birthtimespec":"2024-10-22T23:13:49.000000000Z","st_size":14114336,"st_flags":0,"st_nlink":1,"st_blocks":27568,"st_blksize":4096,"st_ino":3680807,"st_ctimespec":"2024-11-04T16:19:58.267172410Z"},"path":"\/Applications\/Alacritty.app\/Contents\/MacOS\/alacritty"},"tty":null,"team_id":null,"cdhash":"BC56A37B65AF42928D56FB74EC66153CCAB95F4B","start_time":"2026-11-12T12:27:48.483645Z","signing_id":"org.alacritty","audit_token":{"egid":20,"euid":501,"auid":501,"pid":33850,"ruid":501,"pidversion":70959,"rgid":20,"asid":100014},"group_id":6190,"coalition":{"resource_id":5473,"jetsam":{"id":5474,"role":0}},"is_platform_binary":false,"ppid":6190,"codesigning_flags":570425859,"responsible_audit_token":{"egid":20,"euid":501,"auid":501,"pid":6190,"ruid":501,"pidversion":17037,"rgid":20,"asid":100014},"cs_validation_category":10}}},"global_seq_num":0,"thread":{"thread_id":575234},"mach_time":787508417554,"process":{"ppid":1,"cdhash":"BC56A37B65AF42928D56FB74EC66153CCAB95F4B","audit_token":{"euid":501,"rgid":20,"asid":100014,"pidversion":17037,"auid":501,"pid":6190,"egid":20,"ruid":501},"codesigning_flags":570425859,"tty":null,"is_es_client":false,"cs_validation_category":10,"is_platform_binary":false,"signing_id":"org.alacritty","team_id":null,"start_time":"2026-11-12T10:41:22.823321Z","original_ppid":1,"group_id":6190,"executable":{"path_truncated":false,"stat":{"st_dev":16777231,"st_gen":0,"st_mtimespec":"2024-10-22T23:13:49.000000000Z","st_flags":0,"st_birthtimespec":"2024-10-22T23:13:49.000000000Z","st_nlink":1,"st_blksize":4096,"st_size":14114336,"st_ctimespec":"2024-11-04T16:19:58.267172410Z","st_ino":3680807,"st_mode":33261,"st_gid":80,"st_uid":501,"st_atimespec":"2026-11-12T12:27:48.038345578Z","st_rdev":0,"st_blocks":27568},"path":"\/Applications\/Alacritty.app\/Contents\/MacOS\/alacritty"},"parent_audit_token":{"euid":0,"rgid":0,"asid":100013,"pidversion":1045,"auid":4294967295,"pid":1,"egid":0,"ruid":0},"session_id":1,"coalition":{"resource_id":5473,"jetsam":{"id":5474,"role":1}},"responsible_audit_token":{"euid":501,"rgid":20,"asid":100014,"pidversion":17037,"auid":501,"pid":6190,"egid":20,"ruid":501}}}"#,
-            // version 13 doesn't exist at the time of writing
-            r#"{"version":13}"#,
-        ];
 
-        for s in esmessages {
+        for s in ESMESSAGES {
             let result = serde_json::from_str::<ESMessage>(s);
             insta::assert_debug_snapshot!((s, result));
         }
+    }
+
+    /// Lines that are not valid UTF-8 must be skipped like any other unparsable line, and not stop
+    /// the reader.
+    #[tokio::test]
+    async fn test_read_eslogger_messages_skips_invalid_utf8() {
+        let states = ProcessStates {
+            inner: Arc::new(Mutex::new(InnerProcessStates {
+                processes: HashMap::new(),
+                exclude_paths: HashSet::new(),
+            })),
+            updates: Arc::new(watch::channel(()).0),
+        };
+        let updates = states.subscribe();
+
+        let mut output = b"{\"path\":\"\xff\xfe\"}\n".to_vec();
+        output.extend_from_slice(ESMESSAGES[0].as_bytes());
+        output.push(b'\n');
+
+        read_eslogger_messages(output.as_slice(), states.clone())
+            .await
+            .expect("reading should stop at end of output");
+        assert!(
+            updates.has_changed().unwrap(),
+            "the message after the invalid line should have been handled"
+        );
     }
 
     #[test]
