@@ -587,20 +587,25 @@ impl State {
                 log::debug!("Initializing split tunnel");
 
                 let states = process.states().clone();
-                let result = tun::create_split_tunnel(
-                    default_interface,
-                    vpn_interface.clone(),
-                    Box::new(move |packet| {
-                        match states.get_process_status(packet.header.pth_pid) {
+                let classifier = tun::Classifier {
+                    updates: states.subscribe(),
+                    classify: Box::new(move |packet| {
+                        let pid = packet.header.pth_pid;
+                        // Packets that are not attributed to any process never will be
+                        if pid < 0 {
+                            return tun::RoutingDecision::Drop;
+                        }
+                        match states.get_process_status(pid) {
                             ExclusionStatus::Excluded => tun::RoutingDecision::DefaultInterface,
                             ExclusionStatus::Included => tun::RoutingDecision::VpnTunnel,
-                            ExclusionStatus::Unknown => {
-                                // TODO: Delay decision until next exec
-                                tun::RoutingDecision::Drop
-                            }
+                            // The process monitor lags behind, so the process is likely too new
+                            // to be known yet
+                            ExclusionStatus::Unknown => tun::RoutingDecision::Defer,
                         }
                     }),
-                );
+                };
+                let result =
+                    tun::create_split_tunnel(default_interface, vpn_interface.clone(), classifier);
 
                 match result {
                     Ok(tun_handle) => Ok(State::Active {

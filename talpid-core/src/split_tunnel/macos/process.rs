@@ -25,11 +25,15 @@ use talpid_platform_metadata::MacosVersion;
 use talpid_types::tunnel::ErrorStateCause;
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, BufReader},
-    sync::OnceCell,
+    sync::{OnceCell, watch},
 };
 
 const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(3);
 const EARLY_FAIL_TIMEOUT: Duration = Duration::from_millis(500);
+/// Maximum time that a forked process that is not excluded is considered unknown while waiting
+/// for it to call `exec`. `eslogger` reports `fork` and `exec` as separate events, and the
+/// latter may exclude the process.
+const EXEC_GRACE_PERIOD: Duration = Duration::from_millis(500);
 
 static MIN_OS_VERSION: LazyLock<MacosVersion> =
     LazyLock::new(|| MacosVersion::from_raw_version("13.0.0").unwrap());
@@ -193,8 +197,7 @@ async fn handle_eslogger_output(
                 }
             };
 
-            let mut inner = states.inner.lock().unwrap();
-            inner.handle_message(val);
+            states.handle_message(val);
         }
     });
 
@@ -321,6 +324,8 @@ impl ProcessMonitorHandle {
 #[derive(Debug, Clone)]
 pub struct ProcessStates {
     inner: Arc<Mutex<InnerProcessStates>>,
+    /// Changed whenever a process event has been handled
+    updates: Arc<watch::Sender<()>>,
 }
 
 /// Possible states of each process
@@ -357,7 +362,22 @@ impl ProcessStates {
 
         Ok(ProcessStates {
             inner: Arc::new(Mutex::new(states)),
+            updates: Arc::new(watch::channel(()).0),
         })
+    }
+
+    /// Return a receiver that is marked as changed whenever a process event has been handled,
+    /// i.e. whenever the result of [Self::get_process_status] may have changed for some process.
+    pub fn subscribe(&self) -> watch::Receiver<()> {
+        self.updates.subscribe()
+    }
+
+    fn handle_message(&self, msg: ESMessage) {
+        let mut inner = self.inner.lock().unwrap();
+        inner.handle_message(msg);
+        // Notify while holding the lock, so that anyone who observes the new state through
+        // `get_process_status` is guaranteed to also observe the change
+        self.updates.send_replace(());
     }
 
     pub fn exclude_paths(&self, paths: HashSet<PathBuf>) {
@@ -386,6 +406,7 @@ impl ProcessStates {
         let inner = self.inner.lock().unwrap();
         match inner.processes.get(&pid) {
             Some(val) if val.is_excluded() => ExclusionStatus::Excluded,
+            Some(val) if val.may_exec_soon() => ExclusionStatus::Unknown,
             Some(_) => ExclusionStatus::Included,
             None => ExclusionStatus::Unknown,
         }
@@ -419,13 +440,14 @@ impl InnerProcessStates {
         }
 
         // Inherit exclusion status from parent
-        let base_info = match self.processes.get(&parent_pid) {
+        let mut base_info = match self.processes.get(&parent_pid) {
             Some(parent_info) => parent_info.to_owned(),
             None => {
                 log::error!("{pid}: Unknown parent pid {parent_pid}!");
                 ProcessInfo::included(exec_path)
             }
         };
+        base_info.forked_at = Some(Instant::now());
 
         // no exec yet; only pid and parent pid change
         if base_info.is_excluded() {
@@ -452,6 +474,7 @@ impl InnerProcessStates {
         }
 
         info.exec_path = PathBuf::from(msg.target.executable.path);
+        info.forked_at = None;
 
         // If the path is already excluded, no need to add it again
         if info.excluded_by_paths.contains(&info.exec_path) {
@@ -476,6 +499,8 @@ impl InnerProcessStates {
 struct ProcessInfo {
     exec_path: PathBuf,
     excluded_by_paths: HashSet<PathBuf>,
+    /// When the `fork` event was handled, if no `exec` event has been handled since
+    forked_at: Option<Instant>,
 }
 
 impl ProcessInfo {
@@ -483,11 +508,19 @@ impl ProcessInfo {
         ProcessInfo {
             exec_path,
             excluded_by_paths: HashSet::new(),
+            forked_at: None,
         }
     }
 
     fn is_excluded(&self) -> bool {
         !self.excluded_by_paths.is_empty()
+    }
+
+    /// Whether the process was forked so recently that an `exec` event, which may exclude it,
+    /// could still be on its way. See [EXEC_GRACE_PERIOD].
+    fn may_exec_soon(&self) -> bool {
+        self.forked_at
+            .is_some_and(|forked_at| forked_at.elapsed() < EXEC_GRACE_PERIOD)
     }
 }
 
