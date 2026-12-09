@@ -134,9 +134,7 @@ impl AndroidTunProvider {
     /// a handle to it. Use this to block traffic while a replacement tunnel configuration
     /// is prepared.
     pub fn ensure_open_tun(&mut self) -> Result<(), Error> {
-        if let Some((_, raw_fd)) = &self.current_tunnel {
-            self.cached_tun(*raw_fd)?;
-        } else {
+        if self.current_tunnel.is_none() {
             self.open_tun_forced()?;
         }
         Ok(())
