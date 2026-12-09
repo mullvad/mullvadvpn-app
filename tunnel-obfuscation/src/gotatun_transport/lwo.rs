@@ -110,8 +110,9 @@ impl<S: UdpSend> UdpSend for LwoSend<S> {
         send_buf: &mut Self::SendManyBuf,
         packets: &mut Vec<(Packet, SocketAddr)>,
     ) -> io::Result<()> {
-        for (packet, _) in packets.iter_mut() {
+        for (packet, destination) in packets.iter_mut() {
             pad_and_obfuscate(packet, &self.keys);
+            *destination = self.endpoint;
         }
         // This might be broken, it does not replace the destination with `self.endpoint`.
         self.inner.send_many_to(send_buf, packets).await
