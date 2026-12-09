@@ -487,31 +487,7 @@ impl IosTunnelAdapter {
         let negotiated = tokio::spawn({
             let params = params.clone();
             let udp = udp.clone();
-            let mut count = 0;
-            async move {
-                loop {
-                    let negotiation =
-                        Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await;
-
-                    // combine pattern matches
-                    match negotiation {
-                        Err(TunnelError::NegotiatePQError(e)) if count <= 2 => match e {
-                            NegotiationError::Handshake(gotatun::device::Error::IoError(e))
-                                if matches!(e.kind(), io::ErrorKind::NotConnected) =>
-                            {
-                                tokio::time::sleep(Duration::from_secs(2)).await;
-                                count += 1;
-                            }
-                            NegotiationError::Timeout(_) => {
-                                tokio::time::sleep(Duration::from_secs(2)).await;
-                                count += 1;
-                            }
-                            e => break Err(TunnelError::NegotiatePQError(e)),
-                        },
-                        res => break res,
-                    }
-                }
-            }
+            async move { Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await }
         });
 
         let selected = multiplexer.discover().await.map_err(|error| {
