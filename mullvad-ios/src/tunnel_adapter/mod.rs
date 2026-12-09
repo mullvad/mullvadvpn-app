@@ -437,15 +437,6 @@ impl IosTunnelAdapter {
         rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
     ) -> Result<Option<ActiveConnection>, TunnelError> {
         let params = Arc::new(params);
-        log::error!(
-            "🦀 starting connection; {:?}",
-            params.ingress_peer().endpoints
-        );
-        // log::error!(
-        //     "🦀 socket route check to: {:?} ({:?})",
-        //     params.exit_peer.endpoint,
-        //     check_route(params.exit_peer.endpoint)
-        // );
 
         // 1. Create the TUN device from the fd handed over by iOS.
         let tun_dev = IosTunDevice::new(params.tun_fd, params.mtu, IosTunDevice::DEFAULT_BLOCKED)
@@ -479,8 +470,6 @@ impl IosTunnelAdapter {
                 timeout: None,
             },
         );
-
-        log::error!("🦀 Start PQ");
 
         let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
 
@@ -531,10 +520,9 @@ impl IosTunnelAdapter {
 
         // Step 5. Grab the first transport that is working
         let selected = multiplexer.discover().await.map_err(|error| {
-            log::warn!("🦀 the multiplexer stopped before selecting a transport: {error}");
+            log::warn!("FWT multiplexer stopped before selecting a transport: {error}");
             TunnelError::TunnelDevice(error)
         })?;
-        log::error!("🦀 selected {selected:?}");
 
         let (devices, pinger, smoltcp_guard, ingress_public_key) = worker.await.unwrap()?;
 
