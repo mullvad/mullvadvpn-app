@@ -59,11 +59,6 @@ export function TextFieldItemProvider({
   const handleFocus = React.useCallback(() => {
     handleFocusTextField();
     setFocused(true);
-
-    if (inputRef.current) {
-      // Select all text
-      inputRef.current.select();
-    }
   }, [handleFocusTextField]);
 
   const handleBlur = React.useCallback(() => {
