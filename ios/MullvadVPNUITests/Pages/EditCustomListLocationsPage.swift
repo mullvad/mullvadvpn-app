@@ -67,9 +67,4 @@ class EditCustomListLocationsPage: Page {
         XCTFail("Failed to expand location cell '\(name)' after multiple attempts")
         return self
     }
-
-    @discardableResult override func tapBackButton() -> Self {
-        app.navigationBars["Locations"].buttons.firstMatch.tap()
-        return self
-    }
 }
