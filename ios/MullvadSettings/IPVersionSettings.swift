@@ -28,9 +28,4 @@ public extension IPVersion {
     var isIPv4: Bool {
         self == .ipv4
     }
-
-    /// Returns true if the version should be automatically selected
-    var isAutomatic: Bool {
-        [.automaticIpv4, .automaticIpv6].contains(self)
-    }
 }

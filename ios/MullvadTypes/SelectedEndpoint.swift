@@ -15,7 +15,8 @@ import Network
 public enum SelectedSocketAddress: Hashable, Codable, Sendable {
     case ipv4(IPv4Endpoint)
     case ipv6(IPv6Endpoint)
-    case both(IPv4Endpoint, IPv6Endpoint)
+    case preferIpv4(IPv4Endpoint, IPv6Endpoint)
+    case preferIpv6(IPv6Endpoint, IPv4Endpoint)
 
     public init(_ endpoint: AnyIPEndpoint) {
         switch endpoint {
@@ -27,16 +28,19 @@ public enum SelectedSocketAddress: Hashable, Codable, Sendable {
     /// The address that is tried first.
     public var preferred: AnyIPEndpoint {
         switch self {
-        case let .ipv4(ipv4), let .both(ipv4, _): .ipv4(ipv4)
+        case let .ipv4(ipv4): .ipv4(ipv4)
+        case let .preferIpv4(ipv4, _): .ipv4(ipv4)
         case let .ipv6(ipv6): .ipv6(ipv6)
+        case let .preferIpv6(ipv6, _): .ipv6(ipv6)
         }
     }
-    
+
     public func flatten() -> [AnyIPEndpoint] {
         switch self {
         case let .ipv4(ipv4): [.ipv4(ipv4)]
         case let .ipv6(ipv6): [.ipv6(ipv6)]
-        case let .both(ipv4, ipv6): [.ipv4(ipv4), .ipv6(ipv6)]
+        case let .preferIpv4(ipv4, ipv6): [.ipv4(ipv4), .ipv6(ipv6)]
+        case let .preferIpv6(ipv6, ipv4): [.ipv6(ipv6), .ipv4(ipv4)]
         }
     }
 
@@ -49,7 +53,8 @@ extension SelectedSocketAddress: CustomStringConvertible {
         switch self {
         case let .ipv4(ipv4): "IPv4: \(ipv4), IPv6: NONE"
         case let .ipv6(ipv6): "IPv4: NONE, IPv6: \(ipv6)"
-        case let .both(ipv4, ipv6): "IPv4: \(ipv4), IPv6: \(ipv6)"
+        case let .preferIpv4(ipv4, ipv6): "IPv4: \(ipv4), IPv6: \(ipv6)"
+        case let .preferIpv6(ipv4, ipv6): "IPv4: \(ipv4), IPv6: \(ipv6)"
         }
     }
 }

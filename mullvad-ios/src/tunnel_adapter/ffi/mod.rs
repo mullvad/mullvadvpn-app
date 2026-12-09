@@ -151,13 +151,6 @@ impl TunnelCallbackHandler for CallbackBridge {
 pub struct GotaTunTunnel {
     adapter: IosTunnelAdapter,
 }
-// pub fn check_route(address: SocketAddr) -> io::Result<()> {
-//     let unspecified: IpAddr = match address {
-//         SocketAddr::V4(_) => Ipv4Addr::UNSPECIFIED.into(),
-//         SocketAddr::V6(_) => Ipv6Addr::UNSPECIFIED.into(),
-//     };
-//     std::net::UdpSocket::bind((unspecified, 0))?.connect(address)
-// }
 #[uniffi::export]
 impl GotaTunTunnel {
     /// Start a tunnel with the given TUN file descriptor, config, and callbacks.

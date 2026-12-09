@@ -69,11 +69,13 @@ public struct ConfigurationBuilder {
             }
 
             // Socket address is already resolved (IPv4 or IPv6) during relay selection
-            let endpointAddress: AnyIPEndpoint = switch endpoint.socketAddress {
-            case let .ipv4(ipv4): .ipv4(ipv4)
-            case let .ipv6(ipv6): .ipv6(ipv6)
-            case let .both(ipv4, _): .ipv4(ipv4)
-            }
+            let endpointAddress: AnyIPEndpoint =
+                switch endpoint.socketAddress {
+                case let .ipv4(ipv4): .ipv4(ipv4)
+                case let .ipv6(ipv6): .ipv6(ipv6)
+                case let .preferIpv4(ipv4, _): .ipv4(ipv4)
+                case let .preferIpv6(ipv6, _): .ipv6(ipv6)
+                }
             return TunnelPeer(
                 endpoint: endpointAddress,
                 publicKey: publicKey,
