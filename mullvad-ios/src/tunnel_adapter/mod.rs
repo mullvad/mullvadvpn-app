@@ -39,9 +39,12 @@ use talpid_tunnel_config_client::negotiation::{
     negotiate_ephemeral_peers,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
-use tokio::sync::{
-    Mutex,
-    mpsc::{UnboundedReceiver, UnboundedSender},
+use tokio::{
+    sync::{
+        Mutex,
+        mpsc::{UnboundedReceiver, UnboundedSender},
+    },
+    task::JoinHandle,
 };
 use tunnel_obfuscation::{
     gotatun_transport::{MaybeObfuscatingTransportFactory, RunningObfuscation},
@@ -449,11 +452,7 @@ impl IosTunnelAdapter {
             .map_err(TunnelError::TunnelDevice)?;
         let user_tx = tun_dev.tx_packets();
 
-        // let ingress_peer = tunnel_obfuscation::multiplexer::Multiplexer::new(bypass, settings);
-
-        // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
-        //    or fall back to the static device peer(s).
-        let ingress_peer_endpoint = params.ingress_peer().endpoints[0];
+        let ingress_peer_endpoint = params.ingress_peer().endpoints[0]; // TODO: remove this
 
         // TODO: wrong IP is being shown in the app, looks suspiciously like the out IPv4 address
 
@@ -484,47 +483,67 @@ impl IosTunnelAdapter {
         log::error!("🦀 Start PQ");
 
         let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
-        let negotiated = tokio::spawn({
+
+        // While the multiplexer is picking a transport, we need to drive the connection in another task
+        let worker: JoinHandle<Result<_, _>> = tokio::spawn({
             let params = params.clone();
+            let obfuscation = obfuscation.clone();
             let udp = udp.clone();
-            async move { Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await }
+            async move {
+                // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
+                //    or fall back to the static device peer(s).
+
+                let negotiated =
+                    Self::negotiate_pq(&params, &udp.clone(), Some(obfuscation.clone())).await?;
+
+                // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
+                let ingress_key = negotiated.as_ref().map_or_else(
+                    || StaticSecret::from(params.private_key),
+                    |negotiated| StaticSecret::from(negotiated.private_key.to_bytes()),
+                );
+                let ingress_public_key =
+                    PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
+
+                let obfuscation = ObfuscatingTransports::new(
+                    udp.clone(),
+                    Some(obfuscation.with_client_public_key(ingress_public_key.clone())),
+                    ingress_peer_endpoint,
+                );
+
+                // 4. Build the user-traffic device(s) behind an IpMuxRecv and IpMuxSend (TUN + smoltcp).
+                let (smoltcp_handle, ip_recv, ip_send, smoltcp_guard) =
+                    smoltcp_network(params.smoltcp_network_config());
+                let pinger = Self::create_pinger(&smoltcp_handle, params.ipv4_gateway).await?;
+                let (mux_recv, mux_send) = ip_mux(tun_dev.clone(), tun_dev, ip_recv, ip_send);
+                let devices = Self::build_devices(
+                    &params,
+                    &obfuscation,
+                    negotiated.as_ref(),
+                    ingress_key,
+                    mux_recv,
+                    mux_send,
+                )
+                .await?;
+
+                Ok((devices, pinger, smoltcp_guard, ingress_public_key))
+            }
         });
 
+        // Step 5. Grab the first transport that is working
         let selected = multiplexer.discover().await.map_err(|error| {
             log::warn!("🦀 the multiplexer stopped before selecting a transport: {error}");
             TunnelError::TunnelDevice(error)
         })?;
         log::error!("🦀 selected {selected:?}");
-        let obfuscation = RunningObfuscation::Transport(selected.transport);
-        let negotiated = negotiated.await.unwrap()?;
 
-        // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
-        let ingress_key = negotiated.as_ref().map_or_else(
-            || StaticSecret::from(params.private_key),
-            |negotiated| StaticSecret::from(negotiated.private_key.to_bytes()),
-        );
-        let ingress_public_key =
-            PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
+        let (devices, pinger, smoltcp_guard, ingress_public_key) = worker.await.unwrap()?;
+
+        let obfuscation = RunningObfuscation::Transport(selected.transport);
         let obfuscation = ObfuscatingTransports::new(
             udp.clone(),
             Some(obfuscation.with_client_public_key(ingress_public_key.clone())),
             ingress_peer_endpoint,
         );
-
-        // 4. Build the user-traffic device(s) behind an IpMuxRecv and IpMuxSend (TUN + smoltcp).
-        let (smoltcp_handle, ip_recv, ip_send, smoltcp_guard) =
-            smoltcp_network(params.smoltcp_network_config());
-        let pinger = Self::create_pinger(&smoltcp_handle, params.ipv4_gateway).await?;
-        let (mux_recv, mux_send) = ip_mux(tun_dev.clone(), tun_dev, ip_recv, ip_send);
-        let devices = Self::build_devices(
-            &params,
-            &obfuscation,
-            negotiated.as_ref(),
-            ingress_key,
-            mux_recv,
-            mux_send,
-        )
-        .await?;
 
         let establish_timeout = params.establish_timeout();
         log::info!("Establishing connectivity (timeout: {establish_timeout:?})");
