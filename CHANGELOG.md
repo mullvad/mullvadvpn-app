@@ -23,19 +23,56 @@ Line wrap the file at 100 chars.                                              Th
 
 ## [Unreleased]
 ### Added
-- Add support for the `MULLVAD_LOCKDOWN_ON_INVALID_SETTINGS` environment variable. Set it to false
-  to _disable_ the lockdown mode fallback if the settings file fails to parse and is reset.
-- Add a new access method: Domain fronting. Domain fronting is a way to reach the API via
-  proxies. The access method is enabled by default.
 - Bump the minimum iOS deployment target to 18.0
 
 #### Linux
-- Add back support for managing DNS via NetworkManager.
 - Add a build option that disables the GUI update notification in packages.
 
 ### Changed
 - The `Automatic` anti-censorship method is now faster at finding a working method. It tries
   multiple obfuscators during the connecting state, and picks the first working one.
+- Limit daemon log files to 2GB in size before they are rotated. This puts an upper limit to how
+  large the log files can become.
+- Automatically rotate daemom log files after 7 days.
+- Upgrade `gotatun` to 0.11.0.
+
+#### Linux
+- Remove dependency on `libdbus` by replacing `dbus-rs` with `zbus`.
+
+### Fixed
+- Fix QUIC obfuscation losing the connection when the path MTU shrinks during a transfer.
+- Fix system-service startup being blocked by resolving the domain fronting access method.
+
+#### Linux
+- Fix `systemd-resolved` breaking if daemon previously managed DNS via static `resolv.conf`.
+
+#### Windows
+- Show a troubleshooting notification when connecting fails because device installation is
+  disabled.
+- Update split tunnel driver to 1.3.1.0. This fixes a bug check that occurred when failing to abort
+  transactions in the Windows Filtering Platform API.
+
+#### macOS
+- Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
+  in-flight. This could cause several other issues like firewall state failing.
+
+### Security
+- Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
+  `GHSA-fh82-c53h-gfvf`. Note that the app never accepted downgrades even in the event of a
+  compromised API.
+
+
+## [2026.7-beta1] - 2026-12-07
+### Added
+- Add support for the `MULLVAD_LOCKDOWN_ON_INVALID_SETTINGS` environment variable. Set it to false
+  to _disable_ the lockdown mode fallback if the settings file fails to parse and is reset.
+- Add a new access method: Domain fronting. Domain fronting is a way to reach the API via
+  proxies. The access method is enabled by default.
+
+#### Linux
+- Add back support for managing DNS via NetworkManager.
+
+### Changed
 - Update LWO to improved v2 protocol.
 - Remove `mullvad tunnel set daita-direct-only` command. Superseded by automatic multihop setting.
 - Improve obfuscation performance by using GotaTun. This mainly affects Shadowsocks.
@@ -43,19 +80,15 @@ Line wrap the file at 100 chars.                                              Th
 - Disable TLS session tickets to reduce the ability to track clients over time.
 - Remove old log files, such as OpenVPN and wireguard-go logs.
 - Perform the ephemeral peer exchange using smoltcp.
-- Limit daemon log files to 2GB in size before they are rotated. This puts an upper limit to how
-  large the log files can become.
-- Automatically rotate daemom log files after 7 days.
 - Migrate Multihop modes from `on`/`off` to `never`, `when-needed` or `always`.
 - Filters are now applied separately for entry and exit location, whereas previously the filter
   was used for both.
 - Update the Lockdown mode and Kill switch settings to better explain their purpose and where they
   intersect and where they differ.
-- Upgrade `gotatun` to 0.11.0.
+- Update `gotatun` to 0.10.3.
 
 #### Linux
 - Remove dependency on `iproute2` when using GotaTun with IPv6.
-- Remove dependency on `libdbus` by replacing `dbus-rs` with `zbus`.
 - Stop embedding a `dpkg-sig` signature in `.deb` packages. apt verifies the signature on the
   repository, not one inside the package, and the tool making these signatures has been removed
   from Debian. `.rpm` packages are still signed, since dnf does verify that signature.
@@ -80,31 +113,17 @@ Line wrap the file at 100 chars.                                              Th
 
 ### Fixed
 - Fix LWO not working with with multihop, DAITA on, and PQ off.
-- Fix QUIC obfuscation losing the connection when the path MTU shrinks during a transfer.
-- Fix system-service startup being blocked by resolving the domain fronting access method.
 
 #### Linux
 - Parse the `resolv.conf` format using `resolv-conf` crate. This will lead to fewer false negatives
   when detecting if NetworkManager manages DNS.
 - Fix DNS breaking after some indeterminate amount of time when using NetworkManager.
-- Fix `systemd-resolved` breaking if daemon previously managed DNS via static `resolv.conf`.
 
 #### Windows
 - Fix "Failed to open named pipe" error.
-- Show a troubleshooting notification when connecting fails because device installation is
-  disabled.
-- Update split tunnel driver to 1.3.1.0. This fixes a bug check that occurred when failing to abort
-  transactions in the Windows Filtering Platform API.
-
-#### macOS
-- Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
-  in-flight. This could cause several other issues like firewall state failing.
 
 ### Security
 - Prevent LAN traffic from leaking into the tunnel when "local network sharing" is enabled.
-- Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
-  `GHSA-fh82-c53h-gfvf`. Note that the app never accepted downgrades even in the event of a
-  compromised API.
 
 #### macOS
 - Fix local privilege escalation attack in the uninstall script. This could be used by admin users
