@@ -38,7 +38,8 @@
     ".github/workflows/ios*",
     "ci/ios/**",
     "ios/**",
-    "mullvad-ios/**"
+    "mullvad-ios/**",
+    "dist-assets/maybenot_machines"
   ],
   "appteam-android": [
     "android/**",
