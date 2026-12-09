@@ -119,26 +119,47 @@ impl AndroidTunProvider {
     pub fn open_tun(&mut self) -> Result<VpnServiceTun, Error> {
         let config = VpnServiceConfig::new(self.config.clone());
 
+        // If we are recreating the same tunnel we return the same file descriptor to avoid calling
+        // open_tun in android since it may cause leaks.
+        if let Some((vpn_service_config, _)) = &self.current_tunnel
+            && vpn_service_config == &config
+        {
+            return self.cached_tun();
+        }
+
+        self.open_tun_forced()
+    }
+
+    /// Returns an already-open tunnel, establishing one only if none exists.
+    ///
+    /// Unlike [`Self::open_tun`], this never re-establishes an existing tunnel just because its
+    /// configuration differs from [`Self::config_mut`]. Use this to keep traffic captured while a
+    /// replacement tunnel configuration is prepared.
+    pub fn ensure_tun(&mut self) -> Result<VpnServiceTun, Error> {
+        if self.current_tunnel.is_none() {
+            return self.open_tun();
+        }
+        self.cached_tun()
+    }
+
+    /// Returns the cached tunnel without changing or re-establishing it.
+    fn cached_tun(&self) -> Result<VpnServiceTun, Error> {
+        let Some((_, raw_fd)) = &self.current_tunnel else {
+            unreachable!("the cached tunnel was checked by the caller")
+        };
+
         // i have no idea why this is/isn't safe.
         #[expect(clippy::undocumented_unsafe_blocks)]
         let jvm = unsafe { JavaVM::from_raw(self.jvm.get_java_vm_pointer()) }
             .map_err(Error::CloneJavaVm)?;
 
-        // If we are recreating the same tunnel we return the same file descriptor to avoid calling
-        // open_tun in android since it may cause leaks.
-        if let Some((vpn_service_config, raw_fd)) = &self.current_tunnel
-            && vpn_service_config == &config
-        {
-            return Ok(VpnServiceTun {
-                tunnel: *raw_fd,
-                is_new: false,
-                jvm,
-                class: self.class.clone(),
-                object: self.object.clone(),
-            });
-        }
-
-        self.open_tun_forced()
+        Ok(VpnServiceTun {
+            tunnel: *raw_fd,
+            is_new: false,
+            jvm,
+            class: self.class.clone(),
+            object: self.object.clone(),
+        })
     }
 
     /// Returns an open tunnel with the current configuration
