@@ -73,6 +73,7 @@ export function LocationSelectorTextFieldInput({
         tabIndex={tabIndex}
         $selected={selected}
         aria-hidden={ariaHidden}
+        autoFocus={selected}
         {...props}
       />
     </StyledLocationSelectorTextFieldInput>
