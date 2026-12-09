@@ -23,7 +23,7 @@ class AndroidLibraryInstrumentedTestPlugin : Plugin<Project> {
 
             extensions.configure<AndroidJUnitPlatformExtension> {
                 instrumentationTests {
-                    version.set(libs.findPlugin("junit5.android").get().get().version.strictVersion)
+                    version.set(libs.findVersion("junit5-android").get().requiredVersion)
                     includeExtensions.set(true)
                 }
             }
