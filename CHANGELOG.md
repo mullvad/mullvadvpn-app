@@ -22,6 +22,28 @@ Line wrap the file at 100 chars.                                              Th
 * **Security**: in case of vulnerabilities.
 
 ## [Unreleased]
+### Changed
+- Limit daemon log files to 2GB in size before they are rotated. This puts an upper limit to how
+  large the log files can become.
+- Automatically rotate daemom log files after 7 days.
+
+### Fixed
+- Fix QUIC obfuscation losing the connection when the path MTU shrinks during a transfer.
+
+#### Linux
+- Fix `systemd-resolved` breaking if daemon previously managed DNS via static `resolv.conf`.
+
+#### macOS
+- Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
+  in-flight. This could cause several other issues like firewall state failing.
+
+### Security
+- Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
+  `GHSA-fh82-c53h-gfvf`. Note that the app never accepted downgrades even in the event of a
+  compromised API.
+
+
+## [2026.7-beta1] - 2026-12-07
 ### Added
 - Add support for the `MULLVAD_LOCKDOWN_ON_INVALID_SETTINGS` environment variable. Set it to false
   to _disable_ the lockdown mode fallback if the settings file fails to parse and is reset.
@@ -39,14 +61,12 @@ Line wrap the file at 100 chars.                                              Th
 - Disable TLS session tickets to reduce the ability to track clients over time.
 - Remove old log files, such as OpenVPN and wireguard-go logs.
 - Perform the ephemeral peer exchange using smoltcp.
-- Limit daemon log files to 2GB in size before they are rotated. This puts an upper limit to how
-  large the log files can become.
-- Automatically rotate daemom log files after 7 days.
 - Migrate Multihop modes from `on`/`off` to `never`, `when-needed` or `always`.
 - Filters are now applied separately for entry and exit location, whereas previously the filter
   was used for both.
 - Update the Lockdown mode and Kill switch settings to better explain their purpose and where they
   intersect and where they differ.
+- Update `gotatun` to 0.10.3.
 
 #### Linux
 - Remove dependency on `iproute2` when using GotaTun with IPv6.
@@ -74,26 +94,17 @@ Line wrap the file at 100 chars.                                              Th
 
 ### Fixed
 - Fix LWO not working with with multihop, DAITA on, and PQ off.
-- Fix QUIC obfuscation losing the connection when the path MTU shrinks during a transfer.
 
 #### Linux
 - Parse the `resolv.conf` format using `resolv-conf` crate. This will lead to fewer false negatives
   when detecting if NetworkManager manages DNS.
 - Fix DNS breaking after some indeterminate amount of time when using NetworkManager.
-- Fix `systemd-resolved` breaking if daemon previously managed DNS via static `resolv.conf`.
 
 #### Windows
 - Fix "Failed to open named pipe" error.
 
-#### macOS
-- Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
-  in-flight. This could cause several other issues like firewall state failing.
-
 ### Security
 - Prevent LAN traffic from leaking into the tunnel when "local network sharing" is enabled.
-- Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
-  `GHSA-fh82-c53h-gfvf`. Note that the app never accepted downgrades even in the event of a
-  compromised API.
 
 #### macOS
 - Fix local privilege escalation attack in the uninstall script. This could be used by admin users
