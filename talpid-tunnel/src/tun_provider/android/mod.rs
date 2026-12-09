@@ -141,7 +141,7 @@ impl AndroidTunProvider {
         self.open_tun_forced()
     }
 
-    /// Opens a new tunnel if none exists, without updating it's configuration. Doesn't return
+    /// Opens a new tunnel if none exists, without updating its configuration. Doesn't return
     /// a handle to it. Use this to block traffic while a replacement tunnel configuration
     /// is prepared.
     pub fn ensure_open_tun(&mut self) -> Result<(), Error> {
