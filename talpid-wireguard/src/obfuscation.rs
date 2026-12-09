@@ -42,11 +42,6 @@ impl ObfuscationSettings {
     pub fn client_public_key(&self) -> &PublicKey {
         &self.client_public_key
     }
-
-    // /// The overhead (in bytes) that this obfuscation adds to every packet.
-    // pub fn packet_overhead(&self) -> u16 {
-    //     multiplexer::packet_overhead(&self.transports)
-    // }
 }
 
 pub fn settings_from_config(
