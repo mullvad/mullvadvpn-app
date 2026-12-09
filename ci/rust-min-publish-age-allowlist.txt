@@ -3,6 +3,9 @@
 # Only add crates we publish and control ourselves.
 domain-fronting
 gotatun
+gotatun-crypto
+gotatun-noise
+gotatun-packet
 mnl
 mnl-sys
 nftnl
