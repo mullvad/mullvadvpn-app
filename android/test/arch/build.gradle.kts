@@ -15,6 +15,7 @@ androidComponents {
 dependencies {
     testRuntimeOnly(libs.junit.jupiter.engine)
 
+    testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.tooling.android.preview)
     testImplementation(libs.androidx.appcompat)
     testImplementation(libs.konsist)
