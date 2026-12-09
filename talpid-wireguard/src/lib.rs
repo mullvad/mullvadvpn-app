@@ -464,11 +464,10 @@ impl WireguardMonitor {
 
         // Nothing reads from the tunnel device until GotaTun is started, so traffic is held back in
         // it until ephemeral peers have been negotiated.
-        let _mock_tun = args
-            .tun_provider
+        args.tun_provider
             .lock()
             .unwrap()
-            .ensure_tun()
+            .ensure_open_tun()
             .map_err(|e| Error::TunnelError(TunnelError::SetupTunnelDevice(e)))?;
 
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();

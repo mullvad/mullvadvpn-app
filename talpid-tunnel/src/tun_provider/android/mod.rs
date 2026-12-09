@@ -135,16 +135,15 @@ impl AndroidTunProvider {
     /// is prepared.
     pub fn ensure_open_tun(&mut self) -> Result<(), Error> {
         if let Some((_, raw_fd)) = &self.current_tunnel {
-             self.cached_tun(*raw_fd)?;
+            self.cached_tun(*raw_fd)?;
         } else {
-             self.open_tun_forced()?;
+            self.open_tun_forced()?;
         }
         Ok(())
     }
 
     /// Returns the cached tunnel without changing or re-establishing it.
     fn cached_tun(&self, raw_fd: i32) -> Result<VpnServiceTun, Error> {
-
         // i have no idea why this is/isn't safe.
         #[expect(clippy::undocumented_unsafe_blocks)]
         let jvm = unsafe { JavaVM::from_raw(self.jvm.get_java_vm_pointer()) }
