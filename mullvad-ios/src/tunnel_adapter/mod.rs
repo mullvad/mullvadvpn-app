@@ -710,7 +710,7 @@ enum Devices {
     Multihop {
         entry: gotatun::device::Device<(
             ObfuscatingTransports,
-            gotatun::tun::channel::TunChannelTx,
+            gotatun::tun::channel::IpDefrag<gotatun::tun::channel::TunChannelTx>,
             gotatun::tun::channel::TunChannelRx,
         )>,
         exit: gotatun::device::Device<(
