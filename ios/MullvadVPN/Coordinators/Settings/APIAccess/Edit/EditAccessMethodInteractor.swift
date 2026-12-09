@@ -10,6 +10,7 @@
 
 @preconcurrency import Combine
 import MullvadSettings
+import Services
 
 struct EditAccessMethodInteractor: EditAccessMethodInteractorProtocol {
     let subject: CurrentValueSubject<AccessMethodViewModel, Never>

@@ -12,6 +12,7 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 import Routing
+import Services
 import SwiftUI
 
 class LocationCoordinator: Coordinator, Presentable, Presenting {

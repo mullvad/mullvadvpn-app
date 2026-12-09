@@ -13,6 +13,7 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 import PacketTunnelCore
+import Services
 import SwiftUI
 
 struct ConnectionViewComponentPreview<Content: View>: View {

@@ -11,9 +11,11 @@
 import Foundation
 import Network
 
-struct LocalNetworkProbe {
+public struct LocalNetworkProbe {
+    public init() {}
+
     /// Does a best effort attempt to trigger the local network privacy alert.
-    func triggerLocalNetworkPrivacyAlert() {
+    public func triggerLocalNetworkPrivacyAlert() {
         let dispatchQueue = DispatchQueue(label: "com.mullvad.localNetworkAlert")
         let localIpv4Connection = NWConnection(
             to: NWEndpoint.hostPort(host: .ipv4(.broadcast), port: .any),

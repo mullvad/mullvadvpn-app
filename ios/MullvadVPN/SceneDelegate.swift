@@ -13,6 +13,7 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 import Operations
+import Services
 import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency SettingsMigrationUIHandler {

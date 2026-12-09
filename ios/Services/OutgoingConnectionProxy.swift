@@ -14,19 +14,41 @@ import MullvadRustRuntime
 import MullvadTypes
 import Network
 
-protocol OutgoingConnectionHandling {
+public typealias IPV4ConnectionData = OutgoingConnectionData<IPv4Address>
+public typealias IPV6ConnectionData = OutgoingConnectionData<IPv6Address>
+
+public protocol OutgoingConnectionHandling {
     func getIPV6(retryStrategy: REST.RetryStrategy) async throws -> IPV6ConnectionData
     func getIPV4(retryStrategy: REST.RetryStrategy) async throws -> IPV4ConnectionData
 }
 
-final class OutgoingConnectionProxy: OutgoingConnectionHandling {
+public struct OutgoingConnectionData<T: Codable & IPAddress>: Codable, Equatable {
+    public let ip: T
+    public let exitIP: Bool
+
+    public init(ip: T, exitIP: Bool) {
+        self.ip = ip
+        self.exitIP = exitIP
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case ip
+        case exitIP = "mullvad_exit_ip"
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.ip.rawValue == rhs.ip.rawValue && lhs.exitIP == rhs.exitIP
+    }
+}
+
+public final class OutgoingConnectionProxy: OutgoingConnectionHandling {
     let apiContext: ApiContext
 
-    init(apiContext: ApiContext) {
+    public init(apiContext: ApiContext) {
         self.apiContext = apiContext
     }
 
-    func getIPV6(retryStrategy: REST.RetryStrategy) async throws -> IPV6ConnectionData {
+    public func getIPV6(retryStrategy: REST.RetryStrategy) async throws -> IPV6ConnectionData {
         let data = try await apiContext.amIMullvad(
             ipv6: true,
             retryStrategy: retryStrategy.toRustStrategy())
@@ -36,7 +58,7 @@ final class OutgoingConnectionProxy: OutgoingConnectionHandling {
         return IPV6ConnectionData(ip: ipv6, exitIP: data.mullvadExitIp)
     }
 
-    func getIPV4(retryStrategy: REST.RetryStrategy) async throws -> IPV4ConnectionData {
+    public func getIPV4(retryStrategy: REST.RetryStrategy) async throws -> IPV4ConnectionData {
         let data = try await apiContext.amIMullvad(
             ipv6: false,
             retryStrategy: retryStrategy.toRustStrategy())

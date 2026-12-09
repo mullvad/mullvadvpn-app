@@ -11,6 +11,7 @@
 import MullvadLogging
 import MullvadREST
 import MullvadSettings
+import Services
 
 final class SettingsInteractorFactory {
     private let apiProxy: APIQuerying

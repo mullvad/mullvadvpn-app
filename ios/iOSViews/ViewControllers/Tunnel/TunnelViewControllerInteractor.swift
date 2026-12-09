@@ -11,6 +11,7 @@
 import Combine
 import MullvadSettings
 import MullvadTypes
+import Services
 
 final class TunnelViewControllerInteractor: @unchecked Sendable {
     private let tunnelManager: TunnelManager

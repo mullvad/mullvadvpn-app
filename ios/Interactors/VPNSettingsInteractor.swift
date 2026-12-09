@@ -11,6 +11,7 @@
 import Foundation
 import MullvadREST
 import MullvadSettings
+import Services
 
 final class VPNSettingsInteractor {
     let tunnelManager: TunnelManager

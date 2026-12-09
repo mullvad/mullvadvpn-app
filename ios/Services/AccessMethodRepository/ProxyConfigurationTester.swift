@@ -14,16 +14,28 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 
+/// Type implementing access method proxy configuration testing.
+public protocol ProxyConfigurationTesterProtocol {
+    /// Start testing proxy configuration.
+    /// - Parameters:
+    ///   - configuration: a proxy configuration.
+    ///   - completion: a completion handler that receives `nil` upon success, otherwise the underlying error.
+    func start(configuration: PersistentAccessMethod, completion: @escaping @Sendable (Error?) -> Void)
+
+    /// Cancel testing proxy configuration.
+    func cancel()
+}
+
 /// A concrete implementation of an access method proxy configuration.
-class ProxyConfigurationTester: ProxyConfigurationTesterProtocol {
+public class ProxyConfigurationTester: ProxyConfigurationTesterProtocol {
     private var cancellable: MullvadTypes.Cancellable?
     private let apiProxy: APIQuerying
 
-    init(apiProxy: APIQuerying) {
+    public init(apiProxy: APIQuerying) {
         self.apiProxy = apiProxy
     }
 
-    func start(configuration: PersistentAccessMethod, completion: @escaping @Sendable (Error?) -> Void) {
+    public func start(configuration: PersistentAccessMethod, completion: @escaping @Sendable (Error?) -> Void) {
         cancellable = apiProxy.checkApiAvailability(retryStrategy: .noRetry, accessMethod: configuration) { success in
             switch success {
             case .success: completion(nil)
@@ -32,7 +44,7 @@ class ProxyConfigurationTester: ProxyConfigurationTesterProtocol {
         }
     }
 
-    func cancel() {
+    public func cancel() {
         cancellable?.cancel()
         cancellable = nil
     }

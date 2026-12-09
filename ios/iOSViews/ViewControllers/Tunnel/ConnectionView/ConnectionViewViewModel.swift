@@ -12,6 +12,7 @@ import Combine
 import MullvadREST
 import MullvadSettings
 import MullvadTypes
+import Services
 import SwiftUI
 
 class ConnectionViewViewModel: ObservableObject {

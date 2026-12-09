@@ -15,7 +15,7 @@ import MullvadTypes
 import Operations
 import UIKit
 
-protocol RelayCacheTrackerProtocol: RelayCacheTrackerProviding {
+public protocol RelayCacheTrackerProtocol: RelayCacheTrackerProviding {
     func startPeriodicUpdates()
     func stopPeriodicUpdates()
     func updateRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)?) -> Cancellable
@@ -24,9 +24,9 @@ protocol RelayCacheTrackerProtocol: RelayCacheTrackerProviding {
     func refreshCachedRelays() throws
 }
 
-final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
+public final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
     /// Relay update interval.
-    static let relayUpdateInterval: Duration = .hours(1)
+    public static let relayUpdateInterval: Duration = .hours(1)
 
     /// Tracker log.
     private let logger = Logger(label: "RelayCacheTracker")
@@ -54,7 +54,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
     /// Memory cache.
     private var cachedRelays: CachedRelays?
 
-    init(relayCache: RelayCacheProtocol, backgroundTaskProvider: BackgroundTaskProviding, apiProxy: APIQuerying) {
+    public init(relayCache: RelayCacheProtocol, backgroundTaskProvider: BackgroundTaskProviding, apiProxy: APIQuerying) {
         self.backgroundTaskProvider = backgroundTaskProvider
         self.apiProxy = apiProxy
         cache = relayCache
@@ -144,7 +144,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         )
     }
 
-    func startPeriodicUpdates() {
+    public func startPeriodicUpdates() {
         relayCacheLock.withLock {
             guard !isPeriodicUpdatesEnabled else { return }
 
@@ -158,7 +158,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func stopPeriodicUpdates() {
+    public func stopPeriodicUpdates() {
         relayCacheLock.withLock {
             guard isPeriodicUpdatesEnabled else { return }
 
@@ -171,19 +171,19 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func updateRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)? = nil)
+    public func updateRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)? = nil)
         -> Cancellable
     {
         performUpdate(shouldThrottle: true, completionHandler: completionHandler)
     }
 
-    func fetchRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)? = nil)
+    public func fetchRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)? = nil)
         -> Cancellable
     {
         performUpdate(shouldThrottle: false, completionHandler: completionHandler)
     }
 
-    func updateRelays() async throws -> RelaysFetchResult {
+    public func updateRelays() async throws -> RelaysFetchResult {
         try await withCheckedThrowingContinuation { continuation in
             _ = self.updateRelays { result in
                 continuation.resume(with: result)
@@ -191,7 +191,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func fetchRelays() async throws -> RelaysFetchResult {
+    public func fetchRelays() async throws -> RelaysFetchResult {
         try await withCheckedThrowingContinuation { continuation in
             _ = self.fetchRelays { result in
                 continuation.resume(with: result)
@@ -199,7 +199,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func getCachedRelays() throws -> CachedRelays {
+    public func getCachedRelays() throws -> CachedRelays {
         try relayCacheLock.withLock {
             if let cachedRelays {
                 return cachedRelays
@@ -209,7 +209,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func refreshCachedRelays() throws {
+    public func refreshCachedRelays() throws {
         let newCachedRelays = try cache.read()
 
         relayCacheLock.withLock {
@@ -217,7 +217,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
         }
     }
 
-    func getNextUpdateDate() -> Date {
+    public func getNextUpdateDate() -> Date {
         relayCacheLock.withLock {
             _getNextUpdateDate()
         }
@@ -334,7 +334,7 @@ final class RelayCacheTracker: RelayCacheTrackerProtocol, @unchecked Sendable {
 }
 
 /// Type describing the result of an attempt to fetch the new relay list from server.
-enum RelaysFetchResult: CustomStringConvertible {
+public enum RelaysFetchResult: CustomStringConvertible {
     /// Request to update relays was throttled.
     case throttled
 
@@ -344,7 +344,7 @@ enum RelaysFetchResult: CustomStringConvertible {
     /// Refreshed relays with new content.
     case newContent
 
-    var description: String {
+    public var description: String {
         switch self {
         case .throttled:
             return "throttled"
@@ -356,8 +356,8 @@ enum RelaysFetchResult: CustomStringConvertible {
     }
 }
 
-struct NoCachedRelaysError: LocalizedError {
-    var errorDescription: String? {
+public struct NoCachedRelaysError: LocalizedError {
+    public var errorDescription: String? {
         "Relay cache is empty."
     }
 }

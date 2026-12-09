@@ -11,6 +11,7 @@
 import MullvadREST
 import MullvadSettings
 import Routing
+import Services
 import UIKit
 
 class TunnelCoordinator: Coordinator, Presenting {

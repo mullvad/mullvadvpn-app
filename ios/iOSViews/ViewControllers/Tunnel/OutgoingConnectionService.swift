@@ -11,6 +11,7 @@
 import Foundation
 import MullvadLogging
 import Network
+import Services
 
 protocol OutgoingConnectionServiceHandling {
     func getOutgoingIPv4ConnectionInfo() async throws -> IPV4ConnectionData
