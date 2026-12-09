@@ -85,7 +85,6 @@ impl std::fmt::Display for ObfuscationProxyError {
 
 /// Create the obfuscation that reaches the ingress relay. It is used by the temporary devices
 /// that negotiate ephemeral peers, and then reused by the tunnel devices.
-/// Returns `None` if obfuscation is off.
 pub async fn create_obfuscation(
     params: &TunnelParameters,
 ) -> Result<RunningObfuscation, ObfuscationProxyError> {
