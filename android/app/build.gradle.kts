@@ -528,6 +528,7 @@ dependencies {
     implementation(libs.arrow)
     implementation(libs.arrow.optics)
     implementation(libs.arrow.resilience)
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.constrainlayout)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)

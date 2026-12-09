@@ -36,5 +36,4 @@ android {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.coresplashscreen)
-    implementation(libs.compose.ui)
 }

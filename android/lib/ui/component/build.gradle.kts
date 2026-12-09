@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.mullvad.android.library)
-    alias(libs.plugins.compose)
+    alias(libs.plugins.mullvad.android.library.compose)
     alias(libs.plugins.kotlin.parcelize)
 }
 
@@ -23,13 +23,9 @@ dependencies {
     implementation(projects.lib.navigation)
 
     implementation(libs.arrow)
-    implementation(libs.compose.material3)
-    implementation(libs.compose.ui)
-    implementation(libs.compose.ui.tooling)
-    implementation(libs.compose.ui.tooling.preview)
-    implementation(libs.compose.constrainlayout)
     implementation(libs.kermit)
     implementation(libs.kotlin.stdlib)
+    implementation(libs.compose.constrainlayout)
     implementation(libs.compose.icons.extended)
     implementation(libs.androidx.animation)
     implementation(libs.androidx.core)

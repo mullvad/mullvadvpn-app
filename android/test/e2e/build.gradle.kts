@@ -110,6 +110,7 @@ dependencies {
     androidTestUtil(libs.androidx.test.orchestrator)
 
     // Needed or else the app crashes when launched
+    implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
 
     // Need these for forcing later versions of dependencies
