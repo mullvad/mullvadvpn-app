@@ -10,7 +10,6 @@ pub(crate) mod tun_device;
 use std::{
     io,
     net::{IpAddr, SocketAddr},
-    pin::pin,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -36,7 +35,7 @@ use talpid_netstack::{
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
 };
 use talpid_tunnel_config_client::negotiation::{
-    self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
+    Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
     negotiate_ephemeral_peers,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
@@ -49,7 +48,7 @@ use tunnel_obfuscation::{
     multiplexer::Transport,
 };
 
-use crate::tunnel_adapter::{obfuscation::obfuscation_settings, params::ObfuscationParameters};
+use crate::tunnel_adapter::obfuscation::obfuscation_settings;
 
 use self::monitor::{ConnectivityMonitor, TunnelStats, TunnelStatus};
 use self::obfuscation::{ObfuscatingTransports, create_obfuscation};
@@ -204,16 +203,17 @@ impl ActiveConnection {
     /// Replace the obfuscation proxy and point the ingress device at the new one.
     /// No-op when obfuscation need not rebind sockets.
     async fn restart_obfuscation(&mut self) -> Result<(), TunnelError> {
-        self.obfuscation.replace(None).await;
-        let obfuscation = create_obfuscation(&self.params)
-            .await
-            .map_err(TunnelError::ObfuscationProxyError)?;
-        self.obfuscation
-            .replace(obfuscation.map(|obfuscation| {
-                obfuscation.with_client_public_key(self.ingress_public_key.clone())
-            }))
-            .await;
-        Ok(())
+        // self.obfuscation.replace(None).await;
+        // let obfuscation = create_obfuscation(&self.params)
+        //     .await
+        //     .map_err(TunnelError::ObfuscationProxyError)?;
+        // self.obfuscation
+        //     .replace(obfuscation.map(|obfuscation| {
+        //         obfuscation.with_client_public_key(self.ingress_public_key.clone())
+        //     }))
+        //     .await;
+        // Ok(())
+        todo!()
     }
 
     async fn stats(&self) -> TunnelStats {
@@ -466,10 +466,10 @@ impl IosTunnelAdapter {
             .map(|t| tunnel_obfuscation::multiplexer::Transport::Direct(*t))
             .collect::<Vec<_>>();
 
-        if let Some(obs) =
+        for obfuscation in
             obfuscation_settings(&params).map_err(TunnelError::ObfuscationProxyError)?
         {
-            transports.push(Transport::Obfuscated(obs));
+            transports.push(Transport::Obfuscated(obfuscation));
         }
 
         let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(

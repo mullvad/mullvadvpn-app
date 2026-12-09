@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use ipnetwork::IpNetwork;
 
+use crate::tunnel_adapter::params::ObfuscationKind;
+
 use super::{
     BoundUdpTransports, IosTunnelAdapter, ObfuscationProxyError, PeerParameters,
     TunnelCallbackHandler, TunnelError, TunnelParameters, params::ObfuscationParameters,
@@ -50,12 +52,17 @@ pub struct GotaTunConfig {
     /// Enable DAITA.
     pub enable_daita: bool,
     /// Obfuscation method for the ingress relay.
-    pub obfuscation: GotaTunObfuscation,
+    pub obfuscation: Vec<GotaTunObfuscation>,
 }
 
 /// Obfuscation method applied to the ingress relay connection.
+#[derive(uniffi::Record)]
+pub struct GotaTunObfuscation {
+    endpoints: Vec<String>,
+    kind: GotaTunObfuscationKind,
+}
 #[derive(uniffi::Enum)]
-pub enum GotaTunObfuscation {
+pub enum GotaTunObfuscationKind {
     Off,
     UdpOverTcp,
     Shadowsocks,
@@ -237,16 +244,20 @@ fn build_peer(
 fn build_obfuscation(
     obfuscation: GotaTunObfuscation,
 ) -> Result<ObfuscationParameters, GotaTunFfiError> {
-    Ok(match obfuscation {
-        GotaTunObfuscation::Off => ObfuscationParameters::Off,
-        GotaTunObfuscation::UdpOverTcp => ObfuscationParameters::UdpOverTcp,
-        GotaTunObfuscation::Shadowsocks => ObfuscationParameters::Shadowsocks,
-        GotaTunObfuscation::Quic { hostname, token } => {
-            ObfuscationParameters::Quic { hostname, token }
+    let kind = match obfuscation.kind {
+        GotaTunObfuscationKind::Off => ObfuscationKind::Off,
+        GotaTunObfuscationKind::UdpOverTcp => ObfuscationKind::UdpOverTcp,
+        GotaTunObfuscationKind::Shadowsocks => ObfuscationKind::Shadowsocks,
+        GotaTunObfuscationKind::Quic { hostname, token } => {
+            ObfuscationKind::Quic { hostname, token }
         }
-        GotaTunObfuscation::Lwo { server_public_key } => ObfuscationParameters::Lwo {
+        GotaTunObfuscationKind::Lwo { server_public_key } => ObfuscationKind::Lwo {
             server_public_key: key32(&server_public_key, "LWO server public key")?,
         },
+    };
+    Ok(ObfuscationParameters {
+        endpoints: obfuscation.endpoints,
+        parameters: kind,
     })
 }
 
@@ -273,6 +284,11 @@ fn build_tunnel_parameters(
         })
         .transpose()?;
 
+    let mut obfuscations = Vec::new();
+    for obfuscation in config.obfuscation {
+        obfuscations.push(build_obfuscation(obfuscation)?);
+    }
+
     Ok(TunnelParameters {
         tun_fd,
         private_key: key32(&config.private_key, "private key")?,
@@ -285,6 +301,6 @@ fn build_tunnel_parameters(
         establish_timeout_secs: config.establish_timeout_secs,
         enable_pq: config.enable_pq,
         enable_daita: config.enable_daita,
-        obfuscation: build_obfuscation(config.obfuscation)?,
+        obfuscation: obfuscations,
     })
 }

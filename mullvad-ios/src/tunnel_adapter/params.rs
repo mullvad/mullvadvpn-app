@@ -1,5 +1,5 @@
 use std::{
-    net::{Ipv4Addr, Ipv6Addr, SocketAddr},
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6},
     time::Duration,
 };
 
@@ -22,7 +22,7 @@ pub struct TunnelParameters {
     pub establish_timeout_secs: u32,
     pub enable_pq: bool,
     pub enable_daita: bool,
-    pub obfuscation: ObfuscationParameters,
+    pub obfuscation: Vec<ObfuscationParameters>,
 }
 
 impl TunnelParameters {
@@ -58,12 +58,17 @@ pub struct PeerParameters {
 
 /// Obfuscation configuration for the tunnel.
 #[cfg_attr(test, derive(Debug))]
-pub enum ObfuscationParameters {
+pub enum ObfuscationKind {
     Off,
     UdpOverTcp,
     Shadowsocks,
     Quic { hostname: String, token: String },
     Lwo { server_public_key: [u8; 32] },
+}
+#[cfg_attr(test, derive(Debug))]
+pub struct ObfuscationParameters {
+    pub endpoints: Vec<String>,
+    pub parameters: ObfuscationKind,
 }
 
 #[cfg(test)]
@@ -91,7 +96,7 @@ pub(crate) mod tests {
             establish_timeout_secs: 4,
             enable_pq: false,
             enable_daita: false,
-            obfuscation: ObfuscationParameters::Off,
+            obfuscation: Vec::new(),
         }
     }
 

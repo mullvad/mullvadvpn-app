@@ -2736,7 +2736,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
     /**
      * Obfuscation method for the ingress relay.
      */
-    public let obfuscation: GotaTunObfuscation
+    public let obfuscation: [GotaTunObfuscation]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2773,7 +2773,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
          */enableDaita: Bool, 
         /**
          * Obfuscation method for the ingress relay.
-         */obfuscation: GotaTunObfuscation) {
+         */obfuscation: [GotaTunObfuscation]) {
         self.privateKey = privateKey
         self.ipv4Address = ipv4Address
         self.ipv6Address = ipv6Address
@@ -2813,7 +2813,7 @@ public struct FfiConverterTypeGotaTunConfig: FfiConverterRustBuffer {
                 establishTimeoutSecs: FfiConverterUInt32.read(from: &buf), 
                 enablePq: FfiConverterBool.read(from: &buf), 
                 enableDaita: FfiConverterBool.read(from: &buf), 
-                obfuscation: FfiConverterTypeGotaTunObfuscation.read(from: &buf)
+                obfuscation: FfiConverterSequenceTypeGotaTunObfuscation.read(from: &buf)
         )
     }
 
@@ -2828,7 +2828,7 @@ public struct FfiConverterTypeGotaTunConfig: FfiConverterRustBuffer {
         FfiConverterUInt32.write(value.establishTimeoutSecs, into: &buf)
         FfiConverterBool.write(value.enablePq, into: &buf)
         FfiConverterBool.write(value.enableDaita, into: &buf)
-        FfiConverterTypeGotaTunObfuscation.write(value.obfuscation, into: &buf)
+        FfiConverterSequenceTypeGotaTunObfuscation.write(value.obfuscation, into: &buf)
     }
 }
 
@@ -2845,6 +2845,63 @@ public func FfiConverterTypeGotaTunConfig_lift(_ buf: RustBuffer) throws -> Gota
 #endif
 public func FfiConverterTypeGotaTunConfig_lower(_ value: GotaTunConfig) -> RustBuffer {
     return FfiConverterTypeGotaTunConfig.lower(value)
+}
+
+
+/**
+ * Obfuscation method applied to the ingress relay connection.
+ */
+public struct GotaTunObfuscation: Equatable, Hashable, Codable {
+    public let endpoints: [String]
+    public let kind: GotaTunObfuscationKind
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(endpoints: [String], kind: GotaTunObfuscationKind) {
+        self.endpoints = endpoints
+        self.kind = kind
+    }
+
+    
+
+    
+}
+
+#if compiler(>=6)
+extension GotaTunObfuscation: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscation {
+        return
+            try GotaTunObfuscation(
+                endpoints: FfiConverterSequenceString.read(from: &buf), 
+                kind: FfiConverterTypeGotaTunObfuscationKind.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GotaTunObfuscation, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.endpoints, into: &buf)
+        FfiConverterTypeGotaTunObfuscationKind.write(value.kind, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGotaTunObfuscation_lift(_ buf: RustBuffer) throws -> GotaTunObfuscation {
+    return try FfiConverterTypeGotaTunObfuscation.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGotaTunObfuscation_lower(_ value: GotaTunObfuscation) -> RustBuffer {
+    return FfiConverterTypeGotaTunObfuscation.lower(value)
 }
 
 
@@ -3321,11 +3378,8 @@ public func FfiConverterTypeGotaTunFfiError_lower(_ value: GotaTunFfiError) -> R
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
-/**
- * Obfuscation method applied to the ingress relay connection.
- */
 
-public enum GotaTunObfuscation: Equatable, Hashable, Codable {
+public enum GotaTunObfuscationKind: Equatable, Hashable, Codable {
     
     case off
     case udpOverTcp
@@ -3342,16 +3396,16 @@ public enum GotaTunObfuscation: Equatable, Hashable, Codable {
 }
 
 #if compiler(>=6)
-extension GotaTunObfuscation: Sendable {}
+extension GotaTunObfuscationKind: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
-    typealias SwiftType = GotaTunObfuscation
+public struct FfiConverterTypeGotaTunObfuscationKind: FfiConverterRustBuffer {
+    typealias SwiftType = GotaTunObfuscationKind
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscation {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscationKind {
         let variant: Int32 = try readInt(&buf)
         switch variant {
         
@@ -3371,7 +3425,7 @@ public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
         }
     }
 
-    public static func write(_ value: GotaTunObfuscation, into buf: inout [UInt8]) {
+    public static func write(_ value: GotaTunObfuscationKind, into buf: inout [UInt8]) {
         switch value {
         
         
@@ -3405,15 +3459,15 @@ public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lift(_ buf: RustBuffer) throws -> GotaTunObfuscation {
-    return try FfiConverterTypeGotaTunObfuscation.lift(buf)
+public func FfiConverterTypeGotaTunObfuscationKind_lift(_ buf: RustBuffer) throws -> GotaTunObfuscationKind {
+    return try FfiConverterTypeGotaTunObfuscationKind.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lower(_ value: GotaTunObfuscation) -> RustBuffer {
-    return FfiConverterTypeGotaTunObfuscation.lower(value)
+public func FfiConverterTypeGotaTunObfuscationKind_lower(_ value: GotaTunObfuscationKind) -> RustBuffer {
+    return FfiConverterTypeGotaTunObfuscationKind.lower(value)
 }
 
 
@@ -3932,6 +3986,31 @@ fileprivate struct FfiConverterSequenceTypeAccessMethodSettingWrapper: FfiConver
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeAccessMethodSettingWrapper.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGotaTunObfuscation: FfiConverterRustBuffer {
+    typealias SwiftType = [GotaTunObfuscation]
+
+    public static func write(_ value: [GotaTunObfuscation], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGotaTunObfuscation.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GotaTunObfuscation] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GotaTunObfuscation]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGotaTunObfuscation.read(from: &buf))
         }
         return seq
     }
