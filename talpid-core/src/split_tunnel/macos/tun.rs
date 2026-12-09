@@ -12,10 +12,12 @@ use gotatun::packet::{Ip, Packet};
 use libc::{AF_INET, AF_INET6};
 use pcap::PacketCodec;
 use std::{
+    collections::VecDeque,
     ffi::c_uint,
     io::Write,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     sync::{Arc, Mutex},
+    time::Duration,
 };
 use talpid_netstack::{
     connection_tracker::ConnectionTracker,
@@ -23,10 +25,20 @@ use talpid_netstack::{
 };
 use talpid_tunnel::split_tunnel::{PacketRedirect, RedirectGuard};
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
-use tokio::{io::AsyncReadExt, sync::broadcast};
+use tokio::{
+    io::AsyncReadExt,
+    sync::{broadcast, watch},
+    time::Instant,
+};
 use zerocopy::IntoBytes;
 
 const DEFAULT_BUFFER_SIZE: c_uint = 16 * 1024 * 1024;
+/// Maximum time that a packet is held when its routing decision is [RoutingDecision::Defer].
+/// The process monitor usually learns about a new process within a few hundred milliseconds.
+const MAX_DEFER_DURATION: Duration = Duration::from_secs(2);
+/// Maximum number of packets held at once when their routing decision is
+/// [RoutingDecision::Defer]. Packets beyond this are dropped.
+const MAX_DEFERRED_PACKETS: usize = 1024;
 const ETHERNET_HEADER_LEN: usize = 14;
 const ETHERTYPE_IPV4: u16 = 0x0800;
 const ETHERTYPE_IPV6: u16 = 0x86dd;
@@ -72,6 +84,17 @@ pub enum RoutingDecision {
     VpnTunnel,
     /// Drop the packet
     Drop,
+    /// The decision cannot be made yet. Hold on to the packet and classify it again once
+    /// [Classifier::updates] changes, for at most [MAX_DEFER_DURATION].
+    Defer,
+}
+
+/// Decides what to do with each outbound packet
+pub struct Classifier {
+    /// Classify an outbound packet
+    pub classify: ClassifyFn,
+    /// Changed whenever a deferred decision may have become possible
+    pub updates: watch::Receiver<()>,
 }
 
 /// VPN tunnel interface details
@@ -95,7 +118,7 @@ pub struct SplitTunnelHandle {
     /// Task that handles incoming packets
     ingress_task: tokio::task::JoinHandle<()>,
     /// Task that handles outgoing packets. On completion, it returns a handle for the pktap, as
-    /// well as the function used to classify packets
+    /// well as the classifier
     egress_task: tokio::task::JoinHandle<Result<EgressResult, Error>>,
     /// Keeps the VPN tunnel from sending packets that it reads from the tunnel interface
     redirect_guard: RedirectGuard,
@@ -136,50 +159,45 @@ impl SplitTunnelHandle {
             pktap_stream,
             default_interface,
             vpn_interface,
-            egress_completion.classify,
+            egress_completion.classifier,
         );
         drop(self.redirect_guard);
         handle
     }
 }
 
-/// Handle all packets routed to the VPN tunnel interface using `classify`.
-///
-/// # Note
-///
-/// `classify` receives an Ethernet frame. The Ethernet header is not valid at this point, however.
-/// Only the IP header and payload are.
+/// Handle all packets routed to the VPN tunnel interface using `classifier`.
 pub fn create_split_tunnel(
     default_interface: DefaultInterface,
     vpn_interface: VpnInterface,
-    classify: ClassifyFn,
+    classifier: Classifier,
 ) -> Result<SplitTunnelHandle, Error> {
     let pktap_stream = capture_outbound_packets(&vpn_interface.name)?;
     redirect_packets_for_pktap_stream(
         Box::pin(pktap_stream),
         default_interface,
         vpn_interface,
-        classify,
+        classifier,
     )
 }
 
 type PktapStream = std::pin::Pin<Box<dyn Stream<Item = Result<PktapPacket, Error>> + Send>>;
 /// A function that is used to classify whether packets should be VPN-tunneled or excluded
-type ClassifyFn = Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>;
-
-/// Monitor outgoing traffic on the VPN tunnel interface using `pktap_stream`. A routing decision
-/// is made for each packet using `classify`. Based on this, a packet is passed on to the VPN
-/// tunnel, forced out on `default_interface`, or dropped.
 ///
 /// # Note
 ///
-/// `classify` receives an Ethernet frame. The Ethernet header is not valid at this point, however.
-/// Only the IP header and payload are.
+/// The function receives an Ethernet frame. The Ethernet header is not valid at this point,
+/// however. Only the IP header and payload are.
+pub type ClassifyFn = Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>;
+
+/// Monitor outgoing traffic on the VPN tunnel interface using `pktap_stream`. A routing decision
+/// is made for each packet using `classifier`. Based on this, a packet is passed on to the VPN
+/// tunnel, forced out on `default_interface`, or dropped.
 fn redirect_packets_for_pktap_stream(
     pktap_stream: PktapStream,
     default_interface: DefaultInterface,
     vpn_interface: VpnInterface,
-    classify: ClassifyFn,
+    classifier: Classifier,
 ) -> Result<SplitTunnelHandle, Error> {
     let (default_stream, default_write, read_buffer_size) = open_default_bpf(&default_interface)?;
 
@@ -200,7 +218,7 @@ fn redirect_packets_for_pktap_stream(
     let egress_abort_rx = abort_tx.subscribe();
     let egress_task = tokio::spawn(run_egress_task(
         pktap_stream,
-        classify,
+        classifier,
         default_interface,
         default_write,
         vpn_interface,
@@ -284,54 +302,84 @@ async fn run_ingress_task(
 /// Arguments to `run_egress_task` that are returned when the function succeeds
 struct EgressResult {
     pktap_stream: PktapStream,
-    classify: ClassifyFn,
+    classifier: Classifier,
 }
 
 /// Read outgoing packets and send them out on either the default interface or VPN interface,
-/// based on the result of `classify`.
+/// based on the result of `classifier`. Packets whose decision is deferred are held until it can
+/// be made, without letting later packets that can be decided overtake them.
 async fn run_egress_task(
     mut pktap_stream: PktapStream,
-    classify: ClassifyFn,
+    mut classifier: Classifier,
     default_interface: DefaultInterface,
     mut default_write: bpf::WriteHalf,
     vpn_interface: VpnInterface,
     connection_tracker: Arc<Mutex<ConnectionTracker>>,
     mut abort_rx: broadcast::Receiver<()>,
 ) -> Result<EgressResult, Error> {
+    let mut deferred = DeferredPackets::default();
+    let mut send = |decision, mut packet: PktapPacket| {
+        send_packet(
+            decision,
+            &mut packet,
+            &default_interface,
+            &mut default_write,
+            &vpn_interface,
+            connection_tracker.as_ref(),
+        )
+    };
+
     loop {
+        let next_deadline = deferred.next_deadline();
         tokio::select! {
             biased; Ok(()) | Err(_) = abort_rx.recv() => {
                 log::debug!("stopping packet processing");
-                break Ok(EgressResult { pktap_stream, classify });
+                break Ok(EgressResult { pktap_stream, classifier });
+            }
+            Ok(()) = classifier.updates.changed(), if !deferred.is_empty() => {
+                deferred.retry(Instant::now(), &classifier.classify, &mut send);
+            }
+            () = sleep_until_deadline(next_deadline), if next_deadline.is_some() => {
+                deferred.retry(Instant::now(), &classifier.classify, &mut send);
             }
             packet = pktap_stream.next() => {
-                let mut packet = packet.ok_or_else(|| {
+                let packet = packet.ok_or_else(|| {
                     log::debug!("packet stream closed");
                     Error::PktapStreamStopped
                 })??;
 
-                classify_and_send(
-                    &classify,
-                    &mut packet,
-                    &default_interface,
-                    &mut default_write,
-                    &vpn_interface,
-                    connection_tracker.as_ref(),
-                )
+                let now = Instant::now();
+                let decision = (classifier.classify)(&packet);
+
+                // If the new packet was classified using updated state, the deferred packets
+                // could be decided too. They must go first, since they may belong to the same
+                // flow. `updates` is guaranteed to have changed by now if the state did.
+                if !deferred.is_empty() && classifier.updates.has_changed().unwrap_or(false) {
+                    classifier.updates.mark_unchanged();
+                    deferred.retry(now, &classifier.classify, &mut send);
+                }
+
+                match decision {
+                    RoutingDecision::Defer => {
+                        log::trace!("Deferring packet from pid {}", packet.header.pth_pid);
+                        deferred.push(now, packet, &mut send);
+                    }
+                    decision => send(decision, packet),
+                }
             }
         }
     }
 }
 
-fn classify_and_send(
-    classify: &ClassifyFn,
+fn send_packet(
+    decision: RoutingDecision,
     packet: &mut PktapPacket,
     default_interface: &DefaultInterface,
     default_write: &mut bpf::WriteHalf,
     vpn_interface: &VpnInterface,
     connection_tracker: &Mutex<ConnectionTracker>,
 ) {
-    match classify(packet) {
+    match decision {
         RoutingDecision::DefaultInterface => match packet.ip.header.version() {
             4 => {
                 let Some(ref addrs) = default_interface.v4_addrs else {
@@ -419,6 +467,75 @@ fn classify_and_send(
         RoutingDecision::Drop => {
             log::trace!("Dropped packet from pid {}", packet.header.pth_pid);
         }
+        RoutingDecision::Defer => {
+            log::error!(
+                "Dropped packet from pid {}: decision was never made",
+                packet.header.pth_pid
+            );
+        }
+    }
+}
+
+async fn sleep_until_deadline(deadline: Option<Instant>) {
+    match deadline {
+        Some(deadline) => tokio::time::sleep_until(deadline).await,
+        None => std::future::pending().await,
+    }
+}
+
+/// Packets whose routing decision was [RoutingDecision::Defer], in the order they were sent
+struct DeferredPackets<T> {
+    /// Packets along with the time at which they are given up on
+    packets: VecDeque<(Instant, T)>,
+}
+
+impl<T> Default for DeferredPackets<T> {
+    fn default() -> Self {
+        Self {
+            packets: VecDeque::new(),
+        }
+    }
+}
+
+impl<T> DeferredPackets<T> {
+    fn is_empty(&self) -> bool {
+        self.packets.is_empty()
+    }
+
+    /// Return when the oldest packet should be given up on
+    fn next_deadline(&self) -> Option<Instant> {
+        self.packets.front().map(|(deadline, _)| *deadline)
+    }
+
+    /// Hold on to `packet` for at most [MAX_DEFER_DURATION]. If [MAX_DEFERRED_PACKETS] are
+    /// already held, `packet` is passed to `send` with [RoutingDecision::Drop] instead.
+    fn push(&mut self, now: Instant, packet: T, send: &mut impl FnMut(RoutingDecision, T)) {
+        if self.packets.len() >= MAX_DEFERRED_PACKETS {
+            send(RoutingDecision::Drop, packet);
+            return;
+        }
+        self.packets.push_back((now + MAX_DEFER_DURATION, packet));
+    }
+
+    /// Classify all held packets again, in order. Pass those that can now be decided, and those
+    /// held past their deadline, to `send`. The latter are dropped.
+    fn retry(
+        &mut self,
+        now: Instant,
+        classify: impl Fn(&T) -> RoutingDecision,
+        send: &mut impl FnMut(RoutingDecision, T),
+    ) {
+        let mut still_deferred = VecDeque::new();
+        for (deadline, packet) in self.packets.drain(..) {
+            match classify(&packet) {
+                RoutingDecision::Defer if now < deadline => {
+                    still_deferred.push_back((deadline, packet))
+                }
+                RoutingDecision::Defer => send(RoutingDecision::Drop, packet),
+                decision => send(decision, packet),
+            }
+        }
+        self.packets = still_deferred;
     }
 }
 
@@ -696,6 +813,94 @@ mod tests {
     use std::net::SocketAddr;
     use talpid_netstack::packet::test_utils::{checksums_are_valid, udp_packet};
     use talpid_tunnel::split_tunnel::packet_redirect;
+
+    /// A deferred packet: the pid that sent it, and a sequence number
+    type FakePacket = (i32, u32);
+
+    /// Classify packets from pids in `known` as [RoutingDecision::VpnTunnel], and defer the rest
+    fn classify_known(known: &[i32]) -> impl Fn(&FakePacket) -> RoutingDecision {
+        move |(pid, _)| {
+            if known.contains(pid) {
+                RoutingDecision::VpnTunnel
+            } else {
+                RoutingDecision::Defer
+            }
+        }
+    }
+
+    /// Retry `deferred` and return the sequence numbers that were sent, and those that were
+    /// dropped
+    fn retry(
+        deferred: &mut DeferredPackets<FakePacket>,
+        now: Instant,
+        known: &[i32],
+    ) -> (Vec<u32>, Vec<u32>) {
+        let (mut sent, mut dropped) = (vec![], vec![]);
+        deferred.retry(now, classify_known(known), &mut |decision, (_, seq)| {
+            match decision {
+                RoutingDecision::Drop => dropped.push(seq),
+                _ => sent.push(seq),
+            }
+        });
+        (sent, dropped)
+    }
+
+    fn push(deferred: &mut DeferredPackets<FakePacket>, now: Instant, packet: FakePacket) {
+        deferred.push(now, packet, &mut |_, _| panic!("unexpected drop"));
+    }
+
+    #[test]
+    fn deferred_packets_are_sent_in_order_once_known() {
+        let now = Instant::now();
+        let mut deferred = DeferredPackets::default();
+        push(&mut deferred, now, (1, 0));
+        push(&mut deferred, now, (2, 1));
+        push(&mut deferred, now, (1, 2));
+
+        assert_eq!(retry(&mut deferred, now, &[]), (vec![], vec![]));
+        assert_eq!(retry(&mut deferred, now, &[1]), (vec![0, 2], vec![]));
+        assert_eq!(deferred.packets.len(), 1);
+        assert_eq!(retry(&mut deferred, now, &[1, 2]), (vec![1], vec![]));
+        assert!(deferred.is_empty());
+    }
+
+    #[test]
+    fn deferred_packets_are_dropped_after_deadline() {
+        let now = Instant::now();
+        let mut deferred = DeferredPackets::default();
+        push(&mut deferred, now, (1, 0));
+        push(&mut deferred, now + MAX_DEFER_DURATION / 2, (1, 1));
+        assert_eq!(deferred.next_deadline(), Some(now + MAX_DEFER_DURATION));
+
+        assert_eq!(
+            retry(&mut deferred, now + MAX_DEFER_DURATION, &[]),
+            (vec![], vec![0])
+        );
+        assert_eq!(
+            deferred.next_deadline(),
+            Some(now + MAX_DEFER_DURATION / 2 + MAX_DEFER_DURATION)
+        );
+        // A packet that can be decided is sent even after its deadline
+        assert_eq!(
+            retry(&mut deferred, now + 2 * MAX_DEFER_DURATION, &[1]),
+            (vec![1], vec![])
+        );
+    }
+
+    #[test]
+    fn deferred_packets_beyond_limit_are_dropped() {
+        let now = Instant::now();
+        let mut deferred = DeferredPackets::default();
+        for seq in 0..MAX_DEFERRED_PACKETS {
+            push(&mut deferred, now, (1, u32::try_from(seq).unwrap()));
+        }
+        let mut dropped = None;
+        deferred.push(now, (1, u32::MAX), &mut |decision, packet| {
+            dropped = Some((decision, packet))
+        });
+        assert!(matches!(dropped, Some((RoutingDecision::Drop, (1, u32::MAX)))));
+        assert_eq!(deferred.packets.len(), MAX_DEFERRED_PACKETS);
+    }
 
     #[test]
     fn return_traffic_is_redirected_to_vpn_address() {
