@@ -13,7 +13,7 @@ import SystemConfiguration
 import UIKit
 import XCTest
 
-class FirewallClient: TestRouterAPIClient {
+class FirewallClient: TestRouterAPIClient, @unchecked Sendable {
     let testDeviceIdentifier = Bundle(for: FirewallClient.self).infoDictionary?["TestDeviceIdentifier"] as! String
 
     lazy var sessionIdentifier = {
@@ -101,17 +101,21 @@ class FirewallClient: TestRouterAPIClient {
 
         dataTask.resume()
 
-        let waitResult = XCTWaiter.wait(for: [completionHandlerInvokedExpectation], timeout: 5)
+        /// Guarantee that failing to remove the firewall does not cancel the rest of a `tearDown` sequence
+        XCTExpectFailure("Failed to remove firewall rules, next tests might not run as expected", options: .nonStrict())
+        {
+            let waitResult = XCTWaiter.wait(for: [completionHandlerInvokedExpectation], timeout: 5)
 
-        if waitResult != .completed {
-            XCTFail("Failed to remove firewall rules - timeout")
-        } else {
-            if let response = requestResponse as? HTTPURLResponse, response.statusCode != 200 {
-                XCTFail("Failed to remove firewall rules - unexpected server response")
-            }
+            if waitResult != .completed {
+                XCTFail("Failed to remove firewall rules - timeout")
+            } else {
+                if let response = requestResponse as? HTTPURLResponse, response.statusCode != 200 {
+                    XCTFail("Failed to remove firewall rules - unexpected server response")
+                }
 
-            if let error = requestError {
-                XCTFail("Failed to remove firewall rules - encountered error \(error.localizedDescription)")
+                if let error = requestError {
+                    XCTFail("Failed to remove firewall rules - encountered error \(error.localizedDescription)")
+                }
             }
         }
     }

@@ -12,6 +12,12 @@ import XCTest
 
 @available(iOS 26.0, *)
 class PaymentTests: LoggedOutUITestCase {
+
+    override func tearDown() async throws {
+        FirewallClient().removeRules()
+        try await super.tearDown()
+    }
+
     func testMakeInAppPurchaseOnAccountScreen() async throws {
         let accountNumberWithTime = await getAccountWithTime()
         let accountExpiry = try mullvadAPIWrapper.getAccountExpiry(accountNumberWithTime)
@@ -97,14 +103,12 @@ class PaymentTests: LoggedOutUITestCase {
         throw XCTSkip(
             "This test is not working properly, check whether the correct API endpoint is blocked when debugging it")
         let firewallAPIClient = FirewallClient()
-        firewallAPIClient.removeRules()
 
         let accountNumberWithTime = await getAccountWithTime()
         let accountExpiry = try mullvadAPIWrapper.getAccountExpiry(accountNumberWithTime)
 
         addTeardownBlock {
             await self.deleteTemporaryAccountWithTime(accountNumber: accountNumberWithTime)
-            firewallAPIClient.removeRules()
         }
 
         disableAccessMethods([.accessMethodBridgesCell, .accessMethodEncryptedDNSCell, .accessMethodDomainFrontingCell])
