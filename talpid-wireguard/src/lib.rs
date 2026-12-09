@@ -450,26 +450,15 @@ impl WireguardMonitor {
     /// notable differences:
     /// - No routes are configured on android. Android applies the routes of a new tunnel interface
     ///   asynchronously, so they are waited for before the connectivity check.
-    /// - The tunnel device is opened before ephemeral peers are negotiated, since it keeps traffic
-    ///   from leaking while connecting.
     #[cfg(target_os = "android")]
     pub fn start(
         params: &TunnelParameters,
         args: TunnelArgs<'_>,
         _log_path: Option<&Path>,
     ) -> Result<WireguardMonitor> {
-        let route_mtu = args
-            .runtime
-            .block_on(get_route_mtu(params, &args.route_manager));
-
         // TODO: previously, we didn't account for userspace multihop on android.
         // but it seems correct to do so.
         let userspace_multihop = true;
-
-        let tunnel_mtu = calculate_tunnel_mtu(route_mtu, params, userspace_multihop);
-        let obfuscation_mtu = route_mtu;
-        let mut config = Config::from_parameters(params, tunnel_mtu, obfuscation_mtu)
-            .map_err(Error::WireguardConfigError)?;
 
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();
 
@@ -479,14 +468,9 @@ impl WireguardMonitor {
             args.tun_provider.clone(),
         );
 
-        // TODO: Why is this step done before the multiplexer is run on Android?
-        // Android always uses GotaTun (userspace WireGuard), which applies the obfuscation
-        // itself. See `MaybeObfuscatingTransportFactory`.
-        config.mtu = mtu_with_obfuscation_overhead(params, &config);
-
         let (cancel_token, cancel_receiver) = connectivity::CancelToken::new();
         let mut connectivity_monitor = connectivity::Check::new(
-            config.ipv4_gateway,
+            params.connection.ipv4_gateway,
             args.retry_attempt,
             cancel_receiver.clone(),
         )
@@ -496,11 +480,7 @@ impl WireguardMonitor {
             .block_on(args.route_manager.clear_route_cache())
             .map_err(|e| TunnelError::FatalStartWireguardError(Box::new(e)))?;
 
-        // Nothing reads from the tunnel device until GotaTun is started, so traffic is held back in
-        // it until ephemeral peers have been negotiated.
-        let tun = gotatun::open_tun(&config, args.tun_provider.clone())?;
-        let is_new_tun = tun.is_new();
-        let route_manager = args.route_manager;
+        let route_manager = args.route_manager.clone();
         let tun_provider = Arc::clone(&args.tun_provider);
 
         let tunnel = Arc::new(AsyncMutex::new(None));
@@ -516,16 +496,17 @@ impl WireguardMonitor {
             pinger_stop_sender: cancel_token,
         };
 
+        let params = params.clone();
         let tunnel_fut = async move {
-            // TODO: Fix android. Don't forget to set nogatiated peers
+            let route_mtu = get_route_mtu(&params, &args.route_manager).await;
+
             let IngressConnection {
-                config,
                 obfuscation,
                 selected_obfuscation,
-                daita,
+                negotiated_peers,
             } = tokio::time::timeout(
                 INGRESS_CONNECT_TIMEOUT,
-                connect_to_ingress(config, args.retry_attempt, &bypass),
+                connect_to_ingress(&params, args.retry_attempt, route_mtu, &bypass),
             )
             .await
             .unwrap_or_else(|_| {
@@ -534,6 +515,25 @@ impl WireguardMonitor {
                 );
                 Err(CloseMsg::EphemeralPeerNegotiationTimeout)
             })?;
+
+            let tunnel_mtu =
+                calculate_tunnel_mtu(route_mtu, &params, userspace_multihop, &obfuscation);
+            let mut config = Config::from_parameters(&params, tunnel_mtu)
+                .map_err(|e| CloseMsg::SetupError(Error::WireguardConfigError(e)))?;
+            let mut daita = None;
+            if let Some(negotiated_peers) = negotiated_peers {
+                config = config.with_ephemeral_keys(
+                    negotiated_peers.private_key,
+                    negotiated_peers.ingress_psk,
+                    negotiated_peers.exit_psk,
+                );
+                daita = negotiated_peers.daita;
+            };
+
+            // Nothing reads from the tunnel device until GotaTun is started.
+            let tun = gotatun::open_tun(&config, Arc::clone(&tun_provider))
+                .map_err(CloseMsg::SetupError)?;
+            let is_new_tun = tun.is_new();
 
             let gotatun = gotatun::start_gotatun(
                 tun,
@@ -609,7 +609,7 @@ impl WireguardMonitor {
             event_hook
                 .on_event(TunnelEvent::Up {
                     metadata,
-                    selected_obfuscation,
+                    selected_endpoint: selected_obfuscation.obfuscation_endpoint(),
                 })
                 .await;
 
