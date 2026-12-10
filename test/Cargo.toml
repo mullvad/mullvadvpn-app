@@ -64,6 +64,8 @@ tokio-serial = "5.4.1"
 tonic = "0.14.6"
 tower = "0.5.1"
 windows-registry = "0.6.1"
+xflags = "0.3.2"
+xshell = "0.2.7"
 
 [workspace.lints.clippy]
 allow_attributes = "warn"

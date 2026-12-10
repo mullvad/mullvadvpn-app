@@ -7,6 +7,10 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+anyhow.workspace = true
+serde_json.workspace = true
+xflags.workspace = true
+xshell.workspace = true
 
 [lints]
 workspace = true
