@@ -1,2 +1,5 @@
+[alias]
+xtask = "run --package xtask --"
+
 [target.'cfg(target_os = "windows")']
 rustflags = ["-Ctarget-feature=+crt-static"]

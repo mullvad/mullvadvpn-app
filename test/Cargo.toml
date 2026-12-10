@@ -8,6 +8,7 @@ members = [
   "test-manager/test_macro",
   "test-rpc",
   "test-runner",
+  "xtask",
 ]
 
 [workspace.package]
