@@ -52,6 +52,9 @@ export function LocationSelectorTextFieldInput({
     (event: React.FocusEvent<HTMLInputElement>) => {
       onSelectedItemChange?.(id);
       onFocus?.(event);
+      // We use `event.currentTarget` here since ref
+      // will be `null` when this is triggered via autofocus.
+      event.currentTarget.select();
     },
     [id, onFocus, onSelectedItemChange],
   );
@@ -73,6 +76,7 @@ export function LocationSelectorTextFieldInput({
         tabIndex={tabIndex}
         $selected={selected}
         aria-hidden={ariaHidden}
+        autoFocus={selected}
         {...props}
       />
     </StyledLocationSelectorTextFieldInput>
