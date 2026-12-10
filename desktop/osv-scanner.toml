@@ -173,3 +173,15 @@ reason = "The dependency is only used in development and we can't upgrade curren
 id = "CVE-2026-140230"  # GHSA-xm6h-2993-3ch9
 ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
 reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# glob: Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces
+[[IgnoredVulns]]
+id = "CVE-2026-144291"  # GHSA-c6wh-w8c3-cv3g
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development by electron-builder and we can't upgrade currently."
+
+# minimatch: minimatch.escape() output matches more or less than the literal input
+[[IgnoredVulns]]
+id = "CVE-2026-140006"  # GHSA-c859-jr93-m5j4
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development by electron-builder and eslint and we can't upgrade currently"
