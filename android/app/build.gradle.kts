@@ -559,14 +559,13 @@ dependencies {
 
     // UI test dependencies
 
-    // Needed for createComposeExtension() and createAndroidComposeExtension()
+    // Needed for createEdgeToEdgeComposeExtension()
     debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.koin.test)
     androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.turbine)
     androidTestImplementation(libs.junit.jupiter.api)
-    androidTestImplementation(libs.junit5.android.test.compose)
     androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(projects.lib.screenTest)
 }
