@@ -33,6 +33,7 @@ Line wrap the file at 100 chars.                                              Th
   large the log files can become.
 - Automatically rotate daemom log files after 7 days.
 - Upgrade `gotatun` to 0.11.0.
+- Remove `protoc` as a build-time dependency.
 
 #### Linux
 - Remove dependency on `libdbus` by replacing `dbus-rs` with `zbus`.

@@ -35,16 +35,6 @@ These are instructions on how to build the app on desktop platforms. See the
     volta setup
     ```
 
-- Install a protobuf compiler (version 3.15 and up):
-  - Linux: on most major Linux distros via package `protobuf-compiler`.
-    An additional package might be required depending on Linux distro:
-    - `protobuf-devel` on Fedora.
-    - `libprotobuf-dev` and `protobuf-compiler` on Debian/Ubuntu.
-  - macOS: `brew install protobuf`
-  - Windows: `winget install protobuf`
-  They are also available on their GitHub [page](https://github.com/protocolbuffers/protobuf/releases)
-  and they have to be made available in `PATH`.
-
 - **`bash` must be installed and available in PATH on all platforms**. This is required for building
   the desktop app:
 - Bash version 4.2 or later is required for all platforms and must be added to your PATH environment variable.
