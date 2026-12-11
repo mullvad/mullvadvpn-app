@@ -112,7 +112,7 @@ extension RelayPicking {
             let ipv4 = IPv4Endpoint(ip: ipv4Address, port: match.endpoint.ipv4Relay.port)
 
             if let ipv6 {
-                if tunnelSettings.ipVersion == .preferIPv6 {
+                if tunnelSettings.ipVersion == .automatic(.preferIPv6) {
                     return .preferIpv6(ipv6, ipv4)
                 } else {
                     return .preferIpv4(ipv4, ipv6)

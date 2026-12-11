@@ -45,7 +45,7 @@ extension RelaySelector {
             wireguard: REST.ServerWireguardTunnels,
             portConstraint: RelayConstraint<UInt16>,
             numberOfFailedAttempts: UInt,
-            ipVersion: IPVersion = .preferIPv4,
+            ipVersion: IPVersion = .automatic(.preferIPv4),
             closeTo referenceLocation: Location? = nil
         ) throws -> RelaySelectorMatch {
             let port = try evaluatePort(

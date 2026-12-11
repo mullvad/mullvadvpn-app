@@ -80,7 +80,7 @@ public struct TunnelSettingsV7: Codable, Equatable, TunnelSettings, Sendable {
             tunnelMultihopState: tunnelMultihopState.upgradeToNextVersion() as! MultihopStateV2,
             daita: daita,
             includeAllNetworks: includeAllNetworks,
-            ipVersion: .preferIPv4
+            ipVersion: .automatic(.preferIPv4)
         )
     }
 

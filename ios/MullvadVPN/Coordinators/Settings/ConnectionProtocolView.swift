@@ -33,8 +33,8 @@ struct ConnectionProtocolView: View {
 
     let availableObfuscations: [Option] =
         [
-            .init(state: .preferIPv4, accessibilityIdentifier: .appLogsView),
-            .init(state: .preferIPv6, accessibilityIdentifier: .appLogsView),
+            .init(state: .automatic(.preferIPv4), accessibilityIdentifier: .appLogsView),
+            .init(state: .automatic(.preferIPv6), accessibilityIdentifier: .appLogsView),
         ]
 
     var body: some View {
@@ -66,6 +66,12 @@ struct ConnectionProtocolView: View {
                                 (index: Int, option: Option) in
                                 let state = option.state
                                 let accessibilityIdentifier = option.accessibilityIdentifier
+                                let preference: IPPreference =
+                                    if case .automatic(.preferIPv6) = option.id {
+                                        .preferIPv6
+                                    } else {
+                                        .preferIPv4
+                                    }
                                 SegmentedListItem(
                                     level: 1,
                                     isLastInList: index == availableObfuscations.count - 1,
@@ -76,7 +82,7 @@ struct ConnectionProtocolView: View {
                                     onSelect: {
                                         Task {
                                             settings.tunnelSettings.ipVersion = option.id
-                                            settings.tunnelSettings.ipVersionPreference = option.id
+                                            settings.tunnelSettings.ipVersionPreference = preference
                                             await settingsInteractor.tunnelManager.updateSettings(
                                                 [.ipVersion(settings.tunnelSettings.ipVersion)]
                                             )
@@ -131,7 +137,7 @@ struct ConnectionProtocolView: View {
     private func leadingView(for state: IPVersion) -> some View {
         switch state {
         case .ipv4, .ipv6: EmptyView()
-        case .preferIPv4:
+        case .automatic(.preferIPv4):
             itemFactory.leading(
                 for: .generic(
                     title: "todo: Prefer IPv4",
@@ -139,7 +145,7 @@ struct ConnectionProtocolView: View {
                     level: 1,
                     isSelected: settings.tunnelSettings.ipVersion == state)
             )
-        case .preferIPv6:
+        case .automatic(.preferIPv6):
             itemFactory.leading(
                 for: .generic(
                     title: "todo: Prefer IPv6",

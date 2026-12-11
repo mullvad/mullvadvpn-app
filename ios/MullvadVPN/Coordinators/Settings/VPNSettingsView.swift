@@ -215,8 +215,8 @@ struct VPNSettingsView: View {
                         switch (settings.tunnelSettings.ipVersion, option.id) {
                         case (.ipv4, .ipv4): true
                         case (.ipv6, .ipv6): true
-                        case (.preferIPv4, .automatic): true
-                        case (.preferIPv6, .automatic): true
+                        case (.automatic(.preferIPv4), .automatic): true
+                        case (.automatic(.preferIPv6), .automatic): true
                         case _: false
                         }
                     let subtitle: String? =
@@ -252,7 +252,7 @@ struct VPNSettingsView: View {
                 onSelect: {
                     Task {
                         if option.id == .automatic {
-                            settings.tunnelSettings.ipVersion = settings.tunnelSettings.ipVersionPreference
+                            settings.tunnelSettings.ipVersion = .automatic(settings.tunnelSettings.ipVersionPreference)
                         } else {
                             settings.tunnelSettings.ipVersion = option.id == .ipv4 ? .ipv4 : .ipv6
                         }

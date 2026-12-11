@@ -35,7 +35,7 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
 
     /// IP version preference for relay connections.
     public var ipVersion: IPVersion
-    public var ipVersionPreference: IPVersion
+    public var ipVersionPreference: IPPreference
 
     public var automaticMultihopIsEnabled: Bool {
         (tunnelMultihopState == .whenNeeded)
@@ -57,7 +57,7 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
         tunnelMultihopState: MultihopStateV2 = .whenNeeded,
         daita: DAITASettings = DAITASettings(),
         includeAllNetworks: IncludeAllNetworksSettings = IncludeAllNetworksSettings(),
-        ipVersion: IPVersion = .preferIPv4
+        ipVersion: IPVersion = .automatic(.preferIPv4)
     ) {
         self.relayConstraints = relayConstraints
         self.dnsSettings = dnsSettings
@@ -67,7 +67,11 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
         self.daita = daita
         self.includeAllNetworks = includeAllNetworks
         self.ipVersion = ipVersion
-        self.ipVersionPreference = ipVersion
+        if case .automatic(let preference) = ipVersion {
+            self.ipVersionPreference = preference
+        } else {
+            self.ipVersionPreference = .preferIPv4
+        }
     }
 
     public init(from decoder: any Decoder) throws {
@@ -90,9 +94,9 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
             ?? IncludeAllNetworksSettings()
         self.ipVersion =
             (try? container.decode(IPVersion.self, forKey: .ipVersion))
-            ?? .preferIPv4
+            ?? .automatic(.preferIPv4)
         self.ipVersionPreference =
-            (try? container.decode(IPVersion.self, forKey: .ipVersion))
+            (try? container.decode(IPPreference.self, forKey: .ipVersionPreference))
             ?? .preferIPv4
     }
 
