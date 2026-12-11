@@ -50,8 +50,6 @@ junit4 = "1.3.0"
 junit5-android = "2.0.2"
 junit5-android-plugin = "2.0.2"
 kermit = "2.2.0"
-koin = "4.2.2"
-koin-compose = "4.2.2"
 konsist = "0.18.1"
 kotlin = "2.5.0"
 kotlin-ksp = "2.3.15"
@@ -60,6 +58,7 @@ kotlinx-serialization-json = "1.13.0"
 ktfmt = "0.29.0"
 ktor = "3.6.2"
 leakcanary = "2.14"
+metro = "1.6.1"
 mockk = "1.14.13"
 okhttp = "5.5.1"
 play-publisher = "4.1.2"
@@ -147,10 +146,6 @@ junit5-android-test-core = { module = "de.mannodermaus.junit5:android-test-core"
 junit5-android-test-extensions = { module = "de.mannodermaus.junit5:android-test-extensions", version.ref = "junit5-android" }
 junit5-android-test-runner = { module = "de.mannodermaus.junit5:android-test-runner", version.ref = "junit5-android" }
 kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
-koin = { module = "io.insert-koin:koin-core", version.ref = "koin" }
-koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
-koin-compose = { module = "io.insert-koin:koin-androidx-compose", version.ref = "koin-compose" }
-koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 # Required for build-logic convention plugins to apply AGP and Kotlin Gradle Plugin
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -175,6 +170,9 @@ ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx
 ktor-server-core = { module = "io.ktor:ktor-server-core-jvm", version.ref = "ktor" }
 ktor-server-engine-netty = { module = "io.ktor:ktor-server-netty", version.ref = "ktor" }
 leakCanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
+metro-android = { module = "dev.zacsweers.metro:metrox-android", version.ref = "metro" }
+metro-viewmodel = { module = "dev.zacsweers.metro:metrox-viewmodel", version.ref = "metro" }
+metro-viewmodel-compose = { module = "dev.zacsweers.metro:metrox-viewmodel-compose", version.ref = "metro" }
 mockk = { module = "io.mockk:mockk", version.ref = "mockk" }
 mockk-android = { module = "io.mockk:mockk-android", version.ref = "mockk" }
 play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "play-services-location" }
@@ -201,6 +199,7 @@ kotlin-ksp = { id = "com.google.devtools.ksp", version.ref = "kotlin-ksp" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ktfmt = { id = "com.ncorti.ktfmt.gradle", version.ref = "ktfmt" }
+metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 play-publisher = { id = "com.github.triplet.play", version.ref = "play-publisher" }
 # noinspection SimilarGradleDependency
 protobuf-core = { id = "com.google.protobuf", version.ref = "protobuf-gradle-plugin" }

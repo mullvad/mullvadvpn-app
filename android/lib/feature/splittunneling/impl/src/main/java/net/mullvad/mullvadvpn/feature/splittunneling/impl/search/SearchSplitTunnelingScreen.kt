@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.Navigator
@@ -68,11 +69,10 @@ import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaVisible
 import net.mullvad.mullvadvpn.lib.ui.theme.color.highlight
-import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun SearchSplitTunnelingScreen(navigator: Navigator) {
-    val viewModel = koinViewModel<SearchSplitTunnelingViewModel>()
+    val viewModel = metroViewModel<SearchSplitTunnelingViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     SearchSplitTunnelingScreen(

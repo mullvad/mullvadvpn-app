@@ -1,5 +1,8 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.time.ZonedDateTime
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +22,8 @@ sealed interface NotificationAction {
     data class ScheduleAlarm(val alarmTime: ZonedDateTime) : NotificationAction
 }
 
+@Inject
+@SingleIn(AppScope::class)
 class AccountExpiryNotificationActionUseCase(
     private val accountRepository: AccountRepository,
     private val managementService: ManagementService,

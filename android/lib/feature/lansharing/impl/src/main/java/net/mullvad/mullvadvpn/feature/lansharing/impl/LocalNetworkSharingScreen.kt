@@ -28,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.text.appendLine
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.lib.common.Lc
@@ -46,8 +48,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.LOCAL_NETWORK_SHARING_SCREEN_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Disabled|Enabled")
 @Composable
@@ -70,7 +70,13 @@ fun SharedTransitionScope.LocalNetworkSharing(
     isModal: Boolean,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val viewModel = koinViewModel<LocalNetworkSharingViewModel> { parametersOf(isModal) }
+    val viewModel =
+        assistedMetroViewModel<LocalNetworkSharingViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(LocalNetworkSharingViewModel.IsModalKey, isModal)
+                },
+        )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalNetworkSharingScreen(

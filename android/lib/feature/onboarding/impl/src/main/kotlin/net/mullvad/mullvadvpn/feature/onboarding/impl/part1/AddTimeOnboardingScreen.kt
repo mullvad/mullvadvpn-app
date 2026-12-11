@@ -23,6 +23,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.addtime.api.AddTimeNavKey
 import net.mullvad.mullvadvpn.feature.addtime.api.VerificationPendingNavKey
@@ -38,8 +40,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_ADD_TIME_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.PLAY_PAYMENT_INFO_ICON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -62,7 +62,13 @@ private fun PreviewAddTimeOnboardingScreen() {
 @Suppress("LongMethod")
 fun AddTimeOnboarding(navigator: Navigator) {
     val activity = LocalActivity.current as ComponentActivity
-    val vm: AddTimeOnboardingViewModel = koinViewModel { parametersOf(activity.lifecycle) }
+    val vm: AddTimeOnboardingViewModel =
+        assistedMetroViewModel(
+            extras =
+                MutableCreationExtras().apply {
+                    set(AddTimeOnboardingViewModel.LifecycleKey, activity.lifecycle)
+                },
+        )
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     var timeAdded by rememberSaveable { mutableStateOf(false) }

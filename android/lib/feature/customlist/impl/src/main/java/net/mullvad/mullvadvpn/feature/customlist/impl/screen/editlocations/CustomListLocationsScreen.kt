@@ -28,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.customlist.api.EditCustomListLocationsNavKey
@@ -51,8 +53,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.SAVE_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Content|Empty|Loading")
 @Composable
@@ -74,7 +74,13 @@ private fun PreviewCustomListLocationScreen(
 
 @Composable
 fun CustomListLocations(navArgs: EditCustomListLocationsNavKey, navigator: Navigator) {
-    val customListsViewModel = koinViewModel<CustomListLocationsViewModel> { parametersOf(navArgs) }
+    val customListsViewModel =
+        assistedMetroViewModel<CustomListLocationsViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(CustomListLocationsViewModel.EditCustomListLocationsNavKey, navArgs)
+                },
+        )
 
     LocalResultStore.current.consumeResult<DiscardChangesConfirmedNavResult> { navigator.goBack() }
 
@@ -261,6 +267,7 @@ fun Modifier.positionalPadding(itemPosition: Position): Modifier =
     when (itemPosition) {
         Position.Top,
         Position.Single -> padding(top = Dimens.miniPadding)
+
         Position.Middle -> padding(top = Dimens.listItemDivider)
         Position.Bottom -> padding(top = Dimens.listItemDivider, bottom = Dimens.miniPadding)
     }

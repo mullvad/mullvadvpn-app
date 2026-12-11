@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.addtime.api.VerificationPendingNavKey
 import net.mullvad.mullvadvpn.feature.problemreport.api.ProblemReportNavKey
@@ -61,7 +62,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.SmallPrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.tag.ADD_TIME_BOTTOM_SHEET_TITLE_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview(
@@ -100,7 +100,7 @@ private fun PreviewAddTimeBottomSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTimeBottomSheet(navigator: Navigator) {
-    val viewModel: AddTimeViewModel = koinViewModel<AddTimeViewModel>()
+    val viewModel: AddTimeViewModel = metroViewModel<AddTimeViewModel>()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val sheetState =

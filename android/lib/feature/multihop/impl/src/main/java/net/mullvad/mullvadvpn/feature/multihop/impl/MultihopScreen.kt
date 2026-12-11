@@ -26,6 +26,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.multihop.api.WhenNeededInfoNavKey
 import net.mullvad.mullvadvpn.lib.common.Lc
@@ -57,8 +59,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.util.applyIfNotNull
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Enabled|Disabled")
 @Composable
@@ -83,7 +83,13 @@ fun SharedTransitionScope.Multihop(
     navigator: Navigator,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val viewModel = koinViewModel<MultihopViewModel>() { parametersOf(isModal) }
+    val viewModel =
+        assistedMetroViewModel<MultihopViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(MultihopViewModel.IsModalKey, isModal)
+                },
+        )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     MultihopScreen(

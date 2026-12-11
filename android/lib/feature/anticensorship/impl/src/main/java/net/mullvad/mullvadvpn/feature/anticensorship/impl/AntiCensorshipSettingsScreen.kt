@@ -23,6 +23,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.anticensorship.api.AntiCensorshipNavKey
 import net.mullvad.mullvadvpn.feature.anticensorship.api.SelectPortNavKey
@@ -56,8 +58,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.util.applyIfNotNull
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Udp2Tcp|Loading")
 @Composable
@@ -84,7 +84,13 @@ fun SharedTransitionScope.AntiCensorshipSettings(
     navArgs: AntiCensorshipNavKey,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val viewModel = koinViewModel<AntiCensorshipSettingsViewModel> { parametersOf(navArgs.isModal) }
+    val viewModel =
+        assistedMetroViewModel<AntiCensorshipSettingsViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(AntiCensorshipSettingsViewModel.IsModalKey, navArgs.isModal)
+                },
+        )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     AntiCensorshipSettingsScreen(
@@ -195,6 +201,7 @@ private fun LazyListScope.content(
                         onClick = { onSelectObfuscationMode(ObfuscationMode.Auto) },
                     )
                 }
+
             is ObfuscationSettingItem.Obfuscation.WireguardPort ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -208,6 +215,7 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_WG_PORT_TEST_TAG,
                     )
                 }
+
             is ObfuscationSettingItem.Obfuscation.Lwo ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -221,6 +229,7 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_LWO_CELL_TEST_TAG,
                     )
                 }
+
             is ObfuscationSettingItem.Obfuscation.Quic ->
                 item(key = it::class.simpleName) {
                     SelectableListItem(
@@ -232,6 +241,7 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_QUIC_CELL_TEST_TAG,
                     )
                 }
+
             is ObfuscationSettingItem.Obfuscation.Shadowsocks ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -259,6 +269,7 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_UDP_OVER_TCP_CELL_TEST_TAG,
                     )
                 }
+
             is ObfuscationSettingItem.Obfuscation.Off ->
                 item(key = it::class.simpleName) {
                     SelectableListItem(
@@ -270,6 +281,7 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_OFF_CELL_TEST_TAG,
                     )
                 }
+
             ObfuscationSettingItem.Divider -> {
                 item(contentType = it::class.simpleName) {
                     HorizontalDivider(color = Color.Transparent)

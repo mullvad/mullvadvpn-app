@@ -25,6 +25,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -48,8 +50,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.MANAGE_DEVICES_SCREEN_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Composable
 @Preview("Normal|TooMany|Empty|Loading|Error")
@@ -72,7 +72,13 @@ private typealias StateLce = Lce<Unit, ManageDevicesUiState, GetDeviceListError>
 
 @Composable
 fun ManageDevices(accountNumber: AccountNumber, navigator: Navigator) {
-    val viewModel = koinViewModel<ManageDevicesViewModel> { parametersOf(accountNumber) }
+    val viewModel =
+        assistedMetroViewModel<ManageDevicesViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(ManageDevicesViewModel.AccountNumberKey, accountNumber)
+                },
+        )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<ManageDevicesRemoveConfirmationNavResult> {

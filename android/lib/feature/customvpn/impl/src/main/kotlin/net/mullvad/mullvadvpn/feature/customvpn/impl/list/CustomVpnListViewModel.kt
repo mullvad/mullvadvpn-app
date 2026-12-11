@@ -4,9 +4,17 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
@@ -29,14 +37,16 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.IsModal
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.CustomVpnConfig
 import net.mullvad.mullvadvpn.lib.model.TunnelStats
 import net.mullvad.mullvadvpn.lib.repository.CustomVpnRepository
 
+@AssistedInject
 class CustomVpnListViewModel(
-    isModal: Boolean,
+    @Assisted isModal: Boolean,
     private val customVpnRepository: CustomVpnRepository,
-    private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<CustomVpnListSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()
@@ -112,4 +122,21 @@ class CustomVpnListViewModel(
                     flowOf(null)
                 }
             }
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(CustomVpnListViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): CustomVpnListViewModel {
+            return create(requireNotNull(extras[IsModalKey]))
+        }
+
+        fun create(
+            isModal: Boolean,
+        ): CustomVpnListViewModel
+    }
+
+    companion object {
+        val IsModalKey = object : CreationExtras.Key<Boolean> {}
+    }
 }

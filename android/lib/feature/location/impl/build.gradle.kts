@@ -18,6 +18,5 @@ dependencies {
     implementation(projects.lib.feature.anticensorship.api)
 
     implementation(libs.compose.constrainlayout)
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
 }

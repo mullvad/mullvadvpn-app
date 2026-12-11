@@ -41,6 +41,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -75,8 +77,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loaded.Active|Loaded.Inactive|Loading")
 @Composable
@@ -104,7 +104,13 @@ fun SharedTransitionScope.ServerIpOverrides(
     navigator: Navigator,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val vm = koinViewModel<ServerIpOverridesViewModel> { parametersOf(navArgs) }
+    val vm =
+        assistedMetroViewModel<ServerIpOverridesViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(ServerIpOverridesViewModel.ServerIpOverrideNavKey, navArgs)
+                },
+        )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -280,16 +286,22 @@ private fun SettingsPatchError?.toString(resources: Resources) =
     when (this) {
         SettingsPatchError.DeserializePatched ->
             resources.getString(R.string.patch_not_matching_specification)
+
         is SettingsPatchError.InvalidOrMissingValue ->
             resources.getString(R.string.settings_patch_error_invalid_or_missing_value, value)
+
         SettingsPatchError.ParsePatch ->
             resources.getString(R.string.settings_patch_error_unable_to_parse)
+
         is SettingsPatchError.UnknownOrProhibitedKey ->
             resources.getString(R.string.settings_patch_error_unknown_or_prohibited_key, value)
+
         SettingsPatchError.ApplyPatch ->
             resources.getString(R.string.settings_patch_error_failed_to_apply_patch)
+
         SettingsPatchError.RecursionLimit ->
             resources.getString(R.string.settings_patch_error_recursion_limit)
+
         null -> resources.getString(R.string.settings_patch_success)
     }
 
