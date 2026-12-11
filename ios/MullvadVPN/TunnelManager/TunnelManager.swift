@@ -142,7 +142,7 @@ actor TunnelManager {
     func unsetAccount(isRemovingProfile: Bool = true) async {
         do {
             _ = try await setAccount(action: .unset)
-            unsetTunnelConfiguration(isRemovingProfile: isRemovingProfile)
+            await unsetTunnelConfiguration(isRemovingProfile: isRemovingProfile)
         } catch {
             logger.debug("Failed to unset account: \(error.description)")
         }
@@ -158,7 +158,7 @@ actor TunnelManager {
         }
         _ = try await setAccount(action: .delete(accountNumber))
         removeLastUsedAccount()
-        unsetTunnelConfiguration()
+        await unsetTunnelConfiguration()
     }
 
     func updateDeviceData() async throws {
@@ -578,7 +578,7 @@ actor TunnelManager {
         if let tunnel {
             await subscribeVPNStatusObserver(tunnel: tunnel)
         } else {
-            unsubscribeVPNStatusObserver()
+            await unsubscribeVPNStatusObserver()
         }
 
         _tunnel = tunnel
@@ -591,7 +591,7 @@ actor TunnelManager {
     }
 
     @discardableResult
-    fileprivate func setTunnelStatus(_ block: @Sendable (inout TunnelStatus) -> Void) -> TunnelStatus {
+    fileprivate func setTunnelStatus(_ block: @Sendable (inout TunnelStatus) -> Void) async -> TunnelStatus {
         var newTunnelStatus = _tunnelStatus
         block(&newTunnelStatus)
 
@@ -614,7 +614,7 @@ actor TunnelManager {
         if case let .error(blockedStateReason) = _tunnelStatus.state,
             !blockedStateReason.recoverableError()
         {
-            handleBlockedState(reason: blockedStateReason)
+            await handleBlockedState(reason: blockedStateReason)
         }
 
         let snapshot = newTunnelStatus
@@ -716,11 +716,11 @@ actor TunnelManager {
         let status = await tunnel?.status ?? .disconnected
         guard [.disconnected, .invalid].contains(status) else { return }
 
-        setDisconnectedState(networkPathStatus: path.status)
+        await setDisconnectedState(networkPathStatus: path.status)
     }
 
-    fileprivate func prepareForVPNConfigurationDeletion() {
-        unsubscribeVPNStatusObserver()
+    fileprivate func prepareForVPNConfigurationDeletion() async {
+        await unsubscribeVPNStatusObserver()
     }
 
     private func didReconnectTunnel(error: Error?) async {
@@ -741,12 +741,11 @@ actor TunnelManager {
     }
 
     private func subscribeVPNStatusObserver(tunnel: any TunnelProtocol) async {
-        unsubscribeVPNStatusObserver()
+        await unsubscribeVPNStatusObserver()
 
         /// TODO: Change the handling of the `.invalid` tunnel status to remove the block observer
         /// An `.invalid` tunnel status means the VPN is not configured.
         /// It is assumed here that the user manually deleted the VPN configuration from the preferences
-        /// 
         statusObserver = await tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
             self?.assumeIsolated { actor in
                 // Save the NEVPNStatus so we can reject stale IPC updates
@@ -804,8 +803,8 @@ actor TunnelManager {
         await didUpdateNetworkPath(path)
     }
 
-    private func unsubscribeVPNStatusObserver() {
-        statusObserver?.invalidate()
+    private func unsubscribeVPNStatusObserver() async {
+        await statusObserver?.invalidate()
         statusObserver = nil
     }
 
@@ -863,13 +862,13 @@ actor TunnelManager {
                 await fetchAndUpdateTunnelStatus()
 
             case .disconnecting:
-                handleDisconnectingStateDirectly()
+                await handleDisconnectingStateDirectly()
 
             case .disconnected:
-                handleDisconnectedStateDirectly()
+                await handleDisconnectedStateDirectly()
 
             case .invalid:
-                setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
+                await setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
 
             @unknown default:
                 logger.debug("Unknown NEVPNStatus: \(connectionStatus.rawValue)")
@@ -881,8 +880,8 @@ actor TunnelManager {
 
     /// Directly set disconnected state without going through operation queue.
     /// Safe because disconnected is an idempotent final state.
-    private func setDisconnectedState(networkPathStatus: Network.NWPath.Status?) {
-        _ = setTunnelStatus { tunnelStatus in
+    private func setDisconnectedState(networkPathStatus: Network.NWPath.Status?) async {
+        _ = await setTunnelStatus { tunnelStatus in
             tunnelStatus = TunnelStatus()
             tunnelStatus.state =
                 networkPathStatus == .unsatisfied
@@ -892,13 +891,13 @@ actor TunnelManager {
     }
 
     /// Handle disconnecting state directly without IPC.
-    private func handleDisconnectingStateDirectly() {
+    private func handleDisconnectingStateDirectly() async {
         switch _tunnelStatus.state {
         case .disconnecting:
             // Already disconnecting, no change needed
             break
         default:
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 if tunnelStatus.observedState.blockedState != nil {
                     tunnelStatus.state = .disconnecting(.nothing)
                 } else {
@@ -913,21 +912,21 @@ actor TunnelManager {
     }
 
     /// Handle disconnected state directly without IPC.
-    private func handleDisconnectedStateDirectly() {
+    private func handleDisconnectedStateDirectly() async {
         switch _tunnelStatus.state {
         case .pendingReconnect:
             logger.debug("Ignore disconnected state when pending reconnect.")
 
         case .disconnecting(.reconnect):
             logger.debug("Restart the tunnel on disconnect.")
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 tunnelStatus = TunnelStatus()
                 tunnelStatus.state = .pendingReconnect
             }
             startTunnel()
 
         default:
-            setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
+            await setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
         }
     }
 
@@ -939,15 +938,15 @@ actor TunnelManager {
         guard let tunnel = _tunnel else { return }
 
         _ = await tunnel.getTunnelStatus { [weak self] result in
-            guard let self else { return }
-
             Task {
-                await updateTunnelState(with: result)
+                guard let self else { return }
+
+                await self.updateTunnelState(with: result)
             }
         }
     }
 
-    private func updateTunnelState(with result: Result<ObservedState, Error>) {
+    private func updateTunnelState(with result: Result<ObservedState, Error>) async {
         // Reject stale IPC updates if the tunnel is now dead
         guard isTunnelAlive else {
             logger.debug("Ignoring stale IPC response, tunnel is dead.")
@@ -956,7 +955,7 @@ actor TunnelManager {
 
         if case let .success(observedState) = result {
             let newState = mapObservedStateToTunnelState(observedState)
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 tunnelStatus.observedState = observedState
                 if let state = newState {
                     tunnelStatus.state = state
@@ -1177,17 +1176,17 @@ actor TunnelManager {
         }
     }
 
-    func handleRestError(_ error: Error) {
+    func handleRestError(_ error: Error) async {
         guard let restError = error as? REST.Error else { return }
 
         if restError.compareErrorCode(.deviceNotFound) {
-            handleBlockedState(reason: .deviceRevoked)
+            await handleBlockedState(reason: .deviceRevoked)
         } else if restError.compareErrorCode(.invalidAccount) {
-            handleBlockedState(reason: .invalidAccount)
+            await handleBlockedState(reason: .invalidAccount)
         }
     }
 
-    private func handleBlockedState(reason: BlockedStateReason) {
+    private func handleBlockedState(reason: BlockedStateReason) async {
         switch reason {
         case .deviceRevoked:
             setDeviceState(.revoked, persist: true)
@@ -1195,16 +1194,16 @@ actor TunnelManager {
             setDeviceState(.revoked, persist: true)
             operationQueue.cancelAllOperations()
             removeLastUsedAccount()
-            unsetTunnelConfiguration()
+            await unsetTunnelConfiguration()
         default:
             break
         }
     }
 
-    fileprivate func unsetTunnelConfiguration(isRemovingProfile: Bool = true) {
-        prepareForVPNConfigurationDeletion()
+    fileprivate func unsetTunnelConfiguration(isRemovingProfile: Bool = true) async {
+        await prepareForVPNConfigurationDeletion()
 
-        _ = setTunnelStatus { tunnelStatus in
+        _ = await setTunnelStatus { tunnelStatus in
             tunnelStatus = TunnelStatus()
             tunnelStatus.state = .disconnected
         }

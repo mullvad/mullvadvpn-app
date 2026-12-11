@@ -24,10 +24,8 @@ final class TunnelStatusBlockObserver: TunnelStatusObserver, @unchecked Sendable
         self.handler = handler
     }
 
-    func invalidate() {
-        Task {
-            await tunnel?.removeObserver(self)
-        }
+    func invalidate() async {
+        await tunnel?.removeObserver(self)
     }
 
     func tunnel(_ tunnel: any TunnelProtocol, didReceiveStatus status: NEVPNStatus) {
