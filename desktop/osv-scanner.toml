@@ -83,3 +83,27 @@ reason = "The dependency is only used in development and we can't upgrade curren
 id = "CVE-2026-140239"  # GHSA-ffhw-4r4q-5cwv
 ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
 reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: ReadEntry: pending PAX size reapplication permits metadata-body file smuggling
+[[IgnoredVulns]]
+id = "CVE-2026-140237"  # GHSA-p96f-8xj2-g85p
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery
+[[IgnoredVulns]]
+id = "CVE-2026-140238"  # GHSA-mpg7-vg3p-wc3m
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry
+[[IgnoredVulns]]
+id = "CVE-2026-140236"  # GHSA-qv2w-fc3h-pm27
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection
+[[IgnoredVulns]]
+id = "CVE-2026-140235"  # GHSA-rgjp-p5j7-w36x
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
