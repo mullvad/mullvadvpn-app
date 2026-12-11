@@ -196,33 +196,40 @@ class BaseUITestCase: XCTestCase {
         app.terminate()
         try await super.tearDown()
     }
-}
 
-extension XCUIApplication {
-
-    func relaunch(
-        _ target: MullvadExecutableTarget = .uiTests,
-        authenticationState: LaunchArguments.AuthenticationState = .keepLoggedIn,
-        settingsResetPolicy: UITestSettingsResetPolicy = .none,
+    func resetApp(
         file: StaticString = #filePath,
         line: UInt = #line
     ) throws {
+        let arguments = LaunchArguments(
+            target: target,
+            authenticationState: Self.authenticationState,
+            settingsResetPolicy: Self.settingsResetPolicy
+        )
+        try relaunchApp(with: arguments, file: file, line: line)
+    }
 
-        self.terminate()
+    func relaunchApp(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        try relaunchApp(with: LaunchArguments(target: target), file: file, line: line)
+    }
+
+    private func relaunchApp(
+        with arguments: LaunchArguments,
+        file: StaticString,
+        line: UInt
+    ) throws {
+        app.terminate()
         XCTAssertTrue(
-            self.wait(for: .notRunning, timeout: 5),
+            app.wait(for: .notRunning, timeout: 5),
             "App did not terminate correctly",
             file: file,
             line: line
         )
 
-        let arguments = LaunchArguments(
-            target: target,
-            authenticationState: authenticationState,
-            settingsResetPolicy: settingsResetPolicy
-        )
-
-        self.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
-        self.launch()
+        app.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
+        app.launch()
     }
 }
