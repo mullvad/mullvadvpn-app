@@ -23,14 +23,18 @@ Line wrap the file at 100 chars.                                              Th
 
 ## UNRELEASED
 ### Change
-- Bump the minimum iOS deployment target to 18.0
 - Block traffic to the internal GRPC server over TCP
   (`10.64.0.1:1337 | [fc00:bbbb:bbbb:bb01::1]:1337`).
+- Bump the minimum iOS deployment target to 18.0
 
 ### Fixed
 - Fix issue where app takes 30 seconds to start.
 
-## [2026.7]
+## [2026.8 - 2026-11-24]
+### Fixed
+- App no longer fails to connect in IPv6 only networks.
+
+## [2026.7 - 2026-11-19]
 ### Changed
 - Replace WireGuardGo with GotaTun.
 - Add domain fronting API access method.
