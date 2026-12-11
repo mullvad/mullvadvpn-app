@@ -19,8 +19,6 @@ use tunnel_obfuscation::{
     },
 };
 
-use crate::tunnel_adapter::params::ObfuscationKind;
-
 use super::BoundUdpTransports;
 use super::params::{ObfuscationParameters, TunnelParameters};
 
@@ -136,14 +134,14 @@ pub fn obfuscation_settings(
 
     let mut all_settings = Vec::new();
     for obfuscation in &params.obfuscation {
-        let settings = match &obfuscation.parameters {
-            ObfuscationKind::Off => continue,
-            ObfuscationKind::UdpOverTcp => {
+        let settings = match &obfuscation {
+            ObfuscationParameters::Off => continue,
+            ObfuscationParameters::UdpOverTcp => {
                 tunnel_obfuscation::Settings::Udp2Tcp(tunnel_obfuscation::udp2tcp::Settings {
                     peer: ingress_endpoint,
                 })
             }
-            ObfuscationKind::Shadowsocks => {
+            ObfuscationParameters::Shadowsocks => {
                 let wg_ep = localhost_wg_endpoint(ingress_endpoint);
                 tunnel_obfuscation::Settings::Shadowsocks(
                     tunnel_obfuscation::shadowsocks::Settings {
@@ -152,7 +150,7 @@ pub fn obfuscation_settings(
                     },
                 )
             }
-            ObfuscationKind::Quic { hostname, token } => {
+            ObfuscationParameters::Quic { hostname, token } => {
                 let wg_ep = localhost_wg_endpoint(ingress_endpoint);
                 let token = token
                     .parse::<tunnel_obfuscation::quic::AuthToken>()
@@ -164,7 +162,7 @@ pub fn obfuscation_settings(
                     wg_ep,
                 ))
             }
-            ObfuscationKind::Lwo { server_public_key } => {
+            ObfuscationParameters::Lwo { server_public_key } => {
                 // Placeholder client key: every user of these settings overrides it with the key
                 // of the device the obfuscation is for, via `with_client_public_key`.
                 let device_public_key =

@@ -1,5 +1,5 @@
 use std::{
-    net::{Ipv4Addr, Ipv6Addr, SocketAddr, SocketAddrV4, SocketAddrV6},
+    net::{Ipv4Addr, Ipv6Addr, SocketAddr},
     time::Duration,
 };
 
@@ -58,17 +58,12 @@ pub struct PeerParameters {
 
 /// Obfuscation configuration for the tunnel.
 #[cfg_attr(test, derive(Debug))]
-pub enum ObfuscationKind {
+pub enum ObfuscationParameters {
     Off,
     UdpOverTcp,
     Shadowsocks,
     Quic { hostname: String, token: String },
     Lwo { server_public_key: [u8; 32] },
-}
-#[cfg_attr(test, derive(Debug))]
-pub struct ObfuscationParameters {
-    pub endpoints: Vec<String>,
-    pub parameters: ObfuscationKind,
 }
 
 #[cfg(test)]

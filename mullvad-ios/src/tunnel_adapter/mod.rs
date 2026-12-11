@@ -10,7 +10,7 @@ pub(crate) mod tun_device;
 use std::{
     io,
     net::{IpAddr, SocketAddr},
-    pin::{Pin, pin},
+    pin::pin,
     sync::{
         Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -18,7 +18,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use futures::stream::FuturesUnordered;
 use gotatun::{
     device::{DeviceBuilder, Peer},
     packet::{Ipv4Header, Ipv6Header, UdpHeader, WgData},
@@ -37,7 +36,7 @@ use talpid_netstack::{
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
 };
 use talpid_tunnel_config_client::negotiation::{
-    self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
+    Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
     negotiate_ephemeral_peers,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
@@ -47,7 +46,6 @@ use tokio::{
         Mutex,
         mpsc::{UnboundedReceiver, UnboundedSender},
     },
-    task::JoinHandle,
 };
 use tunnel_obfuscation::{
     gotatun_transport::{MaybeObfuscatingTransportFactory, RunningObfuscation},
@@ -57,7 +55,7 @@ use tunnel_obfuscation::{
 use crate::tunnel_adapter::obfuscation::obfuscation_settings;
 
 use self::monitor::{ConnectivityMonitor, TunnelStats, TunnelStatus};
-use self::obfuscation::{ObfuscatingTransports, create_obfuscation};
+use self::obfuscation::ObfuscatingTransports;
 use self::pinger::SmoltcpPinger;
 use self::tun_device::IosTunDevice;
 

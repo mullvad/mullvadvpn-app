@@ -11,8 +11,6 @@ use std::sync::Arc;
 
 use ipnetwork::IpNetwork;
 
-use crate::tunnel_adapter::params::ObfuscationKind;
-
 use super::{
     BoundUdpTransports, IosTunnelAdapter, ObfuscationProxyError, PeerParameters,
     TunnelCallbackHandler, TunnelError, TunnelParameters, params::ObfuscationParameters,
@@ -58,7 +56,6 @@ pub struct GotaTunConfig {
 /// Obfuscation method applied to the ingress relay connection.
 #[derive(uniffi::Record)]
 pub struct GotaTunObfuscation {
-    endpoints: Vec<String>,
     kind: GotaTunObfuscationKind,
 }
 #[derive(uniffi::Enum)]
@@ -237,21 +234,18 @@ fn build_peer(
 fn build_obfuscation(
     obfuscation: GotaTunObfuscation,
 ) -> Result<ObfuscationParameters, GotaTunFfiError> {
-    let kind = match obfuscation.kind {
-        GotaTunObfuscationKind::Off => ObfuscationKind::Off,
-        GotaTunObfuscationKind::UdpOverTcp => ObfuscationKind::UdpOverTcp,
-        GotaTunObfuscationKind::Shadowsocks => ObfuscationKind::Shadowsocks,
+    let settings = match obfuscation.kind {
+        GotaTunObfuscationKind::Off => ObfuscationParameters::Off,
+        GotaTunObfuscationKind::UdpOverTcp => ObfuscationParameters::UdpOverTcp,
+        GotaTunObfuscationKind::Shadowsocks => ObfuscationParameters::Shadowsocks,
         GotaTunObfuscationKind::Quic { hostname, token } => {
-            ObfuscationKind::Quic { hostname, token }
+            ObfuscationParameters::Quic { hostname, token }
         }
-        GotaTunObfuscationKind::Lwo { server_public_key } => ObfuscationKind::Lwo {
+        GotaTunObfuscationKind::Lwo { server_public_key } => ObfuscationParameters::Lwo {
             server_public_key: key32(&server_public_key, "LWO server public key")?,
         },
     };
-    Ok(ObfuscationParameters {
-        endpoints: obfuscation.endpoints,
-        parameters: kind,
-    })
+    Ok(settings)
 }
 
 fn build_tunnel_parameters(
