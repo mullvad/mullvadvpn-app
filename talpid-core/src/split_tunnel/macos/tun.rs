@@ -1,5 +1,6 @@
-//! This module decides, for each packet that is routed to the VPN tunnel interface, whether it is
-//! sent through the VPN tunnel or out on the default interface.
+//! Decide whether packets routed to the VPN tunnel interface enter the VPN or use the default
+//! interface. Physical ingress is admitted only for flows observed on excluded applications.
+//! Flows are tracked after source NAT and matched before destination NAT.
 
 use super::{
     bindings::{PTH_FLAG_DIR_OUT, pktap_header},
@@ -12,6 +13,7 @@ use pcap::PacketCodec;
 use pnet_packet::{
     MutablePacket, Packet,
     ethernet::{EtherTypes, MutableEthernetPacket},
+    icmpv6::MutableIcmpv6Packet,
     ip::IpNextHeaderProtocols,
     ipv4::MutableIpv4Packet,
     ipv6::MutableIpv6Packet,
@@ -22,7 +24,9 @@ use std::{
     ffi::c_uint,
     io::Write,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    sync::{Arc, Mutex},
 };
+use talpid_netstack::connection_tracker::ConnectionTracker;
 use talpid_tunnel::split_tunnel::{PacketRedirect, RedirectGuard};
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
 use tokio::{io::AsyncReadExt, sync::broadcast};
@@ -97,6 +101,7 @@ pub struct SplitTunnelHandle {
     egress_task: tokio::task::JoinHandle<Result<EgressResult, Error>>,
     /// Keeps the VPN tunnel from sending packets that it reads from the tunnel interface
     redirect_guard: RedirectGuard,
+    connection_tracker: Arc<Mutex<ConnectionTracker>>,
 }
 
 impl SplitTunnelHandle {
@@ -114,6 +119,7 @@ impl SplitTunnelHandle {
         default_interface: DefaultInterface,
         vpn_interface: VpnInterface,
     ) -> Result<Self, Error> {
+        self.connection_tracker.lock().unwrap().clear();
         let _ = self.abort_tx.send(());
 
         self.ingress_task.await.map_err(|_| Error::StopRedirect)?;
@@ -181,6 +187,7 @@ fn redirect_packets_for_pktap_stream(
 
     let tun_name = vpn_interface.name.clone();
     let redirect_guard = vpn_interface.packet_redirect.enable();
+    let connection_tracker = Arc::new(Mutex::new(ConnectionTracker::default()));
 
     let (abort_tx, abort_rx) = broadcast::channel(1);
 
@@ -188,6 +195,7 @@ fn redirect_packets_for_pktap_stream(
         default_stream,
         read_buffer_size,
         vpn_interface.clone(),
+        Arc::clone(&connection_tracker),
         abort_rx,
     ));
 
@@ -198,6 +206,7 @@ fn redirect_packets_for_pktap_stream(
         default_interface,
         default_write,
         vpn_interface,
+        Arc::clone(&connection_tracker),
         egress_abort_rx,
     ));
 
@@ -207,6 +216,7 @@ fn redirect_packets_for_pktap_stream(
         ingress_task,
         egress_task,
         redirect_guard,
+        connection_tracker,
     })
 }
 
@@ -245,6 +255,7 @@ async fn run_ingress_task(
     mut default_read: bpf::BpfStream,
     read_buffer_size: usize,
     vpn_interface: VpnInterface,
+    connection_tracker: Arc<Mutex<ConnectionTracker>>,
     mut abort_rx: broadcast::Receiver<()>,
 ) {
     let mut read_buffer = vec![0u8; read_buffer_size];
@@ -263,7 +274,7 @@ async fn run_ingress_task(
 
                 let mut iter = bpf::BpfIterMut::new(read_data);
                 while let Some(payload) = iter.next() {
-                    handle_incoming_data(&vpn_interface, payload);
+                    handle_incoming_data(&vpn_interface, payload, connection_tracker.as_ref());
                 }
             }
         }
@@ -286,6 +297,7 @@ async fn run_egress_task(
     default_interface: DefaultInterface,
     mut default_write: bpf::WriteHalf,
     vpn_interface: VpnInterface,
+    connection_tracker: Arc<Mutex<ConnectionTracker>>,
     mut abort_rx: broadcast::Receiver<()>,
 ) -> Result<EgressResult, Error> {
     loop {
@@ -300,7 +312,14 @@ async fn run_egress_task(
                     Error::PktapStreamStopped
                 })??;
 
-                classify_and_send(&classify, &mut packet, &default_interface, &mut default_write, &vpn_interface)
+                classify_and_send(
+                    &classify,
+                    &mut packet,
+                    &default_interface,
+                    &mut default_write,
+                    &vpn_interface,
+                    connection_tracker.as_ref(),
+                )
             }
         }
     }
@@ -312,6 +331,7 @@ fn classify_and_send(
     default_interface: &DefaultInterface,
     default_write: &mut bpf::WriteHalf,
     vpn_interface: &VpnInterface,
+    connection_tracker: &Mutex<ConnectionTracker>,
 ) {
     match classify(packet) {
         RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
@@ -338,6 +358,10 @@ fn classify_and_send(
                     return;
                 }
                 fix_ipv4_checksums(&mut ip, Some(addrs.source_ip), None);
+                connection_tracker
+                    .lock()
+                    .unwrap()
+                    .track_outbound(ip.packet());
                 if let Err(error) = default_write.write(packet.frame.packet()) {
                     log::error!("Failed to forward to default device: {error}");
                 }
@@ -365,6 +389,10 @@ fn classify_and_send(
                     return;
                 }
                 fix_ipv6_checksums(&mut ip, Some(addrs.source_ip), None);
+                connection_tracker
+                    .lock()
+                    .unwrap()
+                    .track_outbound(ip.packet());
                 if let Err(error) = default_write.write(packet.frame.packet()) {
                     log::error!("Failed to forward to default device: {error}");
                 }
@@ -423,7 +451,11 @@ fn send_to_tunnel(vpn_interface: &VpnInterface, packet: &[u8]) {
     }
 }
 
-fn handle_incoming_data(vpn_interface: &VpnInterface, payload: &mut [u8]) {
+fn handle_incoming_data(
+    vpn_interface: &VpnInterface,
+    payload: &mut [u8],
+    connection_tracker: &Mutex<ConnectionTracker>,
+) {
     let Some(mut frame) = MutableEthernetPacket::new(payload) else {
         log::trace!("discarding non-Ethernet frame");
         return;
@@ -439,7 +471,12 @@ fn handle_incoming_data(vpn_interface: &VpnInterface, payload: &mut [u8]) {
                 log::trace!("discarding non-IPv4 packet");
                 return;
             };
-            handle_incoming_data_v4(&vpn_interface.packet_redirect, ip, vpn_addr);
+            handle_incoming_data_v4(
+                &vpn_interface.packet_redirect,
+                ip,
+                vpn_addr,
+                connection_tracker,
+            );
         }
         EtherTypes::Ipv6 => {
             let Some(vpn_addr) = vpn_interface.v6_address else {
@@ -450,7 +487,12 @@ fn handle_incoming_data(vpn_interface: &VpnInterface, payload: &mut [u8]) {
                 log::trace!("discarding non-IPv6 packet");
                 return;
             };
-            handle_incoming_data_v6(&vpn_interface.packet_redirect, ip, vpn_addr);
+            handle_incoming_data_v6(
+                &vpn_interface.packet_redirect,
+                ip,
+                vpn_addr,
+                connection_tracker,
+            );
         }
         ethertype => {
             log::trace!("discarding non-IP frame: {ethertype}");
@@ -462,6 +504,7 @@ fn handle_incoming_data_v4(
     packet_redirect: &PacketRedirect,
     mut ip: MutableIpv4Packet<'_>,
     vpn_addr: Ipv4Addr,
+    connection_tracker: &Mutex<ConnectionTracker>,
 ) {
     if ip.get_destination() == vpn_addr {
         // Drop attempt to send packets to tun IP on the real interface
@@ -470,6 +513,14 @@ fn handle_incoming_data_v4(
     }
     if is_private_ip(IpAddr::from(ip.get_source())) {
         // Drop packets from private IPs
+        return;
+    }
+    if !connection_tracker
+        .lock()
+        .unwrap()
+        .is_return_traffic(ip.packet())
+    {
+        log::trace!("Dropping packet not associated with an excluded flow");
         return;
     }
 
@@ -484,6 +535,7 @@ fn handle_incoming_data_v6(
     packet_redirect: &PacketRedirect,
     mut ip: MutableIpv6Packet<'_>,
     vpn_addr: Ipv6Addr,
+    connection_tracker: &Mutex<ConnectionTracker>,
 ) {
     if ip.get_destination() == vpn_addr {
         // Drop attempt to send packets to tun IP on the real interface
@@ -492,6 +544,14 @@ fn handle_incoming_data_v6(
     }
     if is_private_ip(IpAddr::from(ip.get_source())) {
         // Drop packets from private IPs
+        return;
+    }
+    if !connection_tracker
+        .lock()
+        .unwrap()
+        .is_return_traffic(ip.packet())
+    {
+        log::trace!("Dropping packet not associated with an excluded flow");
         return;
     }
 
@@ -587,6 +647,15 @@ fn fix_ipv6_checksums(
             use pnet_packet::udp::ipv6_checksum;
             udp.set_checksum(ipv6_checksum(
                 &udp.to_immutable(),
+                &source_ip,
+                &destination_ip,
+            ));
+        }
+        IpNextHeaderProtocols::Icmpv6
+            if let Some(mut icmp) = MutableIcmpv6Packet::new(ip.payload_mut()) =>
+        {
+            icmp.set_checksum(pnet_packet::icmpv6::checksum(
+                &icmp.to_immutable(),
                 &source_ip,
                 &destination_ip,
             ));

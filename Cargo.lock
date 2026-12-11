@@ -5855,6 +5855,7 @@ dependencies = [
  "talpid-logging",
  "talpid-macos",
  "talpid-net",
+ "talpid-netstack",
  "talpid-platform-metadata",
  "talpid-routing",
  "talpid-tunnel",

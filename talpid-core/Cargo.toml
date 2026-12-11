@@ -57,6 +57,7 @@ serde_json = { workspace = true }
 socket2 = { workspace = true }
 talpid-macos.workspace = true
 talpid-net.workspace = true
+talpid-netstack.workspace = true
 talpid-platform-metadata.workspace = true
 tokio-util = { workspace = true }
 tun = { workspace = true }
