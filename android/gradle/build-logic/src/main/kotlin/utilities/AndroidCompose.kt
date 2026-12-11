@@ -9,12 +9,14 @@ internal fun Project.configureAndroidCompose(commonExtension: CommonExtension) {
         buildFeatures.apply { compose = true }
 
         dependencies {
+            "implementation"(platform(libs.findLibrary("compose-bom").get()))
             "implementation"(libs.findLibrary("compose-foundation").get())
             "implementation"(libs.findLibrary("compose-material3").get())
             "implementation"(libs.findLibrary("compose-ui").get())
             "implementation"(libs.findLibrary("compose-ui-tooling-preview").get())
             "debugImplementation"(libs.findLibrary("compose-ui-tooling").get())
 
+            "androidTestImplementation"(platform(libs.findLibrary("compose-bom").get()))
             "androidTestImplementation"(libs.findLibrary("mockk").get())
             "androidTestImplementation"(libs.findLibrary("mockk-android").get())
             "androidTestImplementation"(libs.findLibrary("androidx-espresso").get())

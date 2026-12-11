@@ -81,6 +81,7 @@ dependencies {
     androidTestUtil(libs.androidx.test.orchestrator)
 
     // Needed or else the app crashes when launched
+    implementation(platform(libs.compose.bom))
     implementation(libs.junit5.android.test.compose)
     implementation(libs.compose.material3)
 

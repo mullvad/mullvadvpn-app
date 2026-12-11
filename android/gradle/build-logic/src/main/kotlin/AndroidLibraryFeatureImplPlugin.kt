@@ -11,6 +11,7 @@ class AndroidLibraryFeatureImplPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             apply(plugin = "mullvad.android-library")
+            apply(plugin = "mullvad.android-library-compose")
             apply(plugin = "mullvad.unit-test")
             apply(plugin = "mullvad.android-library-instrumented-test")
 
@@ -34,7 +35,7 @@ class AndroidLibraryFeatureImplPlugin : Plugin<Project> {
 
             extensions.configure<AndroidJUnitPlatformExtension> {
                 instrumentationTests {
-                    version.set(libs.findPlugin("junit5.android").get().get().version.strictVersion)
+                    version.set(libs.findPlugin("junit5.android").get().get().version.requiredVersion)
                     includeExtensions.set(true)
                 }
             }

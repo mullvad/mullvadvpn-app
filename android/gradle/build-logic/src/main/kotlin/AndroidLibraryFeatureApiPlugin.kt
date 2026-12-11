@@ -27,6 +27,9 @@ class AndroidLibraryFeatureApiPlugin : Plugin<Project> {
             apply(plugin = "org.jetbrains.kotlin.plugin.parcelize")
 
             dependencies {
+                // Added so that androidx.navigation3.ui uses the versions defined in the bom
+                // for its compose dependencies.
+                "api"(platform(libs.findLibrary("compose-bom").get()))
                 "api"(project(":lib:navigation"))
                 "api"(libs.findLibrary("androidx.navigation3.ui").get())
             }

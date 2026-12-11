@@ -12,6 +12,7 @@ class UnitTestPlugin : Plugin<Project> {
             apply(plugin = "mullvad.ktfmt-config")
             apply(plugin = "io.github.ben-manes.versions.contributor")
             apply(plugin = "de.mannodermaus.android-junit5")
+
             dependencies {
                 "testImplementation"(project(":lib:common-test"))
                 "testImplementation"(libs.findLibrary("kotlinx.coroutines.test").get())
