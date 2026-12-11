@@ -66,6 +66,12 @@ runs:
         TEST_NAME: ${{ inputs.test_name }}
         TEST_DEVICE_UDID: ${{ inputs.test_device_udid }}
 
+    - name: Remove firewall rules on the self hosted runner
+      shell: bash
+      run: |
+        # Make sure that a runner that was killed does not leave the firewal in a bad state for the next test run
+        FIREWALL_BASE_IP="8.8.8.8"
+        curl -X DELETE "http://${FIREWALL_BASE_IP}/remove-rules/${TEST_DEVICE_IDENTIFIER_UUID}"
     - name: Recover unfinalised screen recordings from xcresult
       if: always()
       run: |

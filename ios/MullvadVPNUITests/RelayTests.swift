@@ -19,7 +19,6 @@ private struct RelayInfo {
 }
 
 class RelayTests: LoggedInWithTimeUITestCase {
-    var removeFirewallRulesInTearDown = false
     let previousSnapshot = OSAllocatedUnfairLock<NetworkPathSnapshot?>(initialState: nil)
 
     lazy var monitor = PathMonitor(onPathChange: { [previousSnapshot] snap in
@@ -62,13 +61,13 @@ class RelayTests: LoggedInWithTimeUITestCase {
         try await super.setUp()
 
         monitor.start()
-        removeFirewallRulesInTearDown = false
     }
 
     override func tearDown() async throws {
-        if removeFirewallRulesInTearDown {
-            FirewallClient().removeRules()
-        }
+        /// The `AppResetManager` will kill the tunnel on resetting the app
+        /// The firewall rules cannot be removed if a VPN connection is active
+        try resetApp()
+        FirewallClient().removeRules()
 
         let snapshots = monitor.snapshots
         if !snapshots.isEmpty {
@@ -140,9 +139,6 @@ class RelayTests: LoggedInWithTimeUITestCase {
     }
 
     func testConnectionRetryLogic() throws {
-        FirewallClient().removeRules()
-        removeFirewallRulesInTearDown = true
-
         // Run actual test
         try FirewallClient().createRule(
             // Block all traffic not going to the router.

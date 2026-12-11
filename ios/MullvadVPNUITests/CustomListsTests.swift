@@ -27,7 +27,7 @@ class CustomListsTests: LoggedInWithTimeUITestCase {
             self.deleteCustomList(named: customListName)
         }
 
-        try app.relaunch()
+        try relaunchApp()
 
         TunnelControlPage(app)
             .tapSelectLocationButton()
