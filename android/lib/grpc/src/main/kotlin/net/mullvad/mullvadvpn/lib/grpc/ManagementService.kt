@@ -406,8 +406,7 @@ class ManagementService(
             .mapLeftStatus {
                 when (it.grpcStatus) {
                     GrpcStatus.UNAUTHENTICATED -> LoginAccountError.InvalidAccount
-                    GrpcStatus.RESOURCE_EXHAUSTED if it.isTooManyRequests() ->
-                        LoginAccountError.TooManyAttempts
+                    GrpcStatus.FAILED_PRECONDITION -> LoginAccountError.TooManyAttempts
                     GrpcStatus.RESOURCE_EXHAUSTED ->
                         LoginAccountError.MaxDevicesReached(accountNumber)
                     GrpcStatus.DEADLINE_EXCEEDED -> LoginAccountError.Timeout
@@ -484,7 +483,7 @@ class ManagementService(
             .onLeft { Logger.e("Create account error ${it.message}") }
             .mapLeftStatus {
                 when (it.grpcStatus) {
-                    GrpcStatus.RESOURCE_EXHAUSTED -> CreateAccountError.TooManyAttempts
+                    GrpcStatus.FAILED_PRECONDITION -> CreateAccountError.TooManyAttempts
                     GrpcStatus.UNAVAILABLE -> CreateAccountError.ApiUnreachable
                     GrpcStatus.DEADLINE_EXCEEDED -> CreateAccountError.TimeOut
                     else -> {
@@ -1125,13 +1124,9 @@ class ManagementService(
             .build()
     }
 
-    private fun GrpcException.isTooManyRequests() = grpcMessage == TOO_MANY_REQUESTS
-
     companion object {
         private const val BASE_URL = "http://127.0.0.1/"
 
-        // The message from the daemon gets url encoded so the checked message needs to be as well.
-        private const val TOO_MANY_REQUESTS = "429%20Too%20Many%20Requests"
         // Explicit GRPC dispatcher request limit set to the same value as the default global max
         // value. In our case we set the same global max and per-host max (which is 5 by default).
         // https://github.com/lysine-dev/okhttp/blob/c3179301fc7d0266c5bf154870c2b0b9da01e7e7/okhttp/src/commonJvmAndroid/kotlin/okhttp3/Dispatcher.kt#L53
