@@ -197,9 +197,29 @@ class BaseUITestCase: XCTestCase {
         try await super.tearDown()
     }
 
+    func resetApp(
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) throws {
+        let arguments = LaunchArguments(
+            target: target,
+            authenticationState: Self.authenticationState,
+            settingsResetPolicy: Self.settingsResetPolicy
+        )
+        try relaunchApp(with: arguments, file: file, line: line)
+    }
+
     func relaunchApp(
         file: StaticString = #filePath,
         line: UInt = #line
+    ) throws {
+        try relaunchApp(with: LaunchArguments(target: target), file: file, line: line)
+    }
+
+    private func relaunchApp(
+        with arguments: LaunchArguments,
+        file: StaticString,
+        line: UInt
     ) throws {
         app.terminate()
         XCTAssertTrue(
@@ -207,12 +227,6 @@ class BaseUITestCase: XCTestCase {
             "App did not terminate correctly",
             file: file,
             line: line
-        )
-
-        let arguments = LaunchArguments(
-            target: target,
-            authenticationState: Self.authenticationState,
-            settingsResetPolicy: Self.settingsResetPolicy
         )
 
         app.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()

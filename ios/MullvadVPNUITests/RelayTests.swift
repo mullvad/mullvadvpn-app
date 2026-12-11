@@ -66,7 +66,7 @@ class RelayTests: LoggedInWithTimeUITestCase {
     override func tearDown() async throws {
         /// The `AppResetManager` will kill the tunnel on resetting the app
         /// The firewall rules cannot be removed if a VPN connection is active
-        try relaunchApp()
+        try resetApp()
         FirewallClient().removeRules()
 
         let snapshots = monitor.snapshots

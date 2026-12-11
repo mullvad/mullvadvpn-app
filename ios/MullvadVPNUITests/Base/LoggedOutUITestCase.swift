@@ -24,7 +24,7 @@ class LoggedOutUITestCase: BaseUITestCase {
     }
 
     override func tearDown() async throws {
-        try relaunchApp()
+        try resetApp()
         if app.otherElements[.revokedDeviceView].existsAfterWait(timeout: .short) {
             RevokedDevicePage(app)
                 .tapGoToLogin()
