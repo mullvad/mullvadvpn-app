@@ -23,6 +23,7 @@ actor SendTunnelMessageService {
 
     public func send<Output: SendableData>(message: TunnelProviderMessage) async throws -> Output {
         let messageData = try message.encode()
+        try Task.checkCancellation()
         let reply = try await tunnel.sendProviderMessage(messageData)
         guard let reply else {
             throw SendTunnelProviderMessageError.unexpectedNilReply
@@ -38,6 +39,7 @@ actor SendTunnelMessageService {
     ) -> Cancellable {
         let task = Task {
             do {
+                try Task.checkCancellation()
                 let reply: Output = try await send(message: message)
                 completionHandler(.success(reply))
             } catch {
