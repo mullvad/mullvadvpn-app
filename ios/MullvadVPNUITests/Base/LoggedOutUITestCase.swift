@@ -23,16 +23,18 @@ class LoggedOutUITestCase: BaseUITestCase {
         .all
     }
 
-    override func tearDown() async throws {
-        try resetApp()
-        if app.otherElements[.revokedDeviceView].existsAfterWait(timeout: .short) {
-            RevokedDevicePage(app)
-                .tapGoToLogin()
-        } else if app.otherElements[.connectionView].existsAfterWait(timeout: .short) {
-            HeaderBar(app).tapAccountButton()
-            AccountPage(app).tapLogOutButton()
+    nonisolated override func tearDownWithError() throws {
+        try MainActor.assumeIsolated {
+            try resetApp()
+            if app.otherElements[.revokedDeviceView].existsAfterWait(timeout: .short) {
+                RevokedDevicePage(app)
+                    .tapGoToLogin()
+            } else if app.otherElements[.connectionView].existsAfterWait(timeout: .short) {
+                HeaderBar(app).tapAccountButton()
+                AccountPage(app).tapLogOutButton()
+            }
         }
 
-        try await super.tearDown()
+        try super.tearDownWithError()
     }
 }

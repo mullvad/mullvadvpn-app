@@ -57,43 +57,49 @@ class RelayTests: LoggedInWithTimeUITestCase {
     override class var settingsResetPolicy: UITestSettingsResetPolicy { .only([.settings]) }
     override class var appPreferencesPolicy: UITestAppPreferencesPolicy { .only([.includeAllNetworksConsent]) }
 
-    override func setUp() async throws {
-        try await super.setUp()
+    nonisolated override func setUpWithError() throws {
+        try super.setUpWithError()
 
-        monitor.start()
+        MainActor.assumeIsolated {
+            monitor.start()
+        }
     }
 
-    override func tearDown() async throws {
-        /// The `AppResetManager` will kill the tunnel on resetting the app
-        /// The firewall rules cannot be removed if a VPN connection is active
-        try resetApp()
-        FirewallClient().removeRules()
+    nonisolated override func tearDownWithError() throws {
+        try MainActor.assumeIsolated {
+            /// The `AppResetManager` will kill the tunnel on resetting the app
+            /// The firewall rules cannot be removed if a VPN connection is active
+            try resetApp()
+            FirewallClient().removeRules()
 
-        let snapshots = monitor.snapshots
-        if !snapshots.isEmpty {
-            let payload = snapshots.map { snap -> [String: Any] in
-                [
-                    "status": snap.status.rawValue,
-                    "interfaces": snap.interfaces.map(\.description),
-                    "gateways": snap.gateways,
-                    "isExpensive": snap.isExpensive,
-                    "isConstrained": snap.isConstrained,
-                ]
+            let snapshots = monitor.snapshots
+            if !snapshots.isEmpty {
+                let payload = snapshots.map { snap -> [String: Any] in
+                    [
+                        "status": snap.status.rawValue,
+                        "interfaces": snap.interfaces.map(\.description),
+                        "gateways": snap.gateways,
+                        "isExpensive": snap.isExpensive,
+                        "isConstrained": snap.isConstrained,
+                    ]
+                }
+
+                let data = try JSONSerialization.data(
+                    withJSONObject: payload,
+                    options: [.prettyPrinted, .sortedKeys]
+                )
+
+                let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+                attachment.name = "Path Snapshots"
+                attachment.lifetime = .keepAlways
+                add(attachment)
             }
-
-            let data = try JSONSerialization.data(
-                withJSONObject: payload,
-                options: [.prettyPrinted, .sortedKeys]
-            )
-
-            let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
-            attachment.name = "Path Snapshots"
-            attachment.lifetime = .keepAlways
-            add(attachment)
         }
 
-        try await super.tearDown()
-        monitor.cancel()
+        try super.tearDownWithError()
+        MainActor.assumeIsolated {
+            monitor.cancel()
+        }
     }
 
     func testAdBlockingViaDNS() throws {

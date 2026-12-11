@@ -22,9 +22,9 @@ class AccountTests: LoggedOutUITestCase {
         mullvadAPIWrapper.deleteAccount(accountNumber)
     }
 
-    func testCreateAccountWithLastUsedAccount() async throws {
+    func testCreateAccountWithLastUsedAccount() throws {
         // Setup
-        let temporaryAccountNumber = await createTemporaryAccountWithoutTime()
+        let temporaryAccountNumber = createTemporaryAccountWithoutTime()
 
         // Teardown
         addTeardownBlock {
@@ -51,8 +51,8 @@ class AccountTests: LoggedOutUITestCase {
         self.mullvadAPIWrapper.deleteAccount(accountNumber)
     }
 
-    func testDeleteAccount() async throws {
-        let accountNumber = await createTemporaryAccountWithoutTime()
+    func testDeleteAccount() throws {
+        let accountNumber = createTemporaryAccountWithoutTime()
         login(accountNumber: accountNumber)
 
         OutOfTimePage(app)
@@ -77,9 +77,9 @@ class AccountTests: LoggedOutUITestCase {
             .verifyFailIconShown()
     }
 
-    func testCanNotRemoveCurrentDevice() async throws {
+    func testCanNotRemoveCurrentDevice() throws {
         // Setup
-        let temporaryAccountNumber = await createTemporaryAccountWithoutTime()
+        let temporaryAccountNumber = createTemporaryAccountWithoutTime()
 
         // Teardown
         addTeardownBlock {
@@ -101,10 +101,10 @@ class AccountTests: LoggedOutUITestCase {
             .verifyCurrentDeviceCannotBeRemoved()
     }
 
-    func testRemoveOtherDevice() async throws {
+    func testRemoveOtherDevice() throws {
         let otherDevicesCount = 2
         // Setup
-        let temporaryAccountNumber = await createTemporaryAccountWithoutTime()
+        let temporaryAccountNumber = createTemporaryAccountWithoutTime()
         mullvadAPIWrapper.addDevices(otherDevicesCount, account: temporaryAccountNumber)
 
         // Teardown
@@ -137,11 +137,11 @@ class AccountTests: LoggedOutUITestCase {
     }
 
     /// Verify logging in works. Will retry x number of times since login request sometimes time out.
-    func testLogin() async throws {
-        let hasTimeAccountNumber = await getAccountWithTime()
+    func testLogin() throws {
+        let hasTimeAccountNumber = getAccountWithTime()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
         }
 
         login(accountNumber: hasTimeAccountNumber)
@@ -150,7 +150,7 @@ class AccountTests: LoggedOutUITestCase {
             .verifyDeviceLabelShown()
     }
 
-    func testLoginWithIncorrectAccountNumber() async throws {
+    func testLoginWithIncorrectAccountNumber() throws {
         LoginPage(app)
             .tapAccountNumberTextField()
             .enterText("0000000000000000")
@@ -159,9 +159,9 @@ class AccountTests: LoggedOutUITestCase {
             .waitForPageToBeShown()  // Verify still on login page
     }
 
-    func testLoginToAccountWithTooManyDevices() async throws {
+    func testLoginToAccountWithTooManyDevices() throws {
         // Setup
-        let temporaryAccountNumber = await createTemporaryAccountWithoutTime()
+        let temporaryAccountNumber = createTemporaryAccountWithoutTime()
         mullvadAPIWrapper.addDevices(5, account: temporaryAccountNumber)
 
         // Teardown
@@ -178,8 +178,8 @@ class AccountTests: LoggedOutUITestCase {
         OutOfTimePage(app)
     }
 
-    func testLogOut() async throws {
-        let newAccountNumber = await createTemporaryAccountWithoutTime()
+    func testLogOut() throws {
+        let newAccountNumber = createTemporaryAccountWithoutTime()
         login(accountNumber: newAccountNumber)
         XCTAssertEqual(try mullvadAPIWrapper.getDevices(newAccountNumber).count, 1, "Account has one device")
 
@@ -195,11 +195,11 @@ class AccountTests: LoggedOutUITestCase {
         mullvadAPIWrapper.deleteAccount(newAccountNumber)
     }
 
-    func testTimeLeft() async throws {
-        let hasTimeAccountNumber = await getAccountWithTime()
+    func testTimeLeft() throws {
+        let hasTimeAccountNumber = getAccountWithTime()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
         }
 
         login(accountNumber: hasTimeAccountNumber)
@@ -213,11 +213,11 @@ class AccountTests: LoggedOutUITestCase {
             .verifyPaidUntil(accountExpiry)
     }
 
-    func testOutOfTime() async throws {
-        let newAccountNumber = await createTemporaryAccountWithoutTime()
+    func testOutOfTime() throws {
+        let newAccountNumber = createTemporaryAccountWithoutTime()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithoutTime(
+            self.deleteTemporaryAccountWithoutTime(
                 accountNumber: newAccountNumber
             )
         }
@@ -231,7 +231,7 @@ class AccountTests: LoggedOutUITestCase {
             .verifyOutOfTime()
     }
 
-    func testAddTimeInWelcomeViewProceeds() async throws {
+    func testAddTimeInWelcomeViewProceeds() throws {
         LoginPage(app)
             .tapCreateAccountButton()
             .tryConfirmAccountCreation()
@@ -244,7 +244,7 @@ class AccountTests: LoggedOutUITestCase {
             self.mullvadAPIWrapper.deleteAccount(accountNumber)
         }
 
-        await addTime(accountNumber: accountNumber, days: 1)
+        addTime(accountNumber: accountNumber, days: 1)
 
         // Verify the app fetches the latest account data with added time
         // and proceeds.
