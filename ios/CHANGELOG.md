@@ -23,6 +23,7 @@ Line wrap the file at 100 chars.                                              Th
 
 ## UNRELEASED
 ### Change
+- Bump the minimum iOS deployment target to 18.0
 - Block traffic to the internal GRPC server over TCP
   (`10.64.0.1:1337 | [fc00:bbbb:bbbb:bb01::1]:1337`).
 
