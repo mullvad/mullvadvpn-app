@@ -20,7 +20,7 @@ LABEL org.opencontainers.image.licenses=GPL-3.0-or-later
 
 # === Configure snapshot ===
 
-ARG DEBIAN_SNAPSHOT=20260927T000000Z
+ARG DEBIAN_SNAPSHOT=20261211T000000Z
 COPY building/setup-debian-snapshot.sh /tmp/
 RUN /tmp/setup-debian-snapshot.sh && rm /tmp/setup-debian-snapshot.sh
 
