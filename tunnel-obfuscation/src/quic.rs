@@ -248,8 +248,4 @@ impl ObfuscatedTransport for QuicTransport {
         buf[..packet.len()].copy_from_slice(&packet);
         Ok(packet.len())
     }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
-    }
 }

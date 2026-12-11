@@ -6,14 +6,11 @@ use async_trait::async_trait;
 use talpid_net::bypass::{BypassSocket, SocketBypass};
 use tokio::net::UdpSocket;
 
-use crate::{
-    multiplexer::ip_udp_overhead, socket::create_remote_socket, transport::ObfuscatedTransport,
-};
+use crate::{socket::create_remote_socket, transport::ObfuscatedTransport};
 
 /// Plain unobfuscated obfuscation transport.
 pub struct Direct {
     socket: BypassSocket<UdpSocket>,
-    packet_overhead: u16,
 }
 
 impl Direct {
@@ -23,10 +20,7 @@ impl Direct {
             .connect(peer)
             .await
             .map_err(crate::Error::ConnectRemoteUdp)?;
-        Ok(Self {
-            socket,
-            packet_overhead: ip_udp_overhead(peer.ip()),
-        })
+        Ok(Self { socket })
     }
 }
 
@@ -38,9 +32,5 @@ impl ObfuscatedTransport for Direct {
 
     async fn recv(&self, buf: &mut [u8]) -> io::Result<usize> {
         self.socket.recv(buf).await
-    }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
     }
 }

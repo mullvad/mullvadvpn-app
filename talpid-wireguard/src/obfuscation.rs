@@ -191,7 +191,7 @@ pub fn commit_to(selected: Selected) -> RunningObfuscation {
         Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
             RunningObfuscation::Lwo(settings)
         }
-        Transport::Obfuscated(_) => RunningObfuscation::Transport(selected.transport),
+        Transport::Obfuscated(_) => RunningObfuscation::Transport(selected),
         Transport::Direct(addr) => RunningObfuscation::Plain(addr),
     }
 }

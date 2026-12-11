@@ -135,8 +135,4 @@ impl ObfuscatedTransport for Shadowsocks {
             return Ok(n);
         }
     }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
-    }
 }

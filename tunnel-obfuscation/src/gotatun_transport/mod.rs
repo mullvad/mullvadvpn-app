@@ -4,6 +4,8 @@
 //! applies obfuscation.
 
 mod lwo;
+#[cfg(test)]
+mod test_utils;
 mod transport;
 
 use std::{io, net::SocketAddr, sync::Arc};
@@ -14,7 +16,10 @@ use gotatun::{
 };
 use talpid_types::net::{obfuscation::LwoVersion, wireguard::PublicKey};
 
-use crate::{ObfuscatedTransport, multiplexer::ip_udp_overhead};
+use crate::{
+    ObfuscatedTransport,
+    multiplexer::{Selected, ip_udp_overhead},
+};
 
 use lwo::{LwoKeys, LwoRecv, LwoSend, LwoUdpTransportFactory};
 use transport::{ObfuscatingRecv, ObfuscatingSend};
@@ -31,7 +36,7 @@ pub enum RunningObfuscation {
     Lwo(crate::lwo::Settings),
 
     /// Carry the datagrams through this transport, which has a socket of its own.
-    Transport(Arc<dyn ObfuscatedTransport>),
+    Transport(Selected),
 }
 
 impl RunningObfuscation {
@@ -47,7 +52,20 @@ impl RunningObfuscation {
         match self {
             RunningObfuscation::Plain(addr) => ip_udp_overhead(addr.ip()),
             RunningObfuscation::Lwo(settings) => settings.packet_overhead(),
-            RunningObfuscation::Transport(transport) => transport.packet_overhead(),
+            RunningObfuscation::Transport(transport) => transport.config.packet_overhead(),
+        }
+    }
+
+    pub fn endpoint(&self) -> std::net::IpAddr {
+        match self {
+            RunningObfuscation::Plain(socket_addr) => socket_addr.ip(),
+            RunningObfuscation::Lwo(settings) => settings.server_addr.ip(),
+            RunningObfuscation::Transport(obfuscated_transport) => obfuscated_transport
+                .config
+                .obfuscation_endpoint()
+                .endpoint
+                .address
+                .ip(),
         }
     }
 }
@@ -189,9 +207,9 @@ impl<F: UdpTransportFactory> MaybeObfuscatingTransportFactory<F> {
                 },
                 endpoint: settings.server_addr,
             }),
-            RunningObfuscation::Transport(transport) => Self::Transport {
+            RunningObfuscation::Transport(Selected { config, transport }) => Self::Transport {
                 transport,
-                peer_endpoint,
+                peer_endpoint: config.obfuscation_endpoint().endpoint.address,
             },
 
             RunningObfuscation::Plain(endpoint) => Self::Plain { inner, endpoint },

@@ -137,10 +137,6 @@ impl ObfuscatedTransport for Lwo {
             }
         }
     }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
-    }
 }
 
 /// Bit to set in the second byte of the WG header to enable LWO

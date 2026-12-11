@@ -1348,14 +1348,18 @@ fn calculate_tunnel_mtu(
             .unwrap_or(0);
     }
 
-    clamp_tunnel_mtu(params, link_mtu_for_peer.saturating_sub(overhead))
+    clamp_tunnel_mtu(
+        params.generic_options.enable_ipv6,
+        running_transport.endpoint(),
+        link_mtu_for_peer.saturating_sub(overhead),
+    )
 }
 
 /// Clamp WireGuard tunnel MTU to reasonable values
-fn clamp_tunnel_mtu(params: &TunnelParameters, mtu: u16) -> u16 {
+fn clamp_tunnel_mtu(tunnel_ipv6: bool, endpoint: IpAddr, mtu: u16) -> u16 {
     use talpid_tunnel::{MIN_IPV4_MTU, MIN_IPV6_MTU};
 
-    let min_mtu = match params.generic_options.enable_ipv6 {
+    let min_mtu = match tunnel_ipv6 {
         false => MIN_IPV4_MTU,
         true => MIN_IPV6_MTU,
     };
@@ -1369,8 +1373,7 @@ fn clamp_tunnel_mtu(params: &TunnelParameters, mtu: u16) -> u16 {
 
     // The largest peer MTU that we allow
     // TODO: userspace multihop?
-    let max_peer_mtu: u16 =
-        1500 - MTU_SAFETY_MARGIN - wireguard_overhead(params.connection.peer.endpoint.ip()); // TODO: The IP family must be based on the selected transport.
+    let max_peer_mtu: u16 = 1500 - MTU_SAFETY_MARGIN - wireguard_overhead(endpoint);
 
     mtu.clamp(min_mtu, max_peer_mtu)
 }

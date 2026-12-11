@@ -134,10 +134,6 @@ impl ObfuscatedTransport for Udp2Tcp {
             .ok_or_else(stopped)?;
         copy_datagram(&datagram, buf)
     }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
-    }
 }
 
 /// Connect to `peer` and shuttle datagrams between `queues` and the stream until it closes.

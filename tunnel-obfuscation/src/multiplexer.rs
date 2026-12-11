@@ -249,10 +249,6 @@ impl ObfuscatedTransport for MultiplexerTransport {
             }
         }
     }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
-    }
 }
 
 /// Fan traffic out to all transports until one of them responds.
