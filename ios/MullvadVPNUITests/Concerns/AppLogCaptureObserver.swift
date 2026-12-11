@@ -20,6 +20,19 @@ protocol AppLogConfigurable {
 class AppLogCaptureObserver: NSObject, @preconcurrency XCTestObservation {
 
     @MainActor
+    private func relaunch(app: XCUIApplication, target: MullvadExecutableTarget) throws {
+        // launch() terminates the running app first.
+        let arguments = LaunchArguments(
+            target: target,
+            authenticationState: .forceLoggedOut,
+            settingsResetPolicy: .all
+        )
+
+        app.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
+        app.launch()
+    }
+
+    @MainActor
     func testCaseDidFinish(_ testCase: XCTestCase) {
         guard
             let testRun = testCase.testRun,
@@ -33,7 +46,7 @@ class AppLogCaptureObserver: NSObject, @preconcurrency XCTestObservation {
         XCTContext.runActivity(named: "Record app logs") { activity in
             let app = configurable.app
             do {
-                try app.relaunch(configurable.target, authenticationState: .forceLoggedOut, settingsResetPolicy: .all)
+                try relaunch(app: app, target: configurable.target)
             } catch {
                 return
             }
