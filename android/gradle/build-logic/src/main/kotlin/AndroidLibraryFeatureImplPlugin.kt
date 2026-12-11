@@ -35,7 +35,7 @@ class AndroidLibraryFeatureImplPlugin : Plugin<Project> {
 
             extensions.configure<AndroidJUnitPlatformExtension> {
                 instrumentationTests {
-                    version.set(libs.findPlugin("junit5.android").get().get().version.strictVersion)
+                    version.set(libs.findPlugin("junit5.android").get().get().version.requiredVersion)
                     includeExtensions.set(true)
                 }
             }
