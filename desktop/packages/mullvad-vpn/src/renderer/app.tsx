@@ -53,6 +53,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { KeyboardNavigation } from './components/keyboard-navigation';
 import Lang from './components/Lang';
 import MacOsScrollbarDetection from './components/MacOsScrollbarDetection';
+import { PreventWindowInitialFocus } from './components/prevent-window-initial-focus';
 import { AppContext } from './context';
 import { Theme } from './lib/components';
 import { getNavigationBase } from './lib/functions/navigation-base';
@@ -406,6 +407,7 @@ export default class AppRenderer {
                 <Router history={this.history.asHistory}>
                   <Theme>
                     <ErrorBoundary>
+                      <PreventWindowInitialFocus />
                       <KeyboardNavigation>
                         <MotionConfig reducedMotion="user">
                           <AppRouter />
