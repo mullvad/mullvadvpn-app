@@ -1,6 +1,7 @@
 use async_trait::async_trait;
 use std::{net::SocketAddr, sync::Arc};
 use talpid_net::bypass::{NoopBypass, SocketBypass};
+use talpid_types::net::{Endpoint, ObfuscationEndpoint};
 use tokio::io;
 
 pub mod direct;
@@ -77,6 +78,39 @@ impl Settings {
             Settings::Shadowsocks(s) => s.packet_overhead(),
             Settings::Quic(s) => s.packet_overhead(),
             Settings::Lwo(s) => s.packet_overhead(),
+        }
+    }
+
+    pub fn obfuscation_endpoint(&self) -> ObfuscationEndpoint {
+        match self {
+            Settings::Udp2Tcp(settings) => ObfuscationEndpoint {
+                endpoint: Endpoint {
+                    address: settings.peer,
+                    protocol: talpid_types::net::TransportProtocol::Tcp,
+                },
+                obfuscation_type: talpid_types::net::ObfuscationType::Udp2Tcp,
+            },
+            Settings::Shadowsocks(settings) => ObfuscationEndpoint {
+                endpoint: Endpoint {
+                    address: settings.shadowsocks_endpoint,
+                    protocol: talpid_types::net::TransportProtocol::Udp,
+                },
+                obfuscation_type: talpid_types::net::ObfuscationType::Shadowsocks,
+            },
+            Settings::Quic(settings) => ObfuscationEndpoint {
+                endpoint: Endpoint {
+                    address: settings.quic_endpoint(),
+                    protocol: talpid_types::net::TransportProtocol::Udp,
+                },
+                obfuscation_type: talpid_types::net::ObfuscationType::Quic,
+            },
+            Settings::Lwo(settings) => ObfuscationEndpoint {
+                endpoint: Endpoint {
+                    address: settings.server_addr,
+                    protocol: talpid_types::net::TransportProtocol::Udp,
+                },
+                obfuscation_type: talpid_types::net::ObfuscationType::Lwo,
+            },
         }
     }
 }

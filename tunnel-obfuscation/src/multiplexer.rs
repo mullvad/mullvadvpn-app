@@ -28,7 +28,7 @@ use async_trait::async_trait;
 use futures::{StreamExt, stream::FuturesUnordered};
 use itertools::Itertools;
 use talpid_net::bypass::SocketBypass;
-use talpid_types::net::wireguard::PublicKey;
+use talpid_types::net::{Endpoint, ObfuscationEndpoint, wireguard::PublicKey};
 use tokio::{
     sync::{Mutex, mpsc, watch},
     time::Instant,
@@ -552,6 +552,19 @@ impl Transport {
         match self {
             Transport::Direct(_) => 0,
             Transport::Obfuscated(settings) => settings.packet_overhead(),
+        }
+    }
+
+    pub fn obfuscation_endpoint(&self) -> ObfuscationEndpoint {
+        match self {
+            Transport::Direct(address) => ObfuscationEndpoint {
+                endpoint: Endpoint {
+                    address: *address,
+                    protocol: talpid_types::net::TransportProtocol::Udp,
+                },
+                obfuscation_type: talpid_types::net::ObfuscationType::Direct,
+            },
+            Transport::Obfuscated(settings) => settings.obfuscation_endpoint(),
         }
     }
 }

@@ -158,20 +158,14 @@ impl Firewall {
                 )
             }
             FirewallPolicy::Connected {
-                peer_endpoints,
+                peer_endpoint,
                 exit_endpoint_ip,
                 tunnel,
                 allow_lan,
                 dns_config,
             } => {
                 let cfg = &talpid_winfw::Settings::new(allow_lan);
-                self.set_connected_state(
-                    &peer_endpoints,
-                    exit_endpoint_ip,
-                    cfg,
-                    &tunnel,
-                    &dns_config,
-                )
+                self.set_connected_state(peer_endpoint, exit_endpoint_ip, cfg, &tunnel, &dns_config)
             }
             FirewallPolicy::Blocked {
                 allow_lan,
@@ -241,19 +235,18 @@ impl Firewall {
 
     fn set_connected_state(
         &mut self,
-        peer_endpoints: &[AllowedEndpoint],
+        peer_endpoint: AllowedEndpoint,
         exit_endpoint_ip: Option<IpAddr>,
         winfw_settings: &talpid_winfw::Settings,
         tunnel_metadata: &TunnelMetadata,
         dns_config: &ResolvedDnsConfig,
     ) -> Result<(), Error> {
         log::trace!("Applying 'connected' firewall policy");
-        let (relays, tunnel_clients) =
-            to_relays(peer_endpoints).map_err(Error::ApplyingConnectedPolicy)?;
+        let relays = vec![peer_endpoint.endpoint];
         let tunnel = talpid_winfw::TunnelParameters {
             alias: tunnel_metadata.interface.clone(),
             exit_ip: exit_endpoint_ip,
-            clients: tunnel_clients,
+            clients: peer_endpoint.clients.to_vec(),
             allowed_tunnel_traffic: AllowedTunnelTraffic::All,
         };
         self.manager()
