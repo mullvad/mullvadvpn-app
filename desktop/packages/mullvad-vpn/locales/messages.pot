@@ -2420,7 +2420,7 @@ msgid "An error occurred."
 msgstr ""
 
 msgctxt "redeem-voucher-view"
-msgid "It looks like you’ve entered an account number instead of a voucher code. If you would like to change the active account, please log out first."
+msgid "It looks like you’ve entered a Mullvad account number instead of a voucher code. Do you want to log in to an existing account? If so, click log out below to log in with the other account number."
 msgstr ""
 
 #. Button label for voucher redemption.
@@ -4068,6 +4068,9 @@ msgid "Invalid public key"
 msgstr ""
 
 msgid "It does this by performing an extra key exchange using a quantum safe algorithm and mixing the result into WireGuard’s regular encryption. This extra step uses approximately 500 kiB of traffic every time a new tunnel is established."
+msgstr ""
+
+msgid "It looks like you’ve entered an account number instead of a voucher code. If you would like to change the active account, please log out first."
 msgstr ""
 
 msgid "Later"
