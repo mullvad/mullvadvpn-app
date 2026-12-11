@@ -35,3 +35,51 @@ reason = "This is a non-issue as this dependency is only used in development. A 
 id = "CVE-2026-112366"  # GHSA-fc5q-39xc-vjpf
 ignoreUntil = 2027-02-01  # The ReDoS vulnerability is ignored for 3 months as it only affects development.
 reason = "This is a non-issue as this dependency is only used in development. There is no fix yet."
+
+# tar: node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)
+[[IgnoredVulns]]
+id = "CVE-2026-140250"  # GHSA-3wwj-8j6r-q339
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain
+[[IgnoredVulns]]
+id = "CVE-2026-140249"  # GHSA-4pf9-5fpx-xmr6
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Nested symlink target can escape node-tar extraction root
+[[IgnoredVulns]]
+id = "CVE-2026-140248"  # GHSA-6wwr-g865-f46r
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink linkpath containment bypass via lexical check on '..' after an in-archive symlink
+[[IgnoredVulns]]
+id = "CVE-2026-140247"  # GHSA-gvrf-jx37-rjv5
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential
+[[IgnoredVulns]]
+id = "CVE-2026-140246"  # GHSA-hqgx-p3r3-2cfg
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'
+[[IgnoredVulns]]
+id = "CVE-2026-140245"  # GHSA-jmj2-9c5q-vw73
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)
+[[IgnoredVulns]]
+id = "CVE-2026-140244"  # GHSA-mhqm-9wj8-w7r4
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation
+[[IgnoredVulns]]
+id = "CVE-2026-140239"  # GHSA-ffhw-4r4q-5cwv
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
