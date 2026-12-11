@@ -16,14 +16,6 @@ struct ListItem<StatusIndicator: View>: View {
     var level: Int = 0
     var selected: Bool = false
     @ViewBuilder var statusIndicator: () -> StatusIndicator?
-    @Environment(\.segmentedListItemAppearance) var appearance
-    private var titleColor: Color {
-        switch (appearance, selected) {
-        case (.error, _): .mullvadDangerColor
-        case (_, true): .mullvadSuccessColor
-        default: .mullvadTextPrimary
-        }
-    }
 
     var body: some View {
         HStack {
@@ -36,7 +28,7 @@ struct ListItem<StatusIndicator: View>: View {
             VStack(alignment: .leading) {
                 Text(title)
                     .font(.mullvadSmallSemiBold)
-                    .foregroundStyle(titleColor)
+                    .foregroundStyle(selected ? Color.mullvadSuccessColor : Color.mullvadTextPrimary)
                     .multilineTextAlignment(.leading)
                 if let subtitle {
                     Text(subtitle)
