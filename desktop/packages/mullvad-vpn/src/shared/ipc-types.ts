@@ -40,10 +40,16 @@ export type FilterViewLocationTypeOption = {
   locationType: 'entry' | 'exit';
 };
 
+export type SelectLocationViewLocationTypeOption = {
+  type: 'select-location-view-location-type';
+  locationType: 'entry' | 'exit';
+};
+
 export type LocationStateOptions =
   | SuppressOutdatedVersionOption
   | ScrollToAnchorOption
-  | FilterViewLocationTypeOption;
+  | FilterViewLocationTypeOption
+  | SelectLocationViewLocationTypeOption;
 
 export type IChangelog = Array<string>;
 
