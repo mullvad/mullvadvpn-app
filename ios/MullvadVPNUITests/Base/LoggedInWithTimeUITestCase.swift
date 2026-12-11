@@ -21,11 +21,13 @@ class LoggedInWithTimeUITestCase: BaseUITestCase {
         .only([.settings])
     }
 
-    override func setUp() async throws {
-        try await super.setUp()
-        guard loginViewIsShown() else { return }
+    nonisolated override func setUpWithError() throws {
+        try super.setUpWithError()
+        MainActor.assumeIsolated {
+            guard loginViewIsShown() else { return }
 
-        let accountNumber = await getAccountWithTime()
-        login(accountNumber: accountNumber)
+            let accountNumber = getAccountWithTime()
+            login(accountNumber: accountNumber)
+        }
     }
 }

@@ -14,12 +14,12 @@ import XCTest
 
 class ConnectivityTests: LoggedOutUITestCase {
     /// Verifies that the app still functions when API has been blocked
-    func testAPIConnectionViaBridges() async throws {
+    func testAPIConnectionViaBridges() throws {
         let firewallAPIClient = FirewallClient()
-        let hasTimeAccountNumber = await getAccountWithTime()
+        let hasTimeAccountNumber = getAccountWithTime()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
             firewallAPIClient.removeRules()
         }
 
@@ -34,10 +34,10 @@ class ConnectivityTests: LoggedOutUITestCase {
     }
 
     /// Get the app into a blocked state by connecting to a relay then applying a filter which don't find this relay, then verify that app can still communicate by logging out and verifying that the device was successfully removed
-    func testAPIReachableWhenBlocked() async throws {
-        let hasTimeAccountNumber = await getAccountWithTime()
+    func testAPIReachableWhenBlocked() throws {
+        let hasTimeAccountNumber = getAccountWithTime()
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
         }
 
         // Setup. Enter blocked state by connecting to relay and applying filter which relay isn't part of.
@@ -92,11 +92,11 @@ class ConnectivityTests: LoggedOutUITestCase {
     }
 
     /// Test that the app is functioning when API is down. To simulate API being down we create a dummy access method
-    func testAppStillFunctioningWhenAPIDown() async throws {
-        let hasTimeAccountNumber = await getAccountWithTime()
+    func testAppStillFunctioningWhenAPIDown() throws {
+        let hasTimeAccountNumber = getAccountWithTime()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
         }
 
         login(accountNumber: hasTimeAccountNumber)
@@ -129,16 +129,16 @@ class ConnectivityTests: LoggedOutUITestCase {
             .verifyFailIconShown()
     }
 
-    func testIfLocalNetworkSharingIsBlocking() async throws {
+    func testIfLocalNetworkSharingIsBlocking() throws {
         let skipReason = """
             This test is currently skipped since there is no way to allow local network access for UI tests.
             Since its blocked by the system, there is no way of testing the `Local network sharing` switch.
             Non of these solutions worked: https://developer.apple.com/forums/thread/668729
             """
         try XCTSkipIf(true, skipReason)
-        let hasTimeAccountNumber = await getAccountWithTime()
+        let hasTimeAccountNumber = getAccountWithTime()
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
         }
 
         login(accountNumber: hasTimeAccountNumber)
