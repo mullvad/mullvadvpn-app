@@ -2,6 +2,9 @@ package net.mullvad.mullvadvpn.feature.splittunneling.impl.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,14 +17,19 @@ import net.mullvad.mullvadvpn.feature.splittunneling.impl.applist.AppData
 import net.mullvad.mullvadvpn.feature.splittunneling.impl.applist.SplitTunnelingUseCase
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.PackageName
 import net.mullvad.mullvadvpn.lib.model.search
 import net.mullvad.mullvadvpn.lib.repository.SplitTunnelingRepository
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class)
 class SearchSplitTunnelingViewModel(
     splitTunnelingUseCase: SplitTunnelingUseCase,
     private val splitTunnelingRepository: SplitTunnelingRepository,
-    private val dispatcher: CoroutineDispatcher,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val _searchTerm = MutableStateFlow(EMPTY_SEARCH_TERM)
 
@@ -61,11 +69,11 @@ class SearchSplitTunnelingViewModel(
     }
 
     fun onIncludeAppClick(packageName: PackageName) {
-        viewModelScope.launch(dispatcher) { splitTunnelingRepository.includeApp(packageName) }
+        viewModelScope.launch(ioDispatcher) { splitTunnelingRepository.includeApp(packageName) }
     }
 
     fun onExcludeAppClick(packageName: PackageName) {
-        viewModelScope.launch(dispatcher) { splitTunnelingRepository.excludeApp(packageName) }
+        viewModelScope.launch(ioDispatcher) { splitTunnelingRepository.excludeApp(packageName) }
     }
 
     companion object {

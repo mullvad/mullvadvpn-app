@@ -4,6 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import arrow.core.raise.either
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -17,12 +23,14 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.compose.MINIMUM_LOADING_TIME_MILLIS
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.delayAtLeast
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ApiAccessMethodId
 import net.mullvad.mullvadvpn.lib.model.TestApiAccessMethodError
 import net.mullvad.mullvadvpn.lib.repository.ApiAccessRepository
 
+@AssistedInject
 class ApiAccessMethodDetailsViewModel(
-    private val apiAccessMethodId: ApiAccessMethodId,
+    @Assisted private val apiAccessMethodId: ApiAccessMethodId,
     private val apiAccessRepository: ApiAccessRepository,
 ) : ViewModel() {
     private var testingJob: Job? = null
@@ -109,6 +117,13 @@ class ApiAccessMethodDetailsViewModel(
             }
             .onLeft { isTestingApiAccessMethodState.value = false }
             .onRight { isTestingApiAccessMethodState.value = false }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(apiAccessMethodId: ApiAccessMethodId): ApiAccessMethodDetailsViewModel
     }
 }
 

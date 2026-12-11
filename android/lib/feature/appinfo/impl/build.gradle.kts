@@ -14,6 +14,5 @@ dependencies {
     implementation(projects.lib.repository)
     implementation(projects.lib.usecase)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
 }

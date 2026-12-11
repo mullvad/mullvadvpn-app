@@ -54,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.text.isDigitsOnly
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -77,7 +78,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.warning
-import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview("Loading|Supported|Unsupported")
@@ -96,7 +96,7 @@ private fun PreviewDeleteAccountConfirmation() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DeleteAccountConfirmation(navigator: Navigator) {
-    val vm = koinViewModel<DeleteAccountConfirmationViewModel>()
+    val vm = metroViewModel<DeleteAccountConfirmationViewModel>()
     val uiState = vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }

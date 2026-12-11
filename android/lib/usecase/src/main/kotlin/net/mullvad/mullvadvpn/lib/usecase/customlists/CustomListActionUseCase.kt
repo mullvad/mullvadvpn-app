@@ -3,8 +3,11 @@ package net.mullvad.mullvadvpn.lib.usecase.customlists
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.firstOrNull
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.getRelayItemsByCodes
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.CreateCustomListError
 import net.mullvad.mullvadvpn.lib.model.DeleteCustomListError
 import net.mullvad.mullvadvpn.lib.model.GetCustomListError
@@ -20,6 +23,8 @@ import net.mullvad.mullvadvpn.lib.model.communication.Renamed
 import net.mullvad.mullvadvpn.lib.repository.CustomListsRepository
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class CustomListActionUseCase(
     private val customListsRepository: CustomListsRepository,
     private val relayListRepository: RelayListRepository,

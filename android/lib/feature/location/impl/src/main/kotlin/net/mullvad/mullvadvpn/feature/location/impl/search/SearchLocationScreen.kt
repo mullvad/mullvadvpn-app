@@ -30,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -69,8 +70,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.usecase.FilterChip
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Default|No Locations|Not found|Results")
 @Composable
@@ -100,7 +99,10 @@ private fun PreviewSearchLocationScreen(
 @Composable
 fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
 
-    val viewModel = koinViewModel<SearchLocationViewModel> { parametersOf(relayListType) }
+    val viewModel =
+        assistedMetroViewModel<SearchLocationViewModel, SearchLocationViewModel.Factory> {
+            create(relayListType)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -111,7 +113,6 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
         when (it) {
             is SearchLocationSideEffect.LocationSelected ->
                 navigator.goBack(result = SearchLocationNavResult(it.relayListType))
-
             SearchLocationSideEffect.GenericError ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(

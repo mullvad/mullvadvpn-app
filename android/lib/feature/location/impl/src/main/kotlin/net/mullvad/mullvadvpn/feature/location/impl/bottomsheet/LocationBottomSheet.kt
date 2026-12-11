@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.customlist.api.CreateCustomListNavKey
@@ -68,8 +69,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.RelayListHeaderTokens
 import net.mullvad.mullvadvpn.lib.ui.tag.SELECT_LOCATION_CUSTOM_LIST_BOTTOM_SHEET_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.SELECT_LOCATION_LOCATION_BOTTOM_SHEET_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongMethod")
@@ -79,10 +78,11 @@ internal fun LocationBottomSheets(
     locationBottomSheetState: LocationBottomSheetState,
 ) {
     val vm =
-        koinViewModel<LocationBottomSheetViewModel>(
+        assistedMetroViewModel<LocationBottomSheetViewModel, LocationBottomSheetViewModel.Factory>(
             key = locationBottomSheetState.toString(),
-            parameters = { parametersOf(locationBottomSheetState) },
-        )
+        ) {
+            create(locationBottomSheetState)
+        }
 
     val resultStore = LocalResultStore.current
 

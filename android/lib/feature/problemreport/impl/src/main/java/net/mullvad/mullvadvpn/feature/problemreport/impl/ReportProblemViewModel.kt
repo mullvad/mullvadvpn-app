@@ -2,6 +2,9 @@ package net.mullvad.mullvadvpn.feature.problemreport.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -14,6 +17,8 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.compose.MINIMUM_LOADING_TIME_MILLIS
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.combine
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.UserReport
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.ProblemReportRepository
@@ -55,11 +60,14 @@ sealed interface DescriptionError {
     data object Empty : DescriptionError
 }
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class)
 class ReportProblemViewModel(
     private val mullvadProblemReporter: ProblemReportRepository,
     private val problemReportRepository: ProblemReportRepository,
     accountRepository: AccountRepository,
-    isPlayBuild: Boolean,
+    @IsPlayBuild isPlayBuild: Boolean,
 ) : ViewModel() {
 
     private val sendingState: MutableStateFlow<SendingReportUiState?> = MutableStateFlow(null)

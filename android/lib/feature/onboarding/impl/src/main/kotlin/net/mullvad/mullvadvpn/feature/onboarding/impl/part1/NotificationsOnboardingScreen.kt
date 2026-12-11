@@ -23,6 +23,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
@@ -40,7 +41,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_ENABLE_NOTIFICATIONS_BUTTON_
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_NO_THANKS_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -56,7 +56,7 @@ private fun PreviewNotificationsOnboardingScreen() {
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun NotificationsOnboarding(navigator: Navigator) {
-    val vm: NotificationsOnboardingViewModel = koinViewModel()
+    val vm: NotificationsOnboardingViewModel = metroViewModel()
 
     fun goToGoodToKnow() {
         vm.onNotificationStepDismissed()

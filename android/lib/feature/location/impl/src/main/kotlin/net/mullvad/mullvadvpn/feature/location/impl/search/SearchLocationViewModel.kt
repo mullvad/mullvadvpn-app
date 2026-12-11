@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.location.impl.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +31,7 @@ import net.mullvad.mullvadvpn.lib.common.util.combine
 import net.mullvad.mullvadvpn.lib.common.util.ignoreEntrySelection
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filterOnSearchTerm
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.newFilterOnSearch
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.CustomListId
 import net.mullvad.mullvadvpn.lib.model.RelayHopType
@@ -51,8 +58,9 @@ import net.mullvad.mullvadvpn.lib.usecase.customlists.FilterCustomListsRelayItem
 import net.mullvad.mullvadvpn.lib.usecase.itemOrNull
 
 @Suppress("LongParameterList", "TooManyFunctions")
+@AssistedInject
 class SearchLocationViewModel(
-    private val relayListType: RelayListType,
+    @Assisted private val relayListType: RelayListType,
     private val customListActionUseCase: CustomListActionUseCase,
     private val relayListFilterRepository: RelayListFilterRepository,
     private val filterChipUseCase: FilterChipUseCase,
@@ -275,6 +283,15 @@ class SearchLocationViewModel(
             is SelectRelayItemError.RelayInactive ->
                 SearchLocationSideEffect.RelayItemInactive(this.relayItem)
         }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            relayListType: RelayListType,
+        ): SearchLocationViewModel
+    }
 
     companion object {
         private const val EMPTY_SEARCH_TERM = ""

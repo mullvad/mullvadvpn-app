@@ -3,9 +3,10 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import android.content.Context
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -13,6 +14,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.KermitLogDir
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
 import net.mullvad.mullvadvpn.lib.model.UserReport
@@ -31,14 +35,17 @@ sealed interface SendProblemReportResult {
     }
 }
 
+@Inject
+@SingleIn(UiScope::class)
+@Suppress("LongParameterList")
 class ProblemReportRepository(
     context: Context,
     private val apiEndpointOverride: ApiEndpointOverride?,
     private val apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
     private val accountRepository: AccountRepository,
-    kermitFileLogDirName: String,
     private val paymentLogic: PaymentLogic,
-    val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @KermitLogDir kermitFileLogDirName: String,
+    @IoDispatcher val dispatcher: CoroutineDispatcher,
 ) {
     init {
         System.loadLibrary("mullvad_jni")

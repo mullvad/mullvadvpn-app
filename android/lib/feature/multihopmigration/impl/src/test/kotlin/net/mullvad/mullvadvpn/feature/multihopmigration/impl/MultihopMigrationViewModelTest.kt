@@ -12,7 +12,6 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.MultihopMigrationData
@@ -437,7 +436,7 @@ class MultihopMigrationViewModelTest {
 
     private fun init(multihopMigrationData: MultihopMigrationData): MultihopMigrationViewModel =
         MultihopMigrationViewModel(
-            navArgs = MultihopMigrationNavKey(multihopMigrationData),
+            multihopMigrationData = multihopMigrationData,
             wireguardConstraintsRepository = mockWireguardConstraintsRepository,
             userPreferencesRepository = mockUserPreferencesRepository,
         )

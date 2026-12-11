@@ -3,6 +3,9 @@ package net.mullvad.mullvadvpn.lib.repository
 import android.content.Context
 import arrow.core.Either
 import arrow.core.raise.either
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.combine
 import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
@@ -11,6 +14,8 @@ import net.mullvad.mullvadvpn.lib.model.DisconnectReason
 import net.mullvad.mullvadvpn.lib.model.GeoIpLocation
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 
+@Inject
+@SingleIn(AppScope::class)
 class ConnectionProxy(
     private val context: Context,
     private val managementService: ManagementService,

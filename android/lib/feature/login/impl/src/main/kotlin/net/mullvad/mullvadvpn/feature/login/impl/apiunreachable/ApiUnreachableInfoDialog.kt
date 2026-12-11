@@ -15,6 +15,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.login.api.ApiUnreachableInfoDialogResult
 import net.mullvad.mullvadvpn.feature.login.api.ApiUnreachableNavKey
@@ -27,8 +28,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -50,7 +49,10 @@ private fun PreviewApiUnreachableInfoDialog() {
 
 @Composable
 fun ApiUnreachableInfo(navArgs: ApiUnreachableNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<ApiUnreachableViewModel> { parametersOf(navArgs) }
+    val viewModel =
+        assistedMetroViewModel<ApiUnreachableViewModel, ApiUnreachableViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
 
     val launcher = rememberLauncherForActivityResult(SendEmail()) {}
     val context = LocalContext.current

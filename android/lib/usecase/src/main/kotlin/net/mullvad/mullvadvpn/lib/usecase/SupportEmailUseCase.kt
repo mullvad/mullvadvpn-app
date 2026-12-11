@@ -2,9 +2,14 @@ package net.mullvad.mullvadvpn.lib.usecase
 
 import android.content.Context
 import android.os.Build
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.BuildVersion
 import net.mullvad.mullvadvpn.lib.repository.ProblemReportRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class SupportEmailUseCase(
     private val context: Context,
     private val problemReportRepository: ProblemReportRepository,

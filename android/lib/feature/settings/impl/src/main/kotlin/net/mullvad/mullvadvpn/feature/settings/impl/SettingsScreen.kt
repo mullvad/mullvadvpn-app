@@ -22,6 +22,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.anticensorship.api.AntiCensorshipNavKey
 import net.mullvad.mullvadvpn.feature.apiaccess.api.ApiAccessNavKey
@@ -58,7 +59,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.VPN_SETTINGS_CELL_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview("Loading|Supported|LoggedOut|SplitTunnelingActive")
@@ -86,7 +86,7 @@ private fun PreviewSettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Settings(navigator: Navigator) {
-    val vm = koinViewModel<SettingsViewModel>()
+    val vm = metroViewModel<SettingsViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
     val isTv = isTv()
 

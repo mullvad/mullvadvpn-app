@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.anticensorship.api.AntiCensorshipNavKey
 import net.mullvad.mullvadvpn.feature.anticensorship.api.SelectPortNavKey
@@ -56,8 +57,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.util.applyIfNotNull
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Udp2Tcp|Loading")
 @Composable
@@ -84,7 +83,13 @@ fun SharedTransitionScope.AntiCensorshipSettings(
     navArgs: AntiCensorshipNavKey,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val viewModel = koinViewModel<AntiCensorshipSettingsViewModel> { parametersOf(navArgs.isModal) }
+    val viewModel =
+        assistedMetroViewModel<
+            AntiCensorshipSettingsViewModel,
+            AntiCensorshipSettingsViewModel.Factory,
+        > {
+            create(isModal = navArgs.isModal)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     AntiCensorshipSettingsScreen(
@@ -245,7 +250,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_SHADOWSOCKS_CELL_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.UdpOverTcp ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(

@@ -3,8 +3,13 @@ package net.mullvad.mullvadvpn.feature.splittunneling.impl.applist
 import android.Manifest
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.PackageName
 
+@Inject
+@SingleIn(UiScope::class)
 class ApplicationsProvider(
     private val packageManager: PackageManager,
     private val self: PackageName,

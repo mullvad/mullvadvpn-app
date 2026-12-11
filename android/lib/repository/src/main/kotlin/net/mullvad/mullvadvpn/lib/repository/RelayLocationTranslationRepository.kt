@@ -4,12 +4,8 @@ import android.content.Context
 import android.content.res.XmlResourceParser
 import co.touchlab.kermit.Logger
 import java.util.Locale
-import kotlin.collections.set
-import kotlin.collections.toMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -27,8 +23,8 @@ data class LocationTranslations(
 class RelayLocationTranslationRepository(
     val context: Context,
     localeRepository: LocaleRepository,
-    externalScope: CoroutineScope = MainScope(),
-    val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    externalScope: CoroutineScope,
+    val ioDispatcher: CoroutineDispatcher,
 ) {
     val translations: StateFlow<LocationTranslations> =
         localeRepository.currentLocale
@@ -44,7 +40,7 @@ class RelayLocationTranslationRepository(
             )
 
     private suspend fun loadTranslations(locale: Locale): LocationTranslations =
-        withContext(dispatcher) {
+        withContext(ioDispatcher) {
             Logger.d("Updating translations based on $locale")
             LocationTranslations(
                 target = locale,

@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.multihopmigration.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,8 +19,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.MultihopMigrationData
 import net.mullvad.mullvadvpn.lib.model.MultihopMode
@@ -24,15 +30,16 @@ import net.mullvad.mullvadvpn.lib.model.WireguardConstraints
 import net.mullvad.mullvadvpn.lib.repository.WireguardConstraintsRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
+@AssistedInject
 class MultihopMigrationViewModel(
-    navArgs: MultihopMigrationNavKey,
+    @Assisted multihopMigrationData: MultihopMigrationData,
     private val wireguardConstraintsRepository: WireguardConstraintsRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<MultihopMigrationScreenSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()
 
-    private val pages = generatePages(navArgs.multihopMigrationData)
+    private val pages = generatePages(multihopMigrationData)
     private val currentPage = MutableStateFlow(0)
 
     val uiState: StateFlow<MultihopMigrationUiState> =
@@ -169,5 +176,12 @@ class MultihopMigrationViewModel(
 
     fun setMultihopMode(multihopMode: MultihopMode) = viewModelScope.launch {
         wireguardConstraintsRepository.setMultihop(multihopMode)
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(multihopMigrationData: MultihopMigrationData): MultihopMigrationViewModel
     }
 }

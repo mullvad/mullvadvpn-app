@@ -2,8 +2,13 @@ package net.mullvad.mullvadvpn.feature.vpnsettings.impl.mtu
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,19 +18,21 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import net.mullvad.mullvadvpn.feature.vpnsettings.api.MtuNavKey
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Mtu
 import net.mullvad.mullvadvpn.lib.model.ParseMtuError
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 
+@AssistedInject
 class MtuDialogViewModel(
-    private val navArgs: MtuNavKey,
+    @Assisted private val initialMtu: Mtu?,
     private val repository: SettingsRepository,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    private val _mtuInput = MutableStateFlow(navArgs.initialMtu?.value?.toString().orEmpty())
+    private val _mtuInput = MutableStateFlow(initialMtu?.value?.toString().orEmpty())
     private val _inputError = MutableStateFlow<ParseMtuError?>(null)
 
     val uiState: StateFlow<MtuDialogUiState> =
@@ -43,7 +50,7 @@ class MtuDialogViewModel(
         MtuDialogUiState(
             mtuInput = mtuInput,
             inputError = parseMtuError,
-            showResetToDefault = navArgs.initialMtu != null,
+            showResetToDefault = initialMtu != null,
         )
 
     fun onInputChanged(value: String) {
@@ -79,6 +86,13 @@ class MtuDialogViewModel(
                     { _uiSideEffect.send(MtuDialogSideEffect.Complete) },
                 )
         }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(initialMtu: Mtu?): MtuDialogViewModel
+    }
 }
 
 sealed interface MtuDialogSideEffect {
