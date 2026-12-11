@@ -24,12 +24,15 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.navigation3.ui.NavDisplay
 import co.touchlab.kermit.Logger
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.NavKey2
 import net.mullvad.mullvadvpn.core.Navigator
@@ -39,6 +42,7 @@ import net.mullvad.mullvadvpn.core.rememberResultStore
 import net.mullvad.mullvadvpn.core.scene.SingleOverlaySceneStrategy
 import net.mullvad.mullvadvpn.core.scene.rememberListDetailSceneStrategy
 import net.mullvad.mullvadvpn.core.toEntries
+import net.mullvad.mullvadvpn.di.InjectedViewModelFactory
 import net.mullvad.mullvadvpn.feature.account.impl.navigation.accountEntry
 import net.mullvad.mullvadvpn.feature.addtime.impl.navigation.addTimeVerificationPendingEntry
 import net.mullvad.mullvadvpn.feature.anticensorship.impl.navigation.anticensorshipEntry
@@ -81,11 +85,6 @@ import net.mullvad.mullvadvpn.screen.navigation.splashEntry
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-@OptIn(
-    ExperimentalComposeUiApi::class,
-    ExperimentalSharedTransitionApi::class,
-    ExperimentalPermissionsApi::class,
-)
 @Composable
 @Suppress("LongMethod")
 fun MullvadApp() {
@@ -106,8 +105,12 @@ fun MullvadApp() {
     }
 
     val activity = LocalActivity.current as ComponentActivity
-    val mullvadAppViewModel =
-        koinViewModel<MullvadAppViewModel> { parametersOf(activity.lifecycle) }
+    val mullvadAppViewModel: MullvadAppViewModel =
+        assistedMetroViewModel(
+            extras = MutableCreationExtras().apply {
+                set(MullvadAppViewModel.LifecycleKey, activity.lifecycle)
+            },
+        )
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
@@ -163,7 +166,8 @@ fun MullvadApp() {
             CompositionLocalProvider(LocalResultStore provides resultStore) {
                 NavDisplay(
                     modifier =
-                        Modifier.semantics { testTagsAsResourceId = true }
+                        Modifier
+                            .semantics { testTagsAsResourceId = true }
                             .fillMaxSize()
                             .accessibilityDataSensitive(),
                     sceneStrategies =

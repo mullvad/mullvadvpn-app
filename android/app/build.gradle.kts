@@ -34,6 +34,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.mullvad.unit.test)
     alias(libs.plugins.rust.android)
+    alias(libs.plugins.metro)
     id("de.mannodermaus.android-junit5")
 }
 
@@ -423,6 +424,7 @@ play {
 dependencies {
     implementation(projects.lib.common)
     implementation(project(":lib:common-compose"))
+    implementation(projects.lib.di)
     implementation(projects.lib.grpc)
     implementation(projects.lib.endpoint)
     implementation(projects.lib.feature.account.impl)
@@ -543,6 +545,11 @@ dependencies {
     implementation(libs.kotlin.stdlib)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.protobuf.kotlin.lite)
+
+    // Metro
+    implementation(libs.metro.android)
+    implementation(libs.metro.viewmodel)
+    implementation(libs.metro.viewmodel.compose)
 
     // UI tooling
     implementation(libs.compose.ui.tooling.preview)

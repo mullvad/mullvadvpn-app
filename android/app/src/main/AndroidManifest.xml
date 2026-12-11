@@ -42,6 +42,7 @@
                  android:localeConfig="@xml/locales_config"
                  android:supportsRtl="true"
                  android:networkSecurityConfig="@xml/network_security_config"
+                 android:appComponentFactory="dev.zacsweers.metrox.android.MetroAppComponentFactory"
                  tools:ignore="CredManMissingDal,CredentialDependency,GoogleAppIndexingWarning">
 
         <!--

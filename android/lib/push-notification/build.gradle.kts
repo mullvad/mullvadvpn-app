@@ -18,6 +18,6 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.arrow)
     implementation(libs.kermit)
-    implementation(libs.koin.android)
+    implementation(libs.metro.android)
     implementation(libs.protobuf.kotlin.lite)
 }

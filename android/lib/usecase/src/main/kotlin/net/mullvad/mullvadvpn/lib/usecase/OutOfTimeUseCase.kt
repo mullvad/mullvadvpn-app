@@ -18,16 +18,16 @@ import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 
 class OutOfTimeUseCase(
     private val connectionProxy: ConnectionProxy,
-    private val repository: AccountRepository,
+    private val accountRepository: AccountRepository,
 ) {
 
     val isOutOfTime: Flow<Boolean?> =
         combine(
-                pastAccountExpiry(),
-                isTunnelBlockedBecauseOutOfTime(),
-            ) { accountExpiryHasPast, tunnelOutOfTime ->
-                reduce(accountExpiryHasPast, tunnelOutOfTime)
-            }
+            pastAccountExpiry(),
+            isTunnelBlockedBecauseOutOfTime(),
+        ) { accountExpiryHasPast, tunnelOutOfTime ->
+            reduce(accountExpiryHasPast, tunnelOutOfTime)
+        }
             .distinctUntilChanged()
 
     @Suppress("ArrayPrimitive")
@@ -53,7 +53,7 @@ class OutOfTimeUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun pastAccountExpiry(): Flow<Boolean?> =
-        repository.accountData
+        accountRepository.accountData
             .flatMapLatest {
                 if (it != null) {
                     flow {

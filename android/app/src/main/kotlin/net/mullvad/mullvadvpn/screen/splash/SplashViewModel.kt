@@ -1,6 +1,11 @@
 package net.mullvad.mullvadvpn.screen.splash
 
 import androidx.lifecycle.ViewModel
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -8,6 +13,7 @@ import kotlinx.coroutines.flow.mapNotNull
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingStep
 import net.mullvad.mullvadvpn.lib.common.util.isBeforeNowInstant
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
@@ -15,6 +21,9 @@ import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class, binding<ViewModel>())
 class SplashViewModel(
     private val accountRepository: AccountRepository,
     private val deviceRepository: DeviceRepository,

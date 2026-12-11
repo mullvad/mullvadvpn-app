@@ -1,8 +1,19 @@
 package net.mullvad.mullvadvpn.app
 
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +25,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.NavKey2
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.GrpcConnectivityState
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
@@ -21,10 +33,11 @@ import net.mullvad.mullvadvpn.screen.navigation.SplashNavKey
 
 private val noServiceNavKeys = listOf(SplashNavKey)
 
+@AssistedInject
 class MullvadAppViewModel(
     private val connectionProxy: ConnectionProxy,
     managementService: ManagementService,
-    activityLifecycle: Lifecycle,
+    @Assisted activityLifecycle: Lifecycle,
 ) : ViewModel() {
 
     private val backStackFlow: MutableStateFlow<List<NavKey2>> = MutableStateFlow(emptyList())
@@ -36,12 +49,12 @@ class MullvadAppViewModel(
     @OptIn(FlowPreview::class)
     val uiSideEffect =
         combine(
-                activityLifecycle.currentStateFlow,
-                managementService.connectionState,
-                backStackFlow,
-            ) { event, connEvent, backStack ->
-                toDaemonState(event, connEvent, backStack.lastOrNull())
-            }
+            activityLifecycle.currentStateFlow,
+            managementService.connectionState,
+            backStackFlow,
+        ) { event, connEvent, backStack ->
+            toDaemonState(event, connEvent, backStack.lastOrNull())
+        }
             .map { state ->
                 when (state) {
                     is DaemonState.Show -> DaemonScreenEvent.Show
@@ -77,6 +90,7 @@ class MullvadAppViewModel(
                 GrpcConnectivityState.Connecting,
                 GrpcConnectivityState.Closed,
                 GrpcConnectivityState.Failed -> DaemonState.Show
+
                 GrpcConnectivityState.Ready -> DaemonState.Hidden.Connected
             }
         } else {
@@ -89,7 +103,20 @@ class MullvadAppViewModel(
         viewModelScope.launch { connectionProxy.connectWithoutPermissionCheck() }
     }
 
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(MullvadAppViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): MullvadAppViewModel {
+            return create(extras[LifecycleKey]!!)
+        }
+
+        fun create(activityLifecycle: Lifecycle): MullvadAppViewModel
+    }
+
     companion object {
+        val LifecycleKey = object : CreationExtras.Key<Lifecycle> {}
+
         private val SERVICE_DISCONNECT_DEBOUNCE = 2.seconds
     }
 }

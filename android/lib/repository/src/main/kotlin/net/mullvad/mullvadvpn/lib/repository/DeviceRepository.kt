@@ -18,7 +18,7 @@ import net.mullvad.mullvadvpn.lib.model.GetDeviceListError
 
 class DeviceRepository(
     private val managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    dispatcher: CoroutineDispatcher,
 ) {
     val deviceState: StateFlow<DeviceState?> =
         managementService.deviceState.stateIn(

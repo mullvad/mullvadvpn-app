@@ -8,6 +8,9 @@ import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.work.Configuration
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
+import dev.zacsweers.metro.createGraphFactory
+import dev.zacsweers.metrox.android.MetroAppComponentProviders
+import dev.zacsweers.metrox.android.MetroApplication
 import java.io.IOException
 import kotlin.getValue
 import kotlin.time.Duration.Companion.seconds
@@ -20,28 +23,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.app.util.FileLogWriter
-import net.mullvad.mullvadvpn.di.ApplicationScope
+import net.mullvad.mullvadvpn.di.AppGraph
 import net.mullvad.mullvadvpn.di.KERMIT_FILE_LOG_DIR_NAME
-import net.mullvad.mullvadvpn.di.appModule
 import net.mullvad.mullvadvpn.lib.common.serviceconnection.bindVpnService
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationChannelFactory
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationManager
 import net.mullvad.mullvadvpn.lib.pushnotification.ScheduleNotificationAlarmUseCase
 import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNotificationProvider
-import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.usecase.AccountExpiryNotificationActionUseCase
 import net.mullvad.mullvadvpn.lib.usecase.NotificationAction
-import org.koin.android.ext.android.getKoin
-import org.koin.android.ext.android.inject
 import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.loadKoinModules
 import org.koin.core.context.startKoin
 
 private const val LOG_TAG = "mullvad"
 
-class MullvadApplication : Application(), Configuration.Provider {
-    private val connectionProxy by inject<ConnectionProxy>()
-    private val applicationScope by inject<ApplicationScope>()
+class MullvadApplication : Application(), Configuration.Provider, MetroApplication {
+    private lateinit var appGraph: AppGraph
+    override val appComponentProviders: MetroAppComponentProviders by lazy { appGraph }
+
+    private val connectionProxy by lazy { appGraph.connectionProxy }
+    private val applicationScope by lazy { appGraph.applicationScope }
 
     override fun onCreate() {
         super.onCreate()
@@ -56,17 +55,17 @@ class MullvadApplication : Application(), Configuration.Provider {
             enableStrictMode()
         }
         startKoin { androidContext(this@MullvadApplication) }
-        loadKoinModules(listOf(appModule))
-        with(getKoin()) {
-            get<NotificationChannelFactory>()
-            get<NotificationManager>()
-            initFileLogger(get<ApplicationScope>())
+        appGraph = createGraphFactory<AppGraph.Factory>().create(this)
+        with(appGraph) {
+            notificationChannelFactory
+            notificationManager
+            initFileLogger(applicationScope)
 
             handleAccountExpiry(
-                scope = get<ApplicationScope>(),
-                accountExpiryUseCase = get<AccountExpiryNotificationActionUseCase>(),
-                scheduleNotificationAlarmUseCase = get<ScheduleNotificationAlarmUseCase>(),
-                accountExpiryNotificationProvider = get<AccountExpiryNotificationProvider>(),
+                scope = appGraph.applicationScope,
+                accountExpiryUseCase = accountExpiryNotificationActionUseCase,
+                scheduleNotificationAlarmUseCase = scheduleNotificationAlarmUseCase,
+                accountExpiryNotificationProvider = accountExpiryNotificationProvider,
             )
         }
     }

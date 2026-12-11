@@ -12,9 +12,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import co.touchlab.kermit.Logger
 import net.mullvad.mullvadvpn.lib.pushnotification.worker.ExpiryNotificationWorker
-import org.koin.core.component.KoinComponent
 
-class NotificationAlarmReceiver : BroadcastReceiver(), KoinComponent {
+class NotificationAlarmReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent?) {
         // It is not possible to bind to a service from a notification alarm receiver so we will use

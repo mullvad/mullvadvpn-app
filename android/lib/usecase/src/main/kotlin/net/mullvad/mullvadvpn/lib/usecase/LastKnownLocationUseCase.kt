@@ -14,7 +14,7 @@ import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 
 class LastKnownLocationUseCase(
     connectionProxy: ConnectionProxy,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    dispatcher: CoroutineDispatcher,
 ) {
     val lastKnownDisconnectedLocation: Flow<GeoIpLocation?> =
         connectionProxy.tunnelState

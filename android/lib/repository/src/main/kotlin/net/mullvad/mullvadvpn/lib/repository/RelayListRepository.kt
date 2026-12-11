@@ -34,7 +34,7 @@ class RelayListRepository(
     private val managementService: ManagementService,
     private val languageRepository: LanguageRepository,
     translationRepository: RelayLocationTranslationRepository,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    dispatcher: CoroutineDispatcher,
 ) {
     val relayList: StateFlow<List<RelayItem.Location.Country>> =
         combine(managementService.relayCountries, translationRepository.translations) {

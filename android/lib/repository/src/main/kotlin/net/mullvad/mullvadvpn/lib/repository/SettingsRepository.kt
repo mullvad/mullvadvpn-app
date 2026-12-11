@@ -22,7 +22,7 @@ import net.mullvad.mullvadvpn.lib.model.Settings
 @Suppress("TooManyFunctions")
 class SettingsRepository(
     private val managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    dispatcher: CoroutineDispatcher,
 ) {
     val settingsUpdates: StateFlow<Settings?> =
         managementService.settings.stateIn(

@@ -27,8 +27,8 @@ data class LocationTranslations(
 class RelayLocationTranslationRepository(
     val context: Context,
     localeRepository: LocaleRepository,
-    externalScope: CoroutineScope = MainScope(),
-    val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    externalScope: CoroutineScope,
+    val dispatcher: CoroutineDispatcher,
 ) {
     val translations: StateFlow<LocationTranslations> =
         localeRepository.currentLocale

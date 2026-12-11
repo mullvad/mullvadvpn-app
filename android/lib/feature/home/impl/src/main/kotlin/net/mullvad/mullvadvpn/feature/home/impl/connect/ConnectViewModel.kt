@@ -4,6 +4,11 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.Named
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +27,8 @@ import net.mullvad.mullvadvpn.lib.common.util.combine
 import net.mullvad.mullvadvpn.lib.common.util.daysLeft
 import net.mullvad.mullvadvpn.lib.common.util.launchOnStart
 import net.mullvad.mullvadvpn.lib.common.util.withPrev
+import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ActionAfterDisconnect
 import net.mullvad.mullvadvpn.lib.model.ConnectError
 import net.mullvad.mullvadvpn.lib.model.DeviceState
@@ -46,6 +53,9 @@ import net.mullvad.mullvadvpn.lib.usecase.SystemVpnSettingsAvailableUseCase
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 @Suppress("LongParameterList", "TooManyFunctions")
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class, binding<ViewModel>())
 class ConnectViewModel(
     private val accountRepository: AccountRepository,
     private val deviceRepository: DeviceRepository,
@@ -61,7 +71,7 @@ class ConnectViewModel(
     private val connectionProxy: ConnectionProxy,
     lastKnownLocationUseCase: LastKnownLocationUseCase,
     private val systemVpnSettingsUseCase: SystemVpnSettingsAvailableUseCase,
-    isPlayBuild: Boolean,
+    @Named(IS_PLAY_BUILD) isPlayBuild: Boolean,
     private val resolveAppListing: ResolveAppListingUseCase,
     multihopGuideMigrationHintUseCase: MultihopGuideMigrationHintUseCase,
 ) : ViewModel() {
@@ -77,61 +87,60 @@ class ConnectViewModel(
 
     val uiState: StateFlow<ConnectUiState> =
         combine(
-                connectionPath(),
-                relayListRepository.relayList,
-                selectedLocationTitleUseCase(),
-                inAppNotificationController.notifications,
-                connectionProxy.tunnelState.withPrev(),
-                lastKnownLocationUseCase.lastKnownDisconnectedLocation,
-                accountRepository.accountData,
-                deviceRepository.deviceState.map { it?.displayName() },
-                multihopGuideMigrationHintUseCase(),
-            ) {
-                connectionPath,
-                relayList,
-                selectedRelayItemTitle,
-                notifications,
-                (tunnelState, prevTunnelState),
-                lastKnownDisconnectedLocation,
-                accountData,
-                deviceName,
-                showMigrationGuideNotificationDot ->
-                ConnectUiState(
-                    internetLocation =
-                        when (tunnelState) {
-                            is TunnelState.Disconnected ->
-                                tunnelState.location ?: lastKnownDisconnectedLocation
+            connectionPath(),
+            relayListRepository.relayList,
+            selectedLocationTitleUseCase(),
+            inAppNotificationController.notifications,
+            connectionProxy.tunnelState.withPrev(),
+            lastKnownLocationUseCase.lastKnownDisconnectedLocation,
+            accountRepository.accountData,
+            deviceRepository.deviceState.map { it?.displayName() },
+            multihopGuideMigrationHintUseCase(),
+        ) { connectionPath,
+            relayList,
+            selectedRelayItemTitle,
+            notifications,
+            [tunnelState, prevTunnelState],
+            lastKnownDisconnectedLocation,
+            accountData,
+            deviceName,
+            showMigrationGuideNotificationDot ->
+            ConnectUiState(
+                internetLocation =
+                    when (tunnelState) {
+                        is TunnelState.Disconnected ->
+                            tunnelState.location ?: lastKnownDisconnectedLocation
 
-                            is TunnelState.Connecting -> tunnelState.location
-                            is TunnelState.Connected -> tunnelState.location
-                            is TunnelState.Disconnecting ->
-                                when (tunnelState.actionAfterDisconnect) {
-                                    ActionAfterDisconnect.Nothing -> lastKnownDisconnectedLocation
-                                    ActionAfterDisconnect.Block -> lastKnownDisconnectedLocation
-                                    // Keep the previous connected location when reconnecting, after
-                                    // this state we will reach Connecting with the new relay
-                                    // location
-                                    ActionAfterDisconnect.Reconnect -> prevTunnelState?.location()
-                                }
+                        is TunnelState.Connecting -> tunnelState.location
+                        is TunnelState.Connected -> tunnelState.location
+                        is TunnelState.Disconnecting ->
+                            when (tunnelState.actionAfterDisconnect) {
+                                ActionAfterDisconnect.Nothing -> lastKnownDisconnectedLocation
+                                ActionAfterDisconnect.Block -> lastKnownDisconnectedLocation
+                                // Keep the previous connected location when reconnecting, after
+                                // this state we will reach Connecting with the new relay
+                                // location
+                                ActionAfterDisconnect.Reconnect -> prevTunnelState?.location()
+                            }
 
-                            is TunnelState.Error -> lastKnownDisconnectedLocation
-                        },
-                    selectedRelayItemTitle =
-                        if (tunnelState is TunnelState.Disconnected) {
-                            selectedRelayItemTitle
-                        } else {
-                            null
-                        },
-                    tunnelState = tunnelState,
-                    hops = connectionPath,
-                    locations = relayList.flatMap { it.cities }.map { it.latLong },
-                    inAppNotification = notifications.firstOrNull(),
-                    deviceName = deviceName,
-                    daysLeftUntilExpiry = accountData?.expiryDate?.daysLeft(),
-                    isPlayBuild = isPlayBuild,
-                    showMigrationGuideNotificationDot = showMigrationGuideNotificationDot,
-                )
-            }
+                        is TunnelState.Error -> lastKnownDisconnectedLocation
+                    },
+                selectedRelayItemTitle =
+                    if (tunnelState is TunnelState.Disconnected) {
+                        selectedRelayItemTitle
+                    } else {
+                        null
+                    },
+                tunnelState = tunnelState,
+                hops = connectionPath,
+                locations = relayList.flatMap { it.cities }.map { it.latLong },
+                inAppNotification = notifications.firstOrNull(),
+                deviceName = deviceName,
+                daysLeftUntilExpiry = accountData?.expiryDate?.daysLeft(),
+                isPlayBuild = isPlayBuild,
+                showMigrationGuideNotificationDot = showMigrationGuideNotificationDot,
+            )
+        }
             .launchOnStart { accountRepository.fetchAccountData(ignoreLastSuccessful = false) }
             .launchOnStart { deviceRepository.updateDevice() }
             .stateIn(

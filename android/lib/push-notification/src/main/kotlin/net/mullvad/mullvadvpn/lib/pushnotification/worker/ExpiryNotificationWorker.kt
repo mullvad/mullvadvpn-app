@@ -6,6 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedInject
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlin.getValue
@@ -17,16 +19,16 @@ import net.mullvad.mullvadvpn.lib.pushnotification.ScheduleNotificationAlarmUseC
 import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNotificationProvider
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.ui.resource.R
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-class ExpiryNotificationWorker(private val appContext: Context, workerParams: WorkerParameters) :
-    CoroutineWorker(appContext, workerParams), KoinComponent {
-
-    private val notificationProvider by inject<AccountExpiryNotificationProvider>()
-    private val scheduleNotificationAlarmUseCase by inject<ScheduleNotificationAlarmUseCase>()
-    private val accountRepository by inject<AccountRepository>()
-    private val notificationChannel by inject<NotificationChannel.AccountUpdates>()
+@AssistedInject
+class ExpiryNotificationWorker(
+    private val appContext: Context,
+    private val notificationProvider: AccountExpiryNotificationProvider,
+    private val scheduleNotificationAlarmUseCase: ScheduleNotificationAlarmUseCase,
+    private val accountRepository: AccountRepository,
+    private val notificationChannel: NotificationChannel.AccountUpdates,
+    @Assisted workerParams: WorkerParameters
+) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
         // Bind to the VPN service to make sure the daemon is started
