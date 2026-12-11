@@ -99,8 +99,6 @@ RUN apt-get update -y && apt-get install -y \
     rclone \
     yubico-piv-tool \
     ykcs11 \
-    protobuf-compiler \
-    libprotobuf-dev \
     && apt-get install -y --no-install-recommends fdroidserver \
     && rm -rf /var/lib/apt/lists/*
 
