@@ -22,12 +22,6 @@ class AndroidLibraryPlugin : Plugin<Project> {
             extensions.configure<KotlinAndroidProjectExtension> {
                 compilerOptions { allWarningsAsErrors = true }
             }
-
-            dependencies {
-                // This is so that as many dependencies as possible are aligned to versions in
-                // the compose-bom, even if the module does not directly use compose.
-                "implementation"(platform(libs.findLibrary("compose-bom").get()))
-            }
         }
     }
 }
