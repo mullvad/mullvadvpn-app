@@ -107,7 +107,7 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
                 // LWO obfuscates the handshake with the ingress relay's key.
                 .lwo(serverPublicKey: config.entryPeerPublicKey ?? config.exitPeerPublicKey)
             }
-        return [.init(endpoints: ingressPeer.endpoints, kind: config)]
+        return [.init(kind: config)]
     }
 }
 
