@@ -95,8 +95,6 @@ function run_in_linux_container {
 function build {
     local task=fullRelease
 
-    CARGO_TARGET_VOLUME_NAME="cargo-target-android" \
-    CARGO_REGISTRY_VOLUME_NAME="cargo-registry-android" \
     ./building/containerized-build.sh android "$task" || return 1
 
     # Used for backward compatibility. Can be removed once versions
