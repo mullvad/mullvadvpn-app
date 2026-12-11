@@ -74,55 +74,55 @@ class BaseUITestCase: XCTestCase {
     }
 
     /// Get an account number with time. If an account with time is specified in the configuration file that account will be used, else a temporary account will be created if partner API token has been configured.
-    func getAccountWithTime() async -> String {
+    func getAccountWithTime() -> String {
         if let configuredAccountWithTime = bundleHasTimeAccountNumber, !configuredAccountWithTime.isEmpty {
             return configuredAccountWithTime
         } else {
             let partnerAPIClient = PartnerAPIClient()
-            let accountNumber = await partnerAPIClient.createAccount()
-            _ = await partnerAPIClient.addTime(accountNumber: accountNumber, days: 1)
+            let accountNumber = partnerAPIClient.createAccount()
+            _ = partnerAPIClient.addTime(accountNumber: accountNumber, days: 1)
             return accountNumber
         }
     }
 
-    /// Delete temporary account with time if a temporary account was used
-    func deleteTemporaryAccountWithTime(accountNumber: String) async {
+    /// Delete temporary account with time if a temporary account was used.
+    func deleteTemporaryAccountWithTime(accountNumber: String) {
         if bundleHasTimeAccountNumber?.isEmpty == true {
-            await PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
+            PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
         }
     }
 
     /// Create temporary account without time. Will be created using partner API if token is configured, else falling back to app API
-    func createTemporaryAccountWithoutTime() async -> String {
+    func createTemporaryAccountWithoutTime() -> String {
         if let partnerApiToken, !partnerApiToken.isEmpty {
             let partnerAPIClient = PartnerAPIClient()
-            return await partnerAPIClient.createAccount()
+            return partnerAPIClient.createAccount()
         } else {
             return mullvadAPIWrapper.createAccount()
         }
     }
 
     /// Get an account number without time. If an account without time  is specified in the configuration file that account will be used, else a temporary account will be created.
-    func getAccountWithoutTime() async -> String {
+    func getAccountWithoutTime() -> String {
         if let configuredAccountWithoutTime = bundleNoTimeAccountNumber, !configuredAccountWithoutTime.isEmpty {
             return configuredAccountWithoutTime
         } else {
             let partnerAPIClient = PartnerAPIClient()
-            let accountNumber = await partnerAPIClient.createAccount()
+            let accountNumber = partnerAPIClient.createAccount()
             return accountNumber
         }
     }
 
-    /// Delete temporary account withoiut time if a temporary account was used
-    func deleteTemporaryAccountWithoutTime(accountNumber: String) async {
+    /// Delete temporary account without time if a temporary account was used.
+    func deleteTemporaryAccountWithoutTime(accountNumber: String) {
         if bundleNoTimeAccountNumber?.isEmpty == true {
-            await PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
+            PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
         }
     }
 
-    func addTime(accountNumber: String, days: Int) async {
+    func addTime(accountNumber: String, days: Int) {
         let partnerAPIClient = PartnerAPIClient()
-        _ = await partnerAPIClient.addTime(accountNumber: accountNumber, days: days)
+        _ = partnerAPIClient.addTime(accountNumber: accountNumber, days: days)
     }
 
     /// Start packet capture for this test case
@@ -175,7 +175,25 @@ class BaseUITestCase: XCTestCase {
     class var executableTarget: MullvadExecutableTarget { .uiTests }
 
     /// Test level setup
-    override func setUp() async throws {
+    nonisolated override func setUpWithError() throws {
+        try super.setUpWithError()
+        // XCTestCase is not Sendable, but setup and teardown is done on main thread, so this is safe
+        // if not, MainActor.assumeIsolated will panic
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            testCase.launchApp()
+        }
+    }
+
+    nonisolated override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            testCase.app.terminate()
+        }
+        try super.tearDownWithError()
+    }
+
+    private func launchApp() {
         continueAfterFailure = false
         let argumentsJsonString = try? LaunchArguments(
             target: Self.executableTarget,
@@ -192,43 +210,20 @@ class BaseUITestCase: XCTestCase {
         handleRevokedDeviceIfShown()
     }
 
-    override func tearDown() async throws {
-        app.terminate()
-        try await super.tearDown()
-    }
-
-    func resetApp(
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws {
+    func resetApp() throws {
         let arguments = LaunchArguments(
             target: target,
             authenticationState: Self.authenticationState,
             settingsResetPolicy: Self.settingsResetPolicy
         )
-        try relaunchApp(with: arguments, file: file, line: line)
+        try relaunchApp(with: arguments)
     }
 
-    func relaunchApp(
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws {
-        try relaunchApp(with: LaunchArguments(target: target), file: file, line: line)
+    func relaunchApp() throws {
+        try relaunchApp(with: LaunchArguments(target: target))
     }
 
-    private func relaunchApp(
-        with arguments: LaunchArguments,
-        file: StaticString,
-        line: UInt
-    ) throws {
-        app.terminate()
-        XCTAssertTrue(
-            app.wait(for: .notRunning, timeout: 5),
-            "App did not terminate correctly",
-            file: file,
-            line: line
-        )
-
+    private func relaunchApp(with arguments: LaunchArguments) throws {
         app.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
         app.launch()
     }
