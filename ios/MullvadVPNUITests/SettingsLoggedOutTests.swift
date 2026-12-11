@@ -82,12 +82,16 @@ class SettingsLoggedOutTests: LoggedOutUITestCase {
 
 class SettingsLoggedInTests: LoggedInWithTimeUITestCase {
     func testLanguageSelection() throws {
-        HeaderBar(app)
-            .tapSettingsButton()
-
         TunnelControlPage(app)
             .tapConnectButton()
+
+        allowAddVPNConfigurationsIfAsked()
+
+        TunnelControlPage(app)
             .waitForConnectedLabel()
+
+        HeaderBar(app)
+            .tapSettingsButton()
 
         SettingsPage(app)
             .tapLanguageCell()
