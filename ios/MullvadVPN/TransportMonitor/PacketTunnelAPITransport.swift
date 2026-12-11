@@ -29,8 +29,16 @@ actor PacketTunnelAPITransport: APITransportProtocol {
     {
         let task = Task {
             let proxyRequest = ProxyAPIRequest(id: UUID(), request: request)
-            let reply = try await tunnel.sendAPIRequest(proxyRequest)
-            completion(reply)
+            do {
+                let reply = try await tunnel.sendAPIRequest(proxyRequest)
+                completion(reply)
+            } catch {
+                completion(
+                    ProxyAPIResponse(
+                        data: nil,
+                        error: APIError(
+                            statusCode: 0, errorDescription: error.logFormatError(), serverResponseCode: nil)))
+            }
         }
         return task.cancellable
     }

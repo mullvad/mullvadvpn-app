@@ -151,12 +151,15 @@ actor Tunnel: TunnelProtocol {
         vpnNotificationsObserver = Task { [weak self] in
             for await connection in notifications {
                 guard let self else { return }
-                guard await connection == self.tunnelProvider.connection else {
-                    print(
-                        "connection from a dead / invalid / removed tunnel: \(connection.status) \(String(describing: connection.connectedDate)),"
-                    )
-                    continue
-                }
+                #if targetEnvironment(simulator)
+                    guard connection == self.tunnelProvider.connection else {
+                        continue
+                    }
+                #else
+                    guard await connection == self.tunnelProvider.connection else {
+                        continue
+                    }
+                #endif
                 let status = connection.status
                 await self.handleVPNStatus(status)
                 await self.observerList.notify { observer in
