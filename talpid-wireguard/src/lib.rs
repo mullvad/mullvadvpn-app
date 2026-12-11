@@ -1301,7 +1301,7 @@ async fn get_route_mtu(
     // interface that the route to the peer goes through. This interface should be the same for
     // every IP in the multiplexer, so the MTU should be appropriate for all of them.
     route_manager
-        .get_mtu_for_route(params.connection.peer.endpoint.ip())
+        .get_mtu_for_route(params.obfuscation.first().endpoint().ip())
         .await
         .unwrap_or(DEFAULT_MTU)
 }
