@@ -159,7 +159,7 @@ shadowsocks-crypto = { version = "0.8.0", features = ["v1-stream"] }
 sigsum = "0.4.0"
 socket2 = "0.6.5"
 strum = { version = "0.27" }
-surge-ping = "0.8.4"
+surge-ping = "0.9.1"
 system-configuration = "0.7.0"
 talpid-cgroup = { path = "./talpid-cgroup" }
 talpid-core = { path = "./talpid-core" }
