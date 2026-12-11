@@ -87,16 +87,22 @@ actor TunnelStore: TunnelStoreProtocol, TunnelStatusObserver {
 
     private func handleTunnelStatus(tunnel: TunnelType, status: NEVPNStatus) async {
         let tunnelIdentifier = await tunnel.logFormat()
-        if status == .invalid {
+        switch status {
+        case .invalid:
             await tunnel.unregisterVPNNotifications()
             await tunnel.removeObserver(self)
             persistentTunnel = nil
             logger.debug("Persistent tunnel was removed: \(tunnelIdentifier).")
-        }
+        default:
+            let isNewPersistentTunnel =
+                persistentTunnel.flatMap {
+                    ObjectIdentifier($0) != ObjectIdentifier(tunnel)
+                } ?? true
 
-        if status != .invalid {
-            persistentTunnel = tunnel
-            logger.debug("New tunnel became persistent: \(tunnelIdentifier).")
+            if isNewPersistentTunnel {
+                self.persistentTunnel = tunnel
+                logger.debug("New tunnel became persistent: \(tunnelIdentifier).")
+            }
         }
     }
 
