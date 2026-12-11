@@ -5831,6 +5831,7 @@ dependencies = [
  "hickory-proto",
  "hickory-server",
  "insta",
+ "internet-checksum",
  "ipnetwork",
  "jnix",
  "libc",

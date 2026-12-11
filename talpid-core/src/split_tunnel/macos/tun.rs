@@ -14,7 +14,7 @@ use pnet_packet::{
     MutablePacket, Packet,
     ethernet::{EtherTypes, MutableEthernetPacket},
     ip::IpNextHeaderProtocols,
-    ipv4::MutableIpv4Packet,
+    ipv4::{Ipv4Flags, MutableIpv4Packet},
     ipv6::MutableIpv6Packet,
     tcp::MutableTcpPacket,
     udp::MutableUdpPacket,
@@ -733,6 +733,9 @@ fn fix_ipv4_checksums(
     new_source: Option<Ipv4Addr>,
     new_destination: Option<Ipv4Addr>,
 ) {
+    let old_source = ip.get_source();
+    let old_destination = ip.get_destination();
+
     // Update source and update checksums
     if let Some(source_ip) = new_source {
         ip.set_source(source_ip);
@@ -743,32 +746,90 @@ fn fix_ipv4_checksums(
 
     let source_ip = ip.get_source();
     let destination_ip = ip.get_destination();
+    let more_fragments = ip.get_flags() & Ipv4Flags::MoreFragments != 0;
 
-    match ip.get_next_level_protocol() {
-        IpNextHeaderProtocols::Tcp
-            if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::tcp::ipv4_checksum;
-            tcp.set_checksum(ipv4_checksum(
-                &tcp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
+    if ip.get_fragment_offset() == 0 {
+        match ip.get_next_level_protocol() {
+            IpNextHeaderProtocols::Tcp
+                if let Some(mut tcp) = MutableTcpPacket::new(ip.payload_mut()) =>
+            {
+                if more_fragments {
+                    let checksum = update_ipv4_checksum_for_addresses(
+                        tcp.get_checksum(),
+                        [old_source, old_destination],
+                        [source_ip, destination_ip],
+                    );
+                    tcp.set_checksum(checksum);
+                } else {
+                    tcp.set_checksum(pnet_packet::tcp::ipv4_checksum(
+                        &tcp.to_immutable(),
+                        &source_ip,
+                        &destination_ip,
+                    ));
+                }
+            }
+            IpNextHeaderProtocols::Udp
+                if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
+            {
+                if more_fragments {
+                    update_ipv4_udp_fragment_checksum(
+                        &mut udp,
+                        [old_source, old_destination],
+                        [source_ip, destination_ip],
+                    );
+                } else if udp.get_checksum() != 0 {
+                    let checksum = pnet_packet::udp::ipv4_checksum(
+                        &udp.to_immutable(),
+                        &source_ip,
+                        &destination_ip,
+                    );
+                    // A computed zero checksum is transmitted as all ones.
+                    udp.set_checksum(if checksum == 0 { u16::MAX } else { checksum });
+                }
+            }
+            _ => (),
         }
-        IpNextHeaderProtocols::Udp
-            if let Some(mut udp) = MutableUdpPacket::new(ip.payload_mut()) =>
-        {
-            use pnet_packet::udp::ipv4_checksum;
-            udp.set_checksum(ipv4_checksum(
-                &udp.to_immutable(),
-                &source_ip,
-                &destination_ip,
-            ));
-        }
-        _ => (),
     }
 
     ip.set_checksum(pnet_packet::ipv4::checksum(&ip.to_immutable()));
+}
+
+/// Incrementally update an IPv4 transport checksum for an address change.
+fn update_ipv4_checksum_for_addresses(
+    checksum: u16,
+    old_addresses: [Ipv4Addr; 2],
+    new_addresses: [Ipv4Addr; 2],
+) -> u16 {
+    if old_addresses == new_addresses {
+        return checksum;
+    }
+
+    let old_addresses = old_addresses.map(|addr| addr.octets());
+    let new_addresses = new_addresses.map(|addr| addr.octets());
+    let checksum = internet_checksum::update(
+        checksum.to_be_bytes(),
+        old_addresses.as_flattened(),
+        new_addresses.as_flattened(),
+    );
+    u16::from_be_bytes(checksum)
+}
+
+/// Update the UDP checksum for the address change, since the first fragment does
+/// not contain the whole datagram.
+fn update_ipv4_udp_fragment_checksum(
+    udp: &mut MutableUdpPacket<'_>,
+    old_addresses: [Ipv4Addr; 2],
+    new_addresses: [Ipv4Addr; 2],
+) {
+    let checksum = udp.get_checksum();
+    // IPv4 UDP uses a zero checksum to indicate that no checksum was sent.
+    if checksum == 0 {
+        return;
+    }
+
+    let checksum = update_ipv4_checksum_for_addresses(checksum, old_addresses, new_addresses);
+    // A computed zero checksum is transmitted as all ones.
+    udp.set_checksum(if checksum == 0 { u16::MAX } else { checksum });
 }
 
 // Recalculate L3 and L4 checksums. Silently fail on error
@@ -917,5 +978,353 @@ impl PacketCodec for PktapCodec {
             header: header.to_owned(),
             frame,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pnet_packet::{
+        ip::IpNextHeaderProtocol,
+        tcp::{TcpPacket, ipv4_checksum as tcp_ipv4_checksum},
+        udp::{UdpPacket, ipv4_checksum as udp_ipv4_checksum},
+    };
+
+    const SOURCE: Ipv4Addr = Ipv4Addr::new(192, 0, 2, 1);
+    const DESTINATION: Ipv4Addr = Ipv4Addr::new(198, 51, 100, 2);
+    const REWRITTEN_ADDRESS: Ipv4Addr = Ipv4Addr::new(203, 0, 113, 3);
+    const UDP_FIRST_FRAGMENT_LEN: usize = 16;
+    const TCP_FIRST_FRAGMENT_LEN: usize = 24;
+
+    fn udp_datagram() -> [u8; 32] {
+        let mut datagram = [0; 32];
+        let len = datagram.len() as u16;
+        let mut udp = MutableUdpPacket::new(&mut datagram).unwrap();
+        udp.set_source(12345);
+        udp.set_destination(23456);
+        udp.set_length(len);
+        udp.set_payload(&[0x5a; 24]);
+        let checksum = udp_ipv4_checksum(&udp.to_immutable(), &SOURCE, &DESTINATION);
+        assert_ne!(checksum, 0);
+        udp.set_checksum(checksum);
+        datagram
+    }
+
+    fn tcp_segment() -> [u8; 48] {
+        let mut segment = [0; 48];
+        let mut tcp = MutableTcpPacket::new(&mut segment).unwrap();
+        tcp.set_source(12345);
+        tcp.set_destination(443);
+        tcp.set_sequence(0x0102_0304);
+        tcp.set_acknowledgement(0x0506_0708);
+        tcp.set_data_offset(5);
+        tcp.set_window(65535);
+        tcp.set_payload(&[0x5a; 28]);
+        let checksum = tcp_ipv4_checksum(&tcp.to_immutable(), &SOURCE, &DESTINATION);
+        assert_ne!(checksum, 0);
+        tcp.set_checksum(checksum);
+        segment
+    }
+
+    fn ipv4_fragment(
+        protocol: IpNextHeaderProtocol,
+        payload: &[u8],
+        offset: u16,
+        more_fragments: bool,
+    ) -> MutableIpv4Packet<'static> {
+        let len = MutableIpv4Packet::minimum_packet_size() + payload.len();
+        let mut ip = MutableIpv4Packet::owned(vec![0; len]).unwrap();
+        ip.set_version(4);
+        ip.set_header_length(5);
+        ip.set_total_length(len as u16);
+        ip.set_identification(42);
+        ip.set_fragment_offset(offset);
+        if more_fragments {
+            ip.set_flags(Ipv4Flags::MoreFragments);
+        }
+        ip.set_ttl(64);
+        ip.set_next_level_protocol(protocol);
+        ip.set_source(SOURCE);
+        ip.set_destination(DESTINATION);
+        ip.set_payload(payload);
+        ip
+    }
+
+    fn udp_datagram_with_zero_checksum_for(source: Ipv4Addr, destination: Ipv4Addr) -> [u8; 32] {
+        let mut datagram = udp_datagram();
+        // Choose a payload word that makes the RFC 1071 checksum zero for `(source, destination)`.
+        datagram[30..].fill(0);
+        let word = udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination);
+        datagram[30..].copy_from_slice(&word.to_be_bytes());
+        assert_eq!(
+            udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination),
+            0
+        );
+        datagram
+    }
+
+    fn tcp_segment_with_zero_checksum_for(source: Ipv4Addr, destination: Ipv4Addr) -> [u8; 48] {
+        let mut segment = tcp_segment();
+        // Choose a payload word that makes the RFC 1071 checksum zero for `(source, destination)`.
+        segment[46..].fill(0);
+        let word = tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination);
+        segment[46..].copy_from_slice(&word.to_be_bytes());
+        assert_eq!(
+            tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination),
+            0
+        );
+        segment
+    }
+
+    #[test]
+    fn rewrites_first_udp_fragment_checksum() {
+        let datagram = udp_datagram();
+        for (new_source, new_destination) in [
+            (Some(REWRITTEN_ADDRESS), None),
+            (None, Some(REWRITTEN_ADDRESS)),
+            (None, None),
+        ] {
+            let mut first = ipv4_fragment(
+                IpNextHeaderProtocols::Udp,
+                &datagram[..UDP_FIRST_FRAGMENT_LEN],
+                0,
+                true,
+            );
+            fix_ipv4_checksums(&mut first, new_source, new_destination);
+
+            let source = new_source.unwrap_or(SOURCE);
+            let destination = new_destination.unwrap_or(DESTINATION);
+            assert_eq!(first.get_source(), source);
+            assert_eq!(first.get_destination(), destination);
+            assert_eq!(
+                first.get_checksum(),
+                pnet_packet::ipv4::checksum(&first.to_immutable())
+            );
+            let expected =
+                udp_ipv4_checksum(&UdpPacket::new(&datagram).unwrap(), &source, &destination);
+            assert_eq!(
+                UdpPacket::new(first.payload()).unwrap().get_checksum(),
+                expected
+            );
+            assert_eq!(&first.payload()[..6], &datagram[..6]);
+            assert_eq!(&first.payload()[8..], &datagram[8..UDP_FIRST_FRAGMENT_LEN]);
+        }
+    }
+
+    #[test]
+    fn preserves_non_initial_udp_fragment_payload() {
+        let datagram = udp_datagram();
+        let payload = &datagram[UDP_FIRST_FRAGMENT_LEN..];
+        for (more_fragments, new_source, new_destination) in [
+            (true, Some(REWRITTEN_ADDRESS), None),
+            (false, Some(REWRITTEN_ADDRESS), None),
+            (false, None, Some(REWRITTEN_ADDRESS)),
+        ] {
+            let mut fragment = ipv4_fragment(
+                IpNextHeaderProtocols::Udp,
+                payload,
+                (UDP_FIRST_FRAGMENT_LEN / 8) as u16,
+                more_fragments,
+            );
+            fix_ipv4_checksums(&mut fragment, new_source, new_destination);
+
+            assert_eq!(fragment.get_source(), new_source.unwrap_or(SOURCE));
+            assert_eq!(
+                fragment.get_destination(),
+                new_destination.unwrap_or(DESTINATION)
+            );
+            assert_eq!(
+                fragment.get_checksum(),
+                pnet_packet::ipv4::checksum(&fragment.to_immutable())
+            );
+            assert_eq!(fragment.payload(), payload);
+        }
+    }
+
+    #[test]
+    fn preserves_absent_udp_checksum() {
+        let mut datagram = udp_datagram();
+        MutableUdpPacket::new(&mut datagram)
+            .unwrap()
+            .set_checksum(0);
+
+        for (payload, more_fragments) in [
+            (&datagram[..UDP_FIRST_FRAGMENT_LEN], true),
+            (&datagram[..], false),
+        ] {
+            let mut packet = ipv4_fragment(IpNextHeaderProtocols::Udp, payload, 0, more_fragments);
+            fix_ipv4_checksums(&mut packet, Some(REWRITTEN_ADDRESS), None);
+
+            assert_eq!(UdpPacket::new(packet.payload()).unwrap().get_checksum(), 0);
+        }
+    }
+
+    #[test]
+    fn encodes_a_computed_zero_udp_checksum_as_all_ones() {
+        let mut datagram = udp_datagram_with_zero_checksum_for(REWRITTEN_ADDRESS, DESTINATION);
+        let mut udp = MutableUdpPacket::new(&mut datagram).unwrap();
+        let checksum = udp_ipv4_checksum(&udp.to_immutable(), &SOURCE, &DESTINATION);
+        assert_ne!(checksum, 0);
+        udp.set_checksum(checksum);
+
+        for (payload, more_fragments) in [
+            (&datagram[..UDP_FIRST_FRAGMENT_LEN], true),
+            (&datagram[..], false),
+        ] {
+            let mut packet = ipv4_fragment(IpNextHeaderProtocols::Udp, payload, 0, more_fragments);
+            fix_ipv4_checksums(&mut packet, Some(REWRITTEN_ADDRESS), None);
+            assert_eq!(
+                UdpPacket::new(packet.payload()).unwrap().get_checksum(),
+                u16::MAX
+            );
+        }
+    }
+
+    #[test]
+    fn rewrites_first_udp_fragment_starting_from_all_ones_checksum() {
+        let mut datagram = udp_datagram_with_zero_checksum_for(SOURCE, DESTINATION);
+        MutableUdpPacket::new(&mut datagram)
+            .unwrap()
+            .set_checksum(u16::MAX);
+
+        let mut unchanged = ipv4_fragment(
+            IpNextHeaderProtocols::Udp,
+            &datagram[..UDP_FIRST_FRAGMENT_LEN],
+            0,
+            true,
+        );
+        fix_ipv4_checksums(&mut unchanged, None, None);
+        assert_eq!(
+            UdpPacket::new(unchanged.payload()).unwrap().get_checksum(),
+            u16::MAX
+        );
+
+        let mut rewritten = ipv4_fragment(
+            IpNextHeaderProtocols::Udp,
+            &datagram[..UDP_FIRST_FRAGMENT_LEN],
+            0,
+            true,
+        );
+        fix_ipv4_checksums(&mut rewritten, Some(REWRITTEN_ADDRESS), None);
+        let expected = udp_ipv4_checksum(
+            &UdpPacket::new(&datagram).unwrap(),
+            &REWRITTEN_ADDRESS,
+            &DESTINATION,
+        );
+        assert_ne!(expected, 0);
+        assert_eq!(
+            UdpPacket::new(rewritten.payload()).unwrap().get_checksum(),
+            expected
+        );
+    }
+
+    #[test]
+    fn rewrites_first_tcp_fragment_and_unfragmented_checksum() {
+        let segment = tcp_segment();
+        for (payload, more_fragments) in [
+            (&segment[..TCP_FIRST_FRAGMENT_LEN], true),
+            (&segment[..], false),
+        ] {
+            for (new_source, new_destination) in [
+                (Some(REWRITTEN_ADDRESS), None),
+                (None, Some(REWRITTEN_ADDRESS)),
+                (None, None),
+            ] {
+                let mut packet =
+                    ipv4_fragment(IpNextHeaderProtocols::Tcp, payload, 0, more_fragments);
+                fix_ipv4_checksums(&mut packet, new_source, new_destination);
+
+                let source = new_source.unwrap_or(SOURCE);
+                let destination = new_destination.unwrap_or(DESTINATION);
+                assert_eq!(packet.get_source(), source);
+                assert_eq!(packet.get_destination(), destination);
+                assert_eq!(
+                    packet.get_checksum(),
+                    pnet_packet::ipv4::checksum(&packet.to_immutable())
+                );
+                let expected =
+                    tcp_ipv4_checksum(&TcpPacket::new(&segment).unwrap(), &source, &destination);
+                assert_eq!(
+                    TcpPacket::new(packet.payload()).unwrap().get_checksum(),
+                    expected
+                );
+                assert_eq!(&packet.payload()[..16], &payload[..16]);
+                assert_eq!(&packet.payload()[18..], &payload[18..]);
+            }
+        }
+    }
+
+    #[test]
+    fn preserves_non_initial_tcp_fragment_payload() {
+        let segment = tcp_segment();
+        let payload = &segment[TCP_FIRST_FRAGMENT_LEN..];
+        assert!(payload.len() >= MutableTcpPacket::minimum_packet_size());
+
+        for (more_fragments, new_source, new_destination) in [
+            (true, Some(REWRITTEN_ADDRESS), None),
+            (false, Some(REWRITTEN_ADDRESS), None),
+            (false, None, Some(REWRITTEN_ADDRESS)),
+        ] {
+            let mut fragment = ipv4_fragment(
+                IpNextHeaderProtocols::Tcp,
+                payload,
+                (TCP_FIRST_FRAGMENT_LEN / 8) as u16,
+                more_fragments,
+            );
+            fix_ipv4_checksums(&mut fragment, new_source, new_destination);
+
+            assert_eq!(fragment.get_source(), new_source.unwrap_or(SOURCE));
+            assert_eq!(
+                fragment.get_destination(),
+                new_destination.unwrap_or(DESTINATION)
+            );
+            assert_eq!(
+                fragment.get_checksum(),
+                pnet_packet::ipv4::checksum(&fragment.to_immutable())
+            );
+            assert_eq!(fragment.payload(), payload);
+        }
+    }
+
+    #[test]
+    fn preserves_zero_tcp_checksum_in_first_fragment() {
+        let mut to_zero = tcp_segment_with_zero_checksum_for(REWRITTEN_ADDRESS, DESTINATION);
+        let initial = tcp_ipv4_checksum(&TcpPacket::new(&to_zero).unwrap(), &SOURCE, &DESTINATION);
+        assert_ne!(initial, 0);
+        MutableTcpPacket::new(&mut to_zero)
+            .unwrap()
+            .set_checksum(initial);
+
+        let mut first = ipv4_fragment(
+            IpNextHeaderProtocols::Tcp,
+            &to_zero[..TCP_FIRST_FRAGMENT_LEN],
+            0,
+            true,
+        );
+        fix_ipv4_checksums(&mut first, Some(REWRITTEN_ADDRESS), None);
+        assert_eq!(TcpPacket::new(first.payload()).unwrap().get_checksum(), 0);
+
+        let mut from_zero = tcp_segment_with_zero_checksum_for(SOURCE, DESTINATION);
+        MutableTcpPacket::new(&mut from_zero)
+            .unwrap()
+            .set_checksum(0);
+
+        let mut first = ipv4_fragment(
+            IpNextHeaderProtocols::Tcp,
+            &from_zero[..TCP_FIRST_FRAGMENT_LEN],
+            0,
+            true,
+        );
+        fix_ipv4_checksums(&mut first, Some(REWRITTEN_ADDRESS), None);
+        let expected = tcp_ipv4_checksum(
+            &TcpPacket::new(&from_zero).unwrap(),
+            &REWRITTEN_ADDRESS,
+            &DESTINATION,
+        );
+        assert_ne!(expected, 0);
+        assert_eq!(
+            TcpPacket::new(first.payload()).unwrap().get_checksum(),
+            expected
+        );
     }
 }
