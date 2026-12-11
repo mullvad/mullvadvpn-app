@@ -6,8 +6,6 @@ plugins {
 
 android {
     namespace = "net.mullvad.mullvadvpn.lib.ui.component"
-
-    buildFeatures { compose = true }
 }
 
 dependencies {

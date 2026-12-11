@@ -1,14 +1,11 @@
 plugins {
     alias(libs.plugins.mullvad.android.library)
     alias(libs.plugins.mullvad.android.library.compose)
-    alias(libs.plugins.compose)
     alias(libs.plugins.kotlin.parcelize)
 }
 
 android {
     namespace = "net.mullvad.mullvadvpn.lib.ui.designsystem"
-
-    buildFeatures { compose = true }
 }
 
 dependencies {

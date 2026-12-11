@@ -9,6 +9,7 @@ internal fun Project.configureAndroidCompose(commonExtension: CommonExtension) {
         buildFeatures.apply { compose = true }
 
         dependencies {
+            "implementation"(platform(libs.findLibrary("compose-bom").get()))
             "implementation"(libs.findLibrary("compose-foundation").get())
             "implementation"(libs.findLibrary("compose-material3").get())
             "implementation"(libs.findLibrary("compose-ui").get())
