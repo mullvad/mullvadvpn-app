@@ -60,7 +60,7 @@ public struct MultihopPicker: RelayPicking {
             filterConstraint: constraints.exitFilter,
             daitaEnabled: false,
             obfuscation: nil,
-            ipVersion: .automaticIpv4
+            ipVersion: .preferIPv4
         )
 
         /*

@@ -12,8 +12,8 @@ import Foundation
 
 /// IP version preference for relay connections
 public enum IPVersion: Codable, Sendable, CaseIterable {
-    case automaticIpv4
-    case automaticIpv6
+    case preferIPv4
+    case preferIPv6
     case ipv4
     case ipv6
 }

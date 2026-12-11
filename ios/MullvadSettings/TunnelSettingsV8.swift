@@ -57,7 +57,7 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
         tunnelMultihopState: MultihopStateV2 = .whenNeeded,
         daita: DAITASettings = DAITASettings(),
         includeAllNetworks: IncludeAllNetworksSettings = IncludeAllNetworksSettings(),
-        ipVersion: IPVersion = .automaticIpv4
+        ipVersion: IPVersion = .preferIPv4
     ) {
         self.relayConstraints = relayConstraints
         self.dnsSettings = dnsSettings
@@ -90,10 +90,10 @@ public struct TunnelSettingsV8: Codable, Equatable, TunnelSettings, Sendable {
             ?? IncludeAllNetworksSettings()
         self.ipVersion =
             (try? container.decode(IPVersion.self, forKey: .ipVersion))
-            ?? .automaticIpv4
+            ?? .preferIPv4
         self.ipVersionPreference =
             (try? container.decode(IPVersion.self, forKey: .ipVersion))
-            ?? .automaticIpv4
+            ?? .preferIPv4
     }
 
     public func upgradeToNextVersion() -> any TunnelSettings {

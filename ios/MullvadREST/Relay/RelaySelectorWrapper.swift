@@ -85,7 +85,7 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
                     nil,
-                    .automaticIpv4
+                    .preferIPv4
                 )) ?? []
             )
         } else if tunnelSettings.tunnelMultihopState.isAlways {
@@ -104,7 +104,7 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
                     nil,
-                    .automaticIpv4
+                    .preferIPv4
                 )) ?? []
             )
         } else {
@@ -116,7 +116,7 @@ public final class RelaySelectorWrapper: RelaySelectorProtocol, Sendable {
                     tunnelSettings.relayConstraints.exitLocations,
                     tunnelSettings.relayConstraints.exitFilter,
                     obfuscation,
-                    .automaticIpv4
+                    .preferIPv4
                 )) ?? []
             )
         }

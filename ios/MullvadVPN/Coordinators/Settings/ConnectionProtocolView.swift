@@ -33,8 +33,8 @@ struct ConnectionProtocolView: View {
 
     let availableObfuscations: [Option] =
         [
-            .init(state: .automaticIpv4, accessibilityIdentifier: .appLogsView),
-            .init(state: .automaticIpv6, accessibilityIdentifier: .appLogsView),
+            .init(state: .preferIPv4, accessibilityIdentifier: .appLogsView),
+            .init(state: .preferIPv6, accessibilityIdentifier: .appLogsView),
         ]
 
     var body: some View {
@@ -131,7 +131,7 @@ struct ConnectionProtocolView: View {
     private func leadingView(for state: IPVersion) -> some View {
         switch state {
         case .ipv4, .ipv6: EmptyView()
-        case .automaticIpv4:
+        case .preferIPv4:
             itemFactory.leading(
                 for: .generic(
                     title: "todo: Prefer IPv4",
@@ -139,7 +139,7 @@ struct ConnectionProtocolView: View {
                     level: 1,
                     isSelected: settings.tunnelSettings.ipVersion == state)
             )
-        case .automaticIpv6:
+        case .preferIPv6:
             itemFactory.leading(
                 for: .generic(
                     title: "todo: Prefer IPv6",

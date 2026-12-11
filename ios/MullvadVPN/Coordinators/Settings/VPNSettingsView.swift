@@ -215,14 +215,14 @@ struct VPNSettingsView: View {
                         switch (settings.tunnelSettings.ipVersion, option.id) {
                         case (.ipv4, .ipv4): true
                         case (.ipv6, .ipv6): true
-                        case (.automaticIpv4, .automatic): true
-                        case (.automaticIpv6, .automatic): true
+                        case (.preferIPv4, .automatic): true
+                        case (.preferIPv6, .automatic): true
                         case _: false
                         }
                     let subtitle: String? =
                         switch (option.id, settings.tunnelSettings.ipVersion) {
-                        case (.automatic, .automaticIpv4): "todo: Prefer IPv4"
-                        case (.automatic, .automaticIpv6): "todo: Prefer IPv6"
+                        case (.automatic, .preferIPv4): "todo: Prefer IPv4"
+                        case (.automatic, .preferIPv6): "todo: Prefer IPv6"
                         case _: nil
                         }
 
