@@ -18,11 +18,6 @@ class IncludeAllNetworksPage: Page {
         waitForPageToBeShown()
     }
 
-    @discardableResult func tapBackButton() -> Self {
-        app.buttons[.navigationBackButton].tap()
-        return self
-    }
-
     @discardableResult func tapEnableIncludeAllNetworks() -> Self {
         app.switches[.includeAllNetworksSwitch].switches.firstMatch.tap()
         return self

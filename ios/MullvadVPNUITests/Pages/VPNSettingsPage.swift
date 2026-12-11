@@ -20,11 +20,6 @@ class VPNSettingsPage: Page {
         app.switches.allElementsBoundByIndex.last!
     }
 
-    @discardableResult func tapBackButton() -> Self {
-        app.buttons[.navigationBackButton].tap()
-        return self
-    }
-
     @discardableResult func tapDNSSettingsCell() -> Self {
         app.buttons[.dnsSettings].tap()
         return self
