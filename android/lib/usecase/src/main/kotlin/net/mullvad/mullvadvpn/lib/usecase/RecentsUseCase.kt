@@ -1,9 +1,12 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.findByGeoLocationId
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.CustomListId
 import net.mullvad.mullvadvpn.lib.model.EntryRecent
 import net.mullvad.mullvadvpn.lib.model.GeoLocationId
@@ -16,6 +19,8 @@ import net.mullvad.mullvadvpn.lib.model.RelayListType
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 import net.mullvad.mullvadvpn.lib.usecase.customlists.FilterCustomListsRelayItemUseCase
 
+@Inject
+@SingleIn(UiScope::class)
 class RecentsUseCase(
     private val customListsRelayItemUseCase: FilterCustomListsRelayItemUseCase,
     private val filteredRelayListUseCase: FilteredRelayListUseCase,

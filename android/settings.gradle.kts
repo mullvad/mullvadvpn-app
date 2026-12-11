@@ -59,6 +59,7 @@ include(
     ":lib:common",
     ":lib:common-compose",
     ":lib:common-test",
+    ":lib:di",
     ":lib:grpc",
     ":lib:endpoint",
     ":lib:feature:account:impl",

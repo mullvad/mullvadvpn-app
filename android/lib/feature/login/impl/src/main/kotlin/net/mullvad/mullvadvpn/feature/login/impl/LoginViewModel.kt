@@ -3,8 +3,12 @@ package net.mullvad.mullvadvpn.feature.login.impl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -24,6 +28,7 @@ import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.delayAtLeast
 import net.mullvad.mullvadvpn.lib.common.util.getOrNull
 import net.mullvad.mullvadvpn.lib.common.util.isBeforeNowInstant
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.AccountNumber
 import net.mullvad.mullvadvpn.lib.model.CreateAccountError
 import net.mullvad.mullvadvpn.lib.model.LoginAccountError
@@ -63,12 +68,15 @@ sealed interface LoginUiSideEffect {
     data object GenericError : LoginUiSideEffect
 }
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class)
 @Suppress("LongParameterList")
 class LoginViewModel(
     private val accountRepository: AccountRepository,
     private val newDeviceRepository: NewDeviceRepository,
     private val internetAvailableUseCase: InternetAvailableUseCase,
-    private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val preferencesRepository: UserPreferencesRepository,
     scheduleNotificationAlarmUseCase: ScheduleNotificationAlarmUseCase,
     accountExpiryNotificationProvider: AccountExpiryNotificationProvider,

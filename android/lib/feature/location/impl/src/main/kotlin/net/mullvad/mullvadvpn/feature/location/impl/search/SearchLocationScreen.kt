@@ -30,6 +30,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -69,8 +71,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.usecase.FilterChip
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Default|No Locations|Not found|Results")
 @Composable
@@ -100,7 +100,13 @@ private fun PreviewSearchLocationScreen(
 @Composable
 fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
 
-    val viewModel = koinViewModel<SearchLocationViewModel> { parametersOf(relayListType) }
+    val viewModel =
+        assistedMetroViewModel<SearchLocationViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(SearchLocationViewModel.RelayListTypeKey, relayListType)
+                },
+        )
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -118,6 +124,7 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
                         message = resources.getString(R.string.error_occurred),
                     )
                 }
+
             is SearchLocationSideEffect.EntryAlreadySelected ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -128,6 +135,7 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
                             ),
                     )
                 }
+
             is SearchLocationSideEffect.ExitAlreadySelected ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -138,6 +146,7 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
                             ),
                     )
                 }
+
             is SearchLocationSideEffect.RelayItemInactive -> {
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -226,7 +235,9 @@ fun SearchLocationScreen(
             )
         },
     ) {
-        Column(modifier = Modifier.testTag(SEARCH_LOCATION_SCREEN_TEST_TAG).padding(it)) {
+        Column(
+            modifier = Modifier.testTag(SEARCH_LOCATION_SCREEN_TEST_TAG).padding(it),
+        ) {
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(state is Lce.Content) { focusRequester.requestFocus() }
             MullvadSearchBar(
@@ -268,10 +279,12 @@ fun SearchLocationScreen(
                     is Lce.Loading -> {
                         loading()
                     }
+
                     is Lce.Error -> {
                         // Relay list is empty
                         item { EmptyRelayListText() }
                     }
+
                     is Lce.Content -> {
                         relayListContent(
                             relayListItems = state.value.relayListItems,

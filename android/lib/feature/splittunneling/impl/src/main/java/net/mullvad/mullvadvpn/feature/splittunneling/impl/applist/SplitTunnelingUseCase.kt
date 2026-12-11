@@ -1,19 +1,25 @@
 package net.mullvad.mullvadvpn.feature.splittunneling.impl.applist
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.PackageName
 import net.mullvad.mullvadvpn.lib.repository.SplitTunnelingRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class SplitTunnelingUseCase(
     private val splitTunnelingRepository: SplitTunnelingRepository,
     private val applicationsProvider: ApplicationsProvider,
     private val preferencesRepository: UserPreferencesRepository,
-    private val dispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     operator fun invoke(): Flow<SplitApps> =
         combine(
@@ -30,7 +36,7 @@ class SplitTunnelingUseCase(
                     exclusionSet = exclusions,
                 )
             }
-            .flowOn(dispatcher)
+            .flowOn(ioDispatcher)
 }
 
 data class SplitApps(

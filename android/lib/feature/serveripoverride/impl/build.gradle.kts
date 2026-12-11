@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.lib.usecase)
     implementation(projects.lib.navigation)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.serveripoverride.api)
 }

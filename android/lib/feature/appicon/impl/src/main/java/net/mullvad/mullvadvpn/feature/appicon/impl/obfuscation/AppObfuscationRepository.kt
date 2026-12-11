@@ -8,11 +8,16 @@ import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
 import android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
 import android.content.pm.PackageManager.DONT_KILL_APP
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.PackageName
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 
+@Inject
+@SingleIn(UiScope::class)
 class AppObfuscationRepository(
     private val packageManager: PackageManager,
     private val self: PackageName,

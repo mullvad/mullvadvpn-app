@@ -1,16 +1,21 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import arrow.core.Either
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.CustomVpnConfig
 import net.mullvad.mullvadvpn.lib.model.GetCustomVpnConfigError
 import net.mullvad.mullvadvpn.lib.model.SetCustomVpnConfigError
 import net.mullvad.mullvadvpn.lib.model.TunnelStats
 
+@Inject
+@SingleIn(UiScope::class)
 class CustomVpnRepository(private val managementService: ManagementService) {
 
     // Use a MutableSharedFlow so we can distinguish 3 cases:

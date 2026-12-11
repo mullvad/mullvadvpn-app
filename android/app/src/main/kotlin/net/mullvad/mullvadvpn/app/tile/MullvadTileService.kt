@@ -2,12 +2,17 @@ package net.mullvad.mullvadvpn.app.tile
 
 import android.annotation.SuppressLint
 import android.app.PendingIntent
+import android.app.Service
 import android.content.Intent
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.android.ServiceKey
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -36,16 +41,17 @@ import net.mullvad.mullvadvpn.lib.model.ErrorStateCause
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.ui.resource.R
-import org.koin.android.ext.android.get
 
-class MullvadTileService : TileService() {
+@ServiceKey
+@ContributesIntoMap(AppScope::class, binding<Service>())
+class MullvadTileService(
+    private val connectionProxy: ConnectionProxy,
+    private val managementService: ManagementService,
+) : TileService() {
     private var job: Job? = null
 
     private lateinit var securedIcon: Icon
     private lateinit var unsecuredIcon: Icon
-
-    private val connectionProxy = get<ConnectionProxy>()
-    private val managementService = get<ManagementService>()
 
     override fun onCreate() {
         securedIcon = Icon.createWithResource(this, R.drawable.small_logo_white)
@@ -152,7 +158,7 @@ class MullvadTileService : TileService() {
                 tunnelState to connectionState
             }
             .debounce(TUNNEL_STATE_DEBOUNCE)
-            .map { (tunnelState, connectionState) ->
+            .map { [tunnelState, connectionState] ->
                 mapToTileState(
                     tunnelState = tunnelState,
                     connectionState = connectionState,
@@ -169,18 +175,23 @@ class MullvadTileService : TileService() {
             when (tunnelState) {
                 is TunnelState.Disconnected ->
                     TileState.Inactive(subtitle = resources.getString(R.string.disconnected))
+
                 is TunnelState.Connecting ->
                     TileState.Active(subtitle = resources.getString(R.string.connecting))
+
                 is TunnelState.Connected ->
                     TileState.Active(subtitle = resources.getString(R.string.connected))
+
                 is TunnelState.Disconnecting -> {
                     when (tunnelState.actionAfterDisconnect) {
                         ActionAfterDisconnect.Nothing ->
                             TileState.Inactive(
                                 subtitle = resources.getString(R.string.disconnecting),
                             )
+
                         ActionAfterDisconnect.Block ->
                             TileState.Active(subtitle = resources.getString(R.string.blocking))
+
                         ActionAfterDisconnect.Reconnect ->
                             TileState.Active(subtitle = resources.getString(R.string.connecting))
                     }
@@ -200,8 +211,10 @@ class MullvadTileService : TileService() {
                 TileState.Inactive(
                     subtitle = resources.getString(R.string.disconnected_vpn_permission_error),
                 )
+
             errorState.isBlocking ->
                 TileState.Active(subtitle = resources.getString(R.string.blocking_internet))
+
             else -> TileState.Inactive(subtitle = resources.getString(R.string.critical_error))
         }
 

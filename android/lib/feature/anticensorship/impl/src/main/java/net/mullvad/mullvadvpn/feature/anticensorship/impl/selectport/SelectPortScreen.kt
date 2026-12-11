@@ -14,6 +14,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.anticensorship.api.CustomPortNavKey
@@ -41,8 +43,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.SELECT_PORT_ITEM_X_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Automatic|80")
 @Composable
@@ -62,7 +62,13 @@ private fun PreviewSelectPortScreen(
 
 @Composable
 fun SelectPort(navArgs: SelectPortNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<SelectPortViewModel> { parametersOf(navArgs) }
+    val viewModel =
+        assistedMetroViewModel<SelectPortViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(SelectPortViewModel.SelectPortNavKey, navArgs)
+                },
+        )
     val stateLc by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<CustomPortNavResult> { result ->

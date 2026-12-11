@@ -1,6 +1,9 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import arrow.core.Either
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.time.ZonedDateTime
 import kotlin.time.Duration
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +24,8 @@ import net.mullvad.mullvadvpn.lib.model.WebsiteAuthToken
 import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
+@Inject
+@SingleIn(AppScope::class)
 class AccountRepository(
     private val managementService: ManagementService,
     private val deviceRepository: DeviceRepository,

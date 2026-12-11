@@ -34,6 +34,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.mullvad.unit.test)
     alias(libs.plugins.rust.android)
+    alias(libs.plugins.metro)
     id("de.mannodermaus.android-junit5")
 }
 
@@ -301,10 +302,6 @@ tasks
 kotlin {
     compilerOptions {
         allWarningsAsErrors = true
-        freeCompilerArgs.addAll(
-            // Opt-in option for Koin annotation of KoinComponent.
-            "-opt-in=kotlin.RequiresOptIn",
-        )
     }
 }
 
@@ -424,6 +421,7 @@ play {
 dependencies {
     implementation(projects.lib.common)
     implementation(project(":lib:common-compose"))
+    implementation(projects.lib.di)
     implementation(projects.lib.grpc)
     implementation(projects.lib.endpoint)
     implementation(projects.lib.feature.account.impl)
@@ -538,13 +536,15 @@ dependencies {
     implementation(libs.compose.ui.util)
 
     implementation(libs.kermit)
-    implementation(libs.koin)
-    implementation(libs.koin.android)
-    implementation(libs.koin.compose)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.stdlib)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.protobuf.kotlin.lite)
+
+    // Metro
+    implementation(libs.metro.android)
+    implementation(libs.metro.viewmodel)
+    implementation(libs.metro.viewmodel.compose)
 
     // UI tooling
     implementation(libs.compose.ui.tooling.preview)
@@ -563,7 +563,6 @@ dependencies {
 
     // Needed for createEdgeToEdgeComposeExtension()
     debugImplementation(libs.compose.ui.test.manifest)
-    androidTestImplementation(libs.koin.test)
     androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.turbine)

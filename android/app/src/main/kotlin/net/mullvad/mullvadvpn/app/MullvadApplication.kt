@@ -8,6 +8,9 @@ import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.work.Configuration
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.Severity
+import dev.zacsweers.metro.createGraphFactory
+import dev.zacsweers.metrox.android.MetroAppComponentProviders
+import dev.zacsweers.metrox.android.MetroApplication
 import java.io.IOException
 import kotlin.getValue
 import kotlin.time.Duration.Companion.seconds
@@ -20,29 +23,28 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.app.util.FileLogWriter
-import net.mullvad.mullvadvpn.di.ApplicationScope
+import net.mullvad.mullvadvpn.di.AppGraph
 import net.mullvad.mullvadvpn.di.KERMIT_FILE_LOG_DIR_NAME
-import net.mullvad.mullvadvpn.di.appModule
 import net.mullvad.mullvadvpn.lib.common.serviceconnection.bindVpnService
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationChannelFactory
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationManager
 import net.mullvad.mullvadvpn.lib.pushnotification.ScheduleNotificationAlarmUseCase
 import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNotificationProvider
-import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.usecase.AccountExpiryNotificationActionUseCase
 import net.mullvad.mullvadvpn.lib.usecase.NotificationAction
-import org.koin.android.ext.android.getKoin
-import org.koin.android.ext.android.inject
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.loadKoinModules
-import org.koin.core.context.startKoin
 
 private const val LOG_TAG = "mullvad"
 
-class MullvadApplication : Application(), Configuration.Provider {
-    private val connectionProxy by inject<ConnectionProxy>()
-    private val applicationScope by inject<ApplicationScope>()
+class MullvadApplication : Application(), Configuration.Provider, MetroApplication {
+    private lateinit var appGraph: AppGraph
+    override val appComponentProviders: MetroAppComponentProviders
+        get() = appGraph
 
+    private val connectionProxy
+        get() = appGraph.connectionProxy
+
+    private val applicationScope
+        get() = appGraph.applicationScope
+
+    @Suppress("NoOp")
     override fun onCreate() {
         super.onCreate()
         Logger.setTag(LOG_TAG)
@@ -55,18 +57,18 @@ class MullvadApplication : Application(), Configuration.Provider {
             Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.SourceInformation)
             enableStrictMode()
         }
-        startKoin { androidContext(this@MullvadApplication) }
-        loadKoinModules(listOf(appModule))
-        with(getKoin()) {
-            get<NotificationChannelFactory>()
-            get<NotificationManager>()
-            initFileLogger(get<ApplicationScope>())
+        appGraph = createGraphFactory<AppGraph.Factory>().create(this)
+        with(appGraph) {
+            // These are eagerly created at app startup to make sure notifications work as intended.
+            notificationChannelFactory
+            notificationManager
+            initFileLogger(applicationScope)
 
             handleAccountExpiry(
-                scope = get<ApplicationScope>(),
-                accountExpiryUseCase = get<AccountExpiryNotificationActionUseCase>(),
-                scheduleNotificationAlarmUseCase = get<ScheduleNotificationAlarmUseCase>(),
-                accountExpiryNotificationProvider = get<AccountExpiryNotificationProvider>(),
+                scope = appGraph.applicationScope,
+                accountExpiryUseCase = accountExpiryNotificationActionUseCase,
+                scheduleNotificationAlarmUseCase = scheduleNotificationAlarmUseCase,
+                accountExpiryNotificationProvider = accountExpiryNotificationProvider,
             )
         }
     }
@@ -74,7 +76,9 @@ class MullvadApplication : Application(), Configuration.Provider {
     // This is required due to the automatic work manager initialization has been disabled
     // When WorkManager.getInstance(context) is called, the WorkManager will be initialized with
     // this configuration. If this configuration does not exist it will crash instead.
-    override val workManagerConfiguration = Configuration.Builder().build()
+    override val workManagerConfiguration by lazy {
+        Configuration.Builder().setWorkerFactory(appGraph.workerFactory).build()
+    }
 
     // Restores the tunnel state by binding to the VPN service and waiting for the tunnel state to
     // be emitted. If the tunnel state is secured the system will bind to the service after it has

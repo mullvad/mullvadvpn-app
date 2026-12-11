@@ -52,6 +52,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp.Companion.Hairline
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -85,8 +87,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaInvisible
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaVisible
 import net.mullvad.mullvadvpn.lib.ui.util.visible
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Default|Shadowsocks|Socks5|Socks5Errors")
 @Composable
@@ -116,7 +116,13 @@ private fun PreviewEditApiAccessMethodScreen(
 @Composable
 @Suppress("LongMethod")
 fun EditApiAccessMethod(apiAccessMethodId: ApiAccessMethodId?, navigator: Navigator) {
-    val viewModel = koinViewModel<EditApiAccessMethodViewModel> { parametersOf(apiAccessMethodId) }
+    val viewModel =
+        assistedMetroViewModel<EditApiAccessMethodViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(EditApiAccessMethodViewModel.ApiAccessMethodIdKey, apiAccessMethodId)
+                },
+        )
 
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current

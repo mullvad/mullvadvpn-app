@@ -37,6 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -94,8 +96,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaInvisible
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaVisible
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Default|NonDefault")
 @Composable
@@ -135,7 +135,13 @@ fun SharedTransitionScope.VpnSettings(
     navigator: Navigator,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val vm = koinViewModel<VpnSettingsViewModel> { parametersOf(navArgs) }
+    val vm =
+        assistedMetroViewModel<VpnSettingsViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(VpnSettingsViewModel.VpnSettingsNavKey, navArgs)
+                },
+        )
     val state by vm.uiState.collectAsStateWithLifecycle()
     val resultStore = LocalResultStore.current
 

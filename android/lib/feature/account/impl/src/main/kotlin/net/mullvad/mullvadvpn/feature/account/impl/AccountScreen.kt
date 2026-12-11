@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import java.time.ZonedDateTime
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -75,7 +76,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview("Loading|Content|LogoutLoading")
@@ -102,7 +102,7 @@ private fun PreviewAccountScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Account(navigator: Navigator) {
-    val vm = koinViewModel<AccountViewModel>()
+    val vm = metroViewModel<AccountViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<LogoutPurchaseVerificationNavResult> {
