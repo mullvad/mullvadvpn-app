@@ -2852,13 +2852,11 @@ public func FfiConverterTypeGotaTunConfig_lower(_ value: GotaTunConfig) -> RustB
  * Obfuscation method applied to the ingress relay connection.
  */
 public struct GotaTunObfuscation: Equatable, Hashable, Codable {
-    public let endpoints: [String]
     public let kind: GotaTunObfuscationKind
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(endpoints: [String], kind: GotaTunObfuscationKind) {
-        self.endpoints = endpoints
+    public init(kind: GotaTunObfuscationKind) {
         self.kind = kind
     }
 
@@ -2878,13 +2876,11 @@ public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscation {
         return
             try GotaTunObfuscation(
-                endpoints: FfiConverterSequenceString.read(from: &buf), 
                 kind: FfiConverterTypeGotaTunObfuscationKind.read(from: &buf)
         )
     }
 
     public static func write(_ value: GotaTunObfuscation, into buf: inout [UInt8]) {
-        FfiConverterSequenceString.write(value.endpoints, into: &buf)
         FfiConverterTypeGotaTunObfuscationKind.write(value.kind, into: &buf)
     }
 }
