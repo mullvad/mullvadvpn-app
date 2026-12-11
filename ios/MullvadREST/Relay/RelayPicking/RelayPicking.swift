@@ -98,7 +98,8 @@ extension RelayPicking {
             var ipv6: IPv6Endpoint? = nil
             if let ipv6Port = match.endpoint.ipv6Relay?.port,
                 let obfuscatedIpv6 = applyObfuscatedIpV6Addresses(match: match, obfuscation: obfuscation),
-                !forceV4 {
+                !forceV4
+            {
                 ipv6 = IPv6Endpoint(ip: obfuscatedIpv6, port: ipv6Port)
             }
 
