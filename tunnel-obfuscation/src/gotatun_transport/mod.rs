@@ -55,7 +55,7 @@ impl RunningObfuscation {
 /// A [`UdpSend`] wrapper that optionally obfuscates outgoing packets.
 #[derive(Clone)]
 pub enum MaybeObfuscatingSend<S: UdpSend> {
-    Plain(S),
+    Plain { inner: S, endpoint: SocketAddr },
     Lwo(LwoSend<S>),
     Transport(ObfuscatingSend),
 }
@@ -63,17 +63,17 @@ pub enum MaybeObfuscatingSend<S: UdpSend> {
 impl<S: UdpSend> UdpSend for MaybeObfuscatingSend<S> {
     type SendManyBuf = S::SendManyBuf;
 
-    async fn send_to(&self, packet: Packet, destination: SocketAddr) -> io::Result<()> {
+    async fn send_to(&self, packet: Packet, _destination: SocketAddr) -> io::Result<()> {
         match self {
-            Self::Plain(inner) => inner.send_to(packet, destination).await,
-            Self::Lwo(inner) => inner.send_to(packet, destination).await,
-            Self::Transport(inner) => inner.send_to(packet, destination).await,
+            Self::Plain { inner, endpoint } => inner.send_to(packet, *endpoint).await,
+            Self::Lwo(inner) => inner.send_to(packet, _destination).await,
+            Self::Transport(inner) => inner.send_to(packet, _destination).await,
         }
     }
 
     fn max_number_of_packets_to_send(&self) -> usize {
         match self {
-            Self::Plain(inner) => inner.max_number_of_packets_to_send(),
+            Self::Plain { inner, .. } => inner.max_number_of_packets_to_send(),
             Self::Lwo(inner) => inner.max_number_of_packets_to_send(),
             Self::Transport(inner) => inner.max_number_of_packets_to_send(),
         }
@@ -85,7 +85,12 @@ impl<S: UdpSend> UdpSend for MaybeObfuscatingSend<S> {
         packets: &mut Vec<(Packet, SocketAddr)>,
     ) -> io::Result<()> {
         match self {
-            Self::Plain(inner) => inner.send_many_to(send_buf, packets).await,
+            Self::Plain { inner, endpoint } => {
+                for (_, destination) in packets.iter_mut() {
+                    *destination = *endpoint;
+                }
+                inner.send_many_to(send_buf, packets).await
+            }
             Self::Lwo(inner) => inner.send_many_to(send_buf, packets).await,
             Self::Transport(inner) => inner.send_many_to(&mut (), packets).await,
         }
@@ -93,7 +98,7 @@ impl<S: UdpSend> UdpSend for MaybeObfuscatingSend<S> {
 
     fn local_addr(&self) -> io::Result<Option<SocketAddr>> {
         match self {
-            Self::Plain(inner) => inner.local_addr(),
+            Self::Plain { inner, .. } => inner.local_addr(),
             Self::Lwo(inner) => inner.local_addr(),
             Self::Transport(inner) => inner.local_addr(),
         }
@@ -102,7 +107,7 @@ impl<S: UdpSend> UdpSend for MaybeObfuscatingSend<S> {
     #[cfg(target_os = "linux")]
     fn set_fwmark(&self, mark: u32) -> io::Result<()> {
         match self {
-            Self::Plain(inner) => inner.set_fwmark(mark),
+            Self::Plain { inner, .. } => inner.set_fwmark(mark),
             Self::Lwo(inner) => inner.set_fwmark(mark),
             Self::Transport(inner) => inner.set_fwmark(mark),
         }
@@ -152,7 +157,10 @@ impl<R: UdpRecv> UdpRecv for MaybeObfuscatingRecv<R> {
 /// A [`UdpTransportFactory`] that either passes through to another factory or wraps it with
 /// obfuscation.
 pub enum MaybeObfuscatingTransportFactory<F: UdpTransportFactory> {
-    Plain(F),
+    Plain {
+        inner: F,
+        endpoint: SocketAddr,
+    },
     Lwo(LwoUdpTransportFactory<F>),
     Transport {
         transport: Arc<dyn ObfuscatedTransport>,
@@ -186,10 +194,7 @@ impl<F: UdpTransportFactory> MaybeObfuscatingTransportFactory<F> {
                 peer_endpoint,
             },
 
-            // FIXME: The address in `Plain` is the one returned in the running obfuscation, and the one we should use
-            // the one in `inner` comes from the tunnel config, which is outdated.
-            // Use `Self::Plain` when there is no obfuscation
-            RunningObfuscation::Plain(_) => Self::Plain(inner),
+            RunningObfuscation::Plain(endpoint) => Self::Plain { inner, endpoint },
         }
     }
 }
@@ -205,9 +210,15 @@ impl<F: UdpTransportFactory> UdpTransportFactory for MaybeObfuscatingTransportFa
         use MaybeObfuscatingRecv as Recv;
         use MaybeObfuscatingSend as Send;
         match self {
-            Self::Plain(factory) => {
-                let (sv, rv) = factory.bind(params).await?;
-                Ok((Send::Plain(sv), Recv::Plain(rv)))
+            Self::Plain { inner, endpoint } => {
+                let (sv, rv) = inner.bind(params).await?;
+                Ok((
+                    Send::Plain {
+                        inner: sv,
+                        endpoint: *endpoint,
+                    },
+                    Recv::Plain(rv),
+                ))
             }
             Self::Lwo(factory) => {
                 let (sv, rv) = factory.bind(params).await?;
