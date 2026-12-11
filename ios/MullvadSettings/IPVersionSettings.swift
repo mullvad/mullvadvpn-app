@@ -27,18 +27,12 @@ public enum IPVersion: Codable, Sendable, CaseIterable, Equatable, Hashable {
 public extension IPVersion {
     /// Returns true if IPv6 should be explicitly used
     var isIPv6: Bool {
-        switch self {
-        case .ipv4: false
-        case _: true
-        }
+        self == .ipv6
     }
 
     /// Returns true if IPv4 should be explicitly used
     var isIPv4: Bool {
-        switch self {
-        case .ipv6: false
-        case _: true
-        }
+        self == .ipv4
     }
 }
 
