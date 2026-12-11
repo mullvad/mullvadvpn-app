@@ -5,9 +5,7 @@ import org.gradle.internal.Actions.with
 import org.gradle.kotlin.dsl.apply
 import org.gradle.kotlin.dsl.assign
 import org.gradle.kotlin.dsl.configure
-import org.gradle.kotlin.dsl.dependencies
 import org.jetbrains.kotlin.gradle.dsl.KotlinAndroidProjectExtension
-import utilities.libs
 
 class AndroidLibraryPlugin : Plugin<Project> {
     override fun apply(target: Project) {
