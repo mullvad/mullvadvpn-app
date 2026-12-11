@@ -35,6 +35,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.lib.common.Lc
@@ -48,7 +49,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
 
 @Preview("Content|Loading")
 @Composable
@@ -61,7 +61,7 @@ private fun PreviewViewLogsScreen(
 
 @Composable
 fun ViewLogs(navigator: Navigator) {
-    val vm = koinViewModel<ViewLogsViewModel>()
+    val vm = metroViewModel<ViewLogsViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
     ViewLogsScreen(state = state, onBackClick = dropUnlessResumed { navigator.goBack() })
 }

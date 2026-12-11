@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.mullvad.android.library)
+    alias(libs.plugins.metro)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.mullvad.unit.test)
 }
@@ -13,6 +14,7 @@ android {
 dependencies {
     implementation(projects.lib.ui.resource)
     implementation(projects.lib.common)
+    implementation(projects.lib.di)
     implementation(projects.lib.grpc)
     implementation(projects.lib.model)
     implementation(projects.lib.payment)

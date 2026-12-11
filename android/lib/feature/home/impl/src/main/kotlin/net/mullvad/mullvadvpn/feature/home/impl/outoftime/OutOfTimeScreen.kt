@@ -36,6 +36,8 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.account.api.AccountNavKey
 import net.mullvad.mullvadvpn.feature.addtime.api.AddTimeNavKey
@@ -61,8 +63,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Disconnected|Connecting|Error|Loading")
 @Composable
@@ -86,7 +86,13 @@ private fun PreviewOutOfTimeScreen(
 @Composable
 fun OutOfTime(navigator: Navigator) {
     val activity = LocalActivity.current as ComponentActivity
-    val vm = koinViewModel<OutOfTimeViewModel> { parametersOf(activity.lifecycle) }
+    val vm =
+        assistedMetroViewModel<OutOfTimeViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(OutOfTimeViewModel.LifecycleKey, activity.lifecycle)
+                },
+        )
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -94,15 +100,14 @@ fun OutOfTime(navigator: Navigator) {
     val openAccountPage = LocalUriHandler.current.createOpenAccountPageHook()
     CollectSideEffectWithLifecycle(vm.uiSideEffect, Lifecycle.State.RESUMED) { uiSideEffect ->
         when (uiSideEffect) {
-            is OutOfTimeViewModel.UiSideEffect.OpenAccountView ->
-                openAccountPage(uiSideEffect.token)
-            OutOfTimeViewModel.UiSideEffect.OpenConnectScreen ->
+            is UiSideEffect.OpenAccountView -> openAccountPage(uiSideEffect.token)
+            UiSideEffect.OpenConnectScreen ->
                 navigator.navigate(ConnectNavKey, clearBackStack = true)
-            OutOfTimeViewModel.UiSideEffect.GenericError ->
+            UiSideEffect.GenericError ->
                 snackbarHostState.showSnackbarImmediately(
                     message = resources.getString(R.string.error_occurred),
                 )
-            OutOfTimeViewModel.UiSideEffect.DeviceRevoked ->
+            UiSideEffect.DeviceRevoked ->
                 navigator.navigate(DeviceRevokedNavKey, clearBackStack = true)
         }
     }

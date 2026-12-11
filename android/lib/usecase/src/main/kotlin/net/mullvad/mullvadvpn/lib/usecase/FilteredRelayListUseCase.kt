@@ -1,5 +1,7 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -10,6 +12,7 @@ import net.mullvad.mullvadvpn.lib.common.util.relaylist.FilteredCountry
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.RelayMetadataMap
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filter
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.relaysSize
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.DiscardedRelay
@@ -35,6 +38,8 @@ data class FilteredCountries(
         RelayListMetaData(filteredRelays = countries.size, allRelays = countries.size),
 )
 
+@Inject
+@SingleIn(UiScope::class)
 class FilteredRelayListUseCase(
     private val relayListRepository: RelayListRepository,
     private val settingsRepository: SettingsRepository,

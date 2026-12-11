@@ -6,27 +6,34 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
 import java.time.Duration
 import java.time.ZonedDateTime
 import kotlin.getValue
 import kotlin.time.Duration.Companion.seconds
 import net.mullvad.mullvadvpn.lib.common.serviceconnection.bindVpnService
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_CLOSE_TO_EXPIRY_THRESHOLD
+import net.mullvad.mullvadvpn.lib.di.MetroWorkerFactory
+import net.mullvad.mullvadvpn.lib.di.WorkerKey
 import net.mullvad.mullvadvpn.lib.model.NotificationChannel
 import net.mullvad.mullvadvpn.lib.pushnotification.ScheduleNotificationAlarmUseCase
 import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNotificationProvider
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.ui.resource.R
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-class ExpiryNotificationWorker(private val appContext: Context, workerParams: WorkerParameters) :
-    CoroutineWorker(appContext, workerParams), KoinComponent {
-
-    private val notificationProvider by inject<AccountExpiryNotificationProvider>()
-    private val scheduleNotificationAlarmUseCase by inject<ScheduleNotificationAlarmUseCase>()
-    private val accountRepository by inject<AccountRepository>()
-    private val notificationChannel by inject<NotificationChannel.AccountUpdates>()
+@AssistedInject
+class ExpiryNotificationWorker(
+    private val appContext: Context,
+    private val notificationProvider: AccountExpiryNotificationProvider,
+    private val scheduleNotificationAlarmUseCase: ScheduleNotificationAlarmUseCase,
+    private val accountRepository: AccountRepository,
+    @Assisted workerParams: WorkerParameters,
+) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
         // Bind to the VPN service to make sure the daemon is started
@@ -63,11 +70,16 @@ class ExpiryNotificationWorker(private val appContext: Context, workerParams: Wo
     override suspend fun getForegroundInfo(): ForegroundInfo {
         return ForegroundInfo(
             NOTIFICATION_ID,
-            Notification.Builder(appContext, notificationChannel.id.value)
+            Notification.Builder(appContext, NotificationChannel.AccountUpdates.id.value)
                 .setSmallIcon(R.drawable.small_logo_white)
                 .build(),
         )
     }
+
+    @WorkerKey(ExpiryNotificationWorker::class)
+    @ContributesIntoMap(AppScope::class, binding<MetroWorkerFactory.WorkerInstanceFactory<*>>())
+    @AssistedFactory
+    interface Factory : MetroWorkerFactory.WorkerInstanceFactory<ExpiryNotificationWorker>
 
     companion object {
         private val ACCOUNT_WAIT_TIMEOUT = 5.seconds

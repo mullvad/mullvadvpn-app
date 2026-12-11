@@ -2,6 +2,7 @@ package net.mullvad.mullvadvpn.feature.customvpn.impl.edit
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.Either
 import arrow.core.EitherNel
 import arrow.core.NonEmptyList
@@ -10,6 +11,12 @@ import arrow.core.mapOrAccumulate
 import arrow.core.merge
 import arrow.core.raise.context.ensure
 import arrow.core.raise.either
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import java.net.InetSocketAddress
 import kotlin.collections.associateBy
 import kotlinx.coroutines.channels.Channel
@@ -28,6 +35,7 @@ import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.toLc
 import net.mullvad.mullvadvpn.lib.common.util.zipFold
 import net.mullvad.mullvadvpn.lib.common.validator.IpValidator
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.CustomVpnConfig
 import net.mullvad.mullvadvpn.lib.model.PeerConfig
 import net.mullvad.mullvadvpn.lib.model.Port
@@ -35,10 +43,11 @@ import net.mullvad.mullvadvpn.lib.model.TunnelConfig
 import net.mullvad.mullvadvpn.lib.model.WireguardKey
 import net.mullvad.mullvadvpn.lib.repository.CustomVpnRepository
 
+@AssistedInject
 class CustomVpnEditViewModel(
     private val customVpnRepository: CustomVpnRepository,
     private val ipValidator: IpValidator,
-    isNewConfig: Boolean,
+    @Assisted isNewConfig: Boolean,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<CustomVpnSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()
@@ -229,6 +238,23 @@ class CustomVpnEditViewModel(
         Port.fromString(endpointPort).mapLeft {
             FormDataError.EndpointPort(errorValue = endpointPort, parsePortError = it)
         }
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(CustomVpnEditViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): CustomVpnEditViewModel {
+            return create(requireNotNull(extras[IsNewConfigKey]))
+        }
+
+        fun create(
+            isNewConfig: Boolean,
+        ): CustomVpnEditViewModel
+    }
+
+    companion object {
+        val IsNewConfigKey = object : CreationExtras.Key<Boolean> {}
+    }
 }
 
 private sealed interface PeersError {

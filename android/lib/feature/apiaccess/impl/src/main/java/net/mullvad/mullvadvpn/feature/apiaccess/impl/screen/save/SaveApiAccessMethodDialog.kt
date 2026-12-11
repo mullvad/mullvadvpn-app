@@ -14,6 +14,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.apiaccess.api.SaveApiAccessMethodNavKey
 import net.mullvad.mullvadvpn.feature.apiaccess.api.SaveApiAccessMethodNavResult
@@ -25,8 +27,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.SAVE_API_ACCESS_METHOD_CANCEL_BUTTON_TE
 import net.mullvad.mullvadvpn.lib.ui.tag.SAVE_API_ACCESS_METHOD_LOADING_SPINNER_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.SAVE_API_ACCESS_METHOD_SAVE_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -39,12 +39,19 @@ private fun PreviewSaveApiAccessMethodDialog(
 
 @Composable
 fun SaveApiAccessMethod(navArgs: SaveApiAccessMethodNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<SaveApiAccessMethodViewModel> { parametersOf(navArgs) }
+    val viewModel =
+        assistedMetroViewModel<SaveApiAccessMethodViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(SaveApiAccessMethodViewModel.SaveApiAccessMethodNavKey, navArgs)
+                },
+        )
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) {
         when (it) {
             SaveApiAccessMethodSideEffect.CouldNotSaveApiAccessMethod ->
                 navigator.goBack(SaveApiAccessMethodNavResult(false))
+
             SaveApiAccessMethodSideEffect.SuccessfullyCreatedApiMethod ->
                 navigator.goBack(SaveApiAccessMethodNavResult(true))
         }
@@ -74,6 +81,7 @@ fun SaveApiAccessMethodDialog(
                             ),
                         contentDescription = null,
                     )
+
                 TestApiAccessMethodState.Testing ->
                     MullvadCircularProgressIndicatorLarge(
                         modifier =

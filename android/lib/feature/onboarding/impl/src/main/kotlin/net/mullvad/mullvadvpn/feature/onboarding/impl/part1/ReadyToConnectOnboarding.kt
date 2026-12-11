@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
@@ -30,7 +31,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_CONNECT_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_LATER_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -47,7 +47,7 @@ private fun PreviewReadyToConnectOnboardingScreen() {
 
 @Composable
 fun ReadyToConnectOnboarding(navigator: Navigator) {
-    val vm: ReadyToConnectOnboardingViewModel = koinViewModel()
+    val vm: ReadyToConnectOnboardingViewModel = metroViewModel()
     val state by vm.uiState.collectAsStateWithLifecycle()
     val resultStore = LocalResultStore.current
 

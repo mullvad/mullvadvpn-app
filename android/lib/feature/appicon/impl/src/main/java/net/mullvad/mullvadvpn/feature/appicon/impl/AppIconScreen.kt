@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.appicon.impl.obfuscation.AppObfuscation
@@ -48,7 +49,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -71,7 +71,7 @@ private fun PreviewAppIconScreen() {
 
 @Composable
 fun AppIcon(navigator: Navigator) {
-    val viewModel = koinViewModel<AppIconViewModel>()
+    val viewModel = metroViewModel<AppIconViewModel>()
     val uiState = viewModel.uiState.collectAsStateWithLifecycle().value
 
     val snackbarHostState = remember { SnackbarHostState() }

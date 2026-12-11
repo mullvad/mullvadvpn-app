@@ -74,6 +74,7 @@ import androidx.constraintlayout.compose.Visibility
 import androidx.constraintlayout.compose.layoutId
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -129,7 +130,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
 import net.mullvad.mullvadvpn.lib.usecase.FilterChip
-import org.koin.androidx.compose.koinViewModel
 
 val SCROLL_COLLAPSE_DISTANCE = 150.dp
 const val ANIMATION_DELAY_FADE_IN = 90
@@ -190,7 +190,7 @@ private fun PreviewSelectLocationScreen(
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun SelectLocation(navigator: Navigator) {
-    val vm = koinViewModel<SelectLocationViewModel>()
+    val vm = metroViewModel<SelectLocationViewModel>()
     val state = vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }

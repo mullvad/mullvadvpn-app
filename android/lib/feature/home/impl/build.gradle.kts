@@ -41,7 +41,6 @@ dependencies {
     implementation(libs.androidx.animation)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.tv)
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(libs.accompanist.permissions)
     implementation(libs.compose.constrainlayout)

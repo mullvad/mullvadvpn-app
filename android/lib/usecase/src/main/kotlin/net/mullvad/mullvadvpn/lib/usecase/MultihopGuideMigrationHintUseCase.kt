@@ -1,11 +1,16 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Scenario
 import net.mullvad.mullvadvpn.lib.repository.MultihopMigrationRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class MultihopGuideMigrationHintUseCase(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val migrationRepository: MultihopMigrationRepository,

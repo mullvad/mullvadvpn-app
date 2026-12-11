@@ -45,7 +45,7 @@ class RelayListRepositoryTest {
                 managementService = mockManagementService,
                 translationRepository = mockTranslationRepository,
                 languageRepository = mockLanguageRepository,
-                dispatcher = UnconfinedTestDispatcher(),
+                ioDispatcher = UnconfinedTestDispatcher(),
             )
     }
 

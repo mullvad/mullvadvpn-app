@@ -42,6 +42,7 @@
                  android:localeConfig="@xml/locales_config"
                  android:supportsRtl="true"
                  android:networkSecurityConfig="@xml/network_security_config"
+                 android:appComponentFactory="dev.zacsweers.metrox.android.MetroAppComponentFactory"
                  tools:ignore="CredManMissingDal,CredentialDependency,GoogleAppIndexingWarning">
 
         <!--
@@ -89,7 +90,7 @@
             android:icon="@mipmap/ic_launcher"
             android:banner="@mipmap/ic_banner"
             android:targetActivity="net.mullvad.mullvadvpn.ui.MainActivity"
-            tools:ignore="DiscouragedApi,UnusedAttribute">
+            tools:ignore="DiscouragedApi,UnusedAttribute,Instantiatable">
 
             <intent-filter>
                 <action android:name="net.mullvad.mullvadvpn.request_vpn_permission" />
@@ -104,7 +105,7 @@
                  android:foregroundServiceType="systemExempted"
                  android:permission="android.permission.BIND_VPN_SERVICE"
                  android:stopWithTask="false"
-                 tools:ignore="ForegroundServicePermission">
+                 tools:ignore="ForegroundServicePermission,Instantiatable">
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>
@@ -130,7 +131,8 @@
                  android:exported="true"
                  android:icon="@drawable/small_logo_black"
                  android:label="@string/toggle_vpn"
-                 android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+                 android:permission="android.permission.BIND_QUICK_SETTINGS_TILE"
+                 tools:ignore="Instantiatable">
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE"
                 android:value="true" />
             <intent-filter>
@@ -145,7 +147,8 @@
                        android:resource="@xml/provider_paths" />
         </provider>
         <receiver android:name=".receiver.LocaleChangedBroadcastReceiver"
-                  android:exported="false">
+                  android:exported="false"
+                  tools:ignore="Instantiatable">
             <intent-filter>
                 <action android:name="android.intent.action.LOCALE_CHANGED" />
             </intent-filter>
@@ -164,7 +167,8 @@
         </receiver>
         <receiver
                 android:name=".receiver.ScheduleNotificationBootCompletedReceiver"
-                android:exported="false">
+                android:exported="false"
+                tools:ignore="Instantiatable">
             <intent-filter>
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -185,7 +189,8 @@
         <receiver
             android:name=".receiver.Android16UpdateWarningReceiver"
             android:enabled="true"
-            android:exported="false">
+            android:exported="false"
+            tools:ignore="Instantiatable">
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>

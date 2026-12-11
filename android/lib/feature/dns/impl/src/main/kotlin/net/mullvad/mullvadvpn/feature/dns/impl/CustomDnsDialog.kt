@@ -9,6 +9,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.dns.api.CustomDnsNavKey
 import net.mullvad.mullvadvpn.feature.dns.api.CustomDnsNavResult
@@ -17,8 +19,6 @@ import net.mullvad.mullvadvpn.lib.ui.component.dialog.InputDialog
 import net.mullvad.mullvadvpn.lib.ui.component.textfield.DnsTextField
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -71,7 +71,13 @@ private fun PreviewCustomDnsDialogEditAllowLanDisabled() {
 
 @Composable
 fun CustomDns(navArgs: CustomDnsNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<CustomDnsDialogViewModel> { parametersOf(navArgs) }
+    val viewModel =
+        assistedMetroViewModel<CustomDnsDialogViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(CustomDnsDialogViewModel.CustomDnsNavKey, navArgs)
+                },
+        )
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) {
         navigator.goBack(
