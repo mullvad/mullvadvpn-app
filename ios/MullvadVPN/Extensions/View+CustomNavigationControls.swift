@@ -41,7 +41,7 @@ extension View {
     /// This is to avoid the Liquid Glass look of system-provided navigation controls.
     @ViewBuilder
     func withCustomBackButton() -> some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.6, *) {
             CustomBackButtonContainerView { self }
         } else {
             self
