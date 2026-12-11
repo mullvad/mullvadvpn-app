@@ -74,4 +74,20 @@ class LoginMockApiTest : MockApiTest() {
         // Assert
         on<OutOfTimePage>()
     }
+
+    @Test
+    fun testLoginFailedTooManyRequests() {
+        // Arrange
+        val accountNumber = "1234123412341234"
+        apiRouter.apply {
+            shouldRespondWithTooManyRequests = true
+        }
+
+        // Act, Assert
+        app.launchAndEnsureOnLoginPage {
+            enterAccountNumber(accountNumber)
+            clickLoginButton()
+            verifyShowingTooManyRequests()
+        }
+    }
 }
