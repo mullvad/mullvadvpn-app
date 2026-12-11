@@ -57,3 +57,5 @@ suspend fun RoutingCall.respondErrorJson(jsonObject: JSONObject) =
     )
 
 suspend fun RoutingCall.respondError() = respond(HttpStatusCode.BadRequest)
+
+suspend fun RoutingCall.respondTooManyRequests() = respond(HttpStatusCode.TooManyRequests)

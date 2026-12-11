@@ -45,6 +45,8 @@ class MockApiRouter {
 
     private var cachedPubKeyFromAppUnderTest: String? = null
 
+    var shouldRespondWithTooManyRequests = false
+
     private val relayListJson =
         InstrumentationRegistry.getInstrumentation()
             .context
@@ -79,18 +81,23 @@ class MockApiRouter {
         val requestBody = call.receiveText()
         val accountNumber = requestBody.getAccountNumber()
 
-        return if (accountNumber != null && accountNumber == expectedAccountNumber) {
-            call.respondOkJson(
-                accessTokenJsonResponse(
-                    accessToken = DUMMY_ACCESS_TOKEN,
-                    expiry = ZonedDateTime.now().plusHours(24),
-                ),
-            )
-        } else {
-            Logger.e(
-                "Unexpected account number (expected=$expectedAccountNumber was=$accountNumber)",
-            )
-            call.respondError()
+        return when {
+            shouldRespondWithTooManyRequests -> call.respondTooManyRequests()
+
+            accountNumber != null && accountNumber == expectedAccountNumber ->
+                call.respondOkJson(
+                    accessTokenJsonResponse(
+                        accessToken = DUMMY_ACCESS_TOKEN,
+                        expiry = ZonedDateTime.now().plusHours(24),
+                    ),
+                )
+
+            else -> {
+                Logger.e(
+                    "Unexpected account number (expected=$expectedAccountNumber was=$accountNumber)",
+                )
+                call.respondError()
+            }
         }
     }
 
@@ -138,7 +145,7 @@ class MockApiRouter {
     private suspend fun handleDeviceListRequest(call: RoutingCall) {
         return cachedPubKeyFromAppUnderTest?.let { cachedKey ->
             val body = JSONArray()
-            devices?.toList()?.forEachIndexed { index, (key, value) ->
+            devices?.toList()?.forEachIndexed { index, [key, value] ->
                 body.put(
                     deviceJson(
                         id = key,
