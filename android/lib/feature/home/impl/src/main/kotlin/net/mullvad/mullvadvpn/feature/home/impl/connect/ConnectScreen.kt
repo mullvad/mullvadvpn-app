@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.NavKey2
@@ -152,7 +153,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.color.Alpha80
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
 import net.mullvad.mullvadvpn.lib.ui.util.visible
-import org.koin.androidx.compose.koinViewModel
 
 private const val CONNECT_BUTTON_THROTTLE_MILLIS = 1000
 private val SCREEN_HEIGHT_THRESHOLD = 700.dp
@@ -197,7 +197,8 @@ private fun PreviewAccountScreen(
 @Suppress("LongMethod", "CyclomaticComplexMethod")
 @Composable
 fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilityScope) {
-    val connectViewModel: ConnectViewModel = koinViewModel()
+    val connectViewModel: ConnectViewModel = metroViewModel()
+
     val state by connectViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
 

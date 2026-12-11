@@ -57,6 +57,7 @@ import androidx.constraintlayout.compose.ConstraintLayoutScope
 import androidx.core.text.HtmlCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.autoconnect.impl.PAGES.Companion.annotatedTopText
@@ -73,7 +74,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.util.visible
-import org.koin.androidx.compose.koinViewModel
 
 @Preview("OSS|Play")
 @Composable
@@ -86,7 +86,7 @@ private fun PreviewAutoConnectAndLockdownModeScreen(
 
 @Composable
 fun AutoConnectAndLockdownMode(navigator: Navigator) {
-    val vm = koinViewModel<AutoConnectAndLockdownModeViewModel>()
+    val vm = metroViewModel<AutoConnectAndLockdownModeViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     AutoConnectAndLockdownModeScreen(

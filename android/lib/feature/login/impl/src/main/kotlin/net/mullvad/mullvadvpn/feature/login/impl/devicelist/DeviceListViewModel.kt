@@ -2,9 +2,13 @@ package net.mullvad.mullvadvpn.feature.login.impl.devicelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import arrow.core.compareTo
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,16 +22,19 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.AccountNumber
 import net.mullvad.mullvadvpn.lib.model.Device
 import net.mullvad.mullvadvpn.lib.model.DeviceId
 import net.mullvad.mullvadvpn.lib.model.GetDeviceListError
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 
+@AssistedInject
 class DeviceListViewModel(
-    private val accountNumber: AccountNumber,
+    @Assisted private val accountNumber: AccountNumber,
     private val deviceRepository: DeviceRepository,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val loadingDevices = MutableStateFlow<Set<DeviceId>>(emptySet())
@@ -102,6 +109,15 @@ class DeviceListViewModel(
     private fun removeDeviceFromState(deviceId: DeviceId) {
         deviceList.update { devices -> devices.filter { item -> item.id != deviceId } }
         loadingDevices.update { it - deviceId }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            accountNumber: AccountNumber,
+        ): DeviceListViewModel
     }
 
     companion object {

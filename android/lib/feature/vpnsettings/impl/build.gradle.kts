@@ -19,7 +19,6 @@ dependencies {
     implementation(projects.lib.repository)
     implementation(projects.lib.usecase)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     // This dependency can be replaced when minimum SDK is 29 or higher.
     // It can then be replaced with InetAddress.isNumericAddress

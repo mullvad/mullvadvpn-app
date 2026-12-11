@@ -1,5 +1,7 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -11,14 +13,17 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import net.mullvad.mullvadvpn.lib.common.util.millisFromNow
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ErrorStateCause
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 
+@Inject
+@SingleIn(UiScope::class)
 class OutOfTimeUseCase(
     private val connectionProxy: ConnectionProxy,
-    private val repository: AccountRepository,
+    private val accountRepository: AccountRepository,
 ) {
 
     val isOutOfTime: Flow<Boolean?> =
@@ -53,7 +58,7 @@ class OutOfTimeUseCase(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun pastAccountExpiry(): Flow<Boolean?> =
-        repository.accountData
+        accountRepository.accountData
             .flatMapLatest {
                 if (it != null) {
                     flow {

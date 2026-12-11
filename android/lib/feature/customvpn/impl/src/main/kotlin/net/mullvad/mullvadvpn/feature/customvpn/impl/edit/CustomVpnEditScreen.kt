@@ -53,6 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import java.util.UUID
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -89,8 +90,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.SAVE_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -127,7 +126,10 @@ fun CustomVpnEdit(
     navigator: Navigator,
     isNewConfig: Boolean,
 ) {
-    val vm = koinViewModel<CustomVpnEditViewModel> { parametersOf(isNewConfig) }
+    val vm =
+        assistedMetroViewModel<CustomVpnEditViewModel, CustomVpnEditViewModel.Factory> {
+            create(isNewConfig)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val autofillManager = LocalAutofillManager.current

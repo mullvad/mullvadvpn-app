@@ -3,6 +3,9 @@ package net.mullvad.mullvadvpn.feature.addtime.impl
 import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -16,6 +19,8 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.feature.addtime.impl.AddMoreTimeSideEffect.OpenAccountManagementPageInBrowser
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.WebsiteAuthToken
 import net.mullvad.mullvadvpn.lib.payment.model.ProductId
 import net.mullvad.mullvadvpn.lib.payment.model.PurchaseResult
@@ -24,11 +29,14 @@ import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class)
 class AddTimeViewModel(
     private val paymentUseCase: PaymentLogic,
     private val accountRepository: AccountRepository,
     connectionProxy: ConnectionProxy,
-    isPlayBuild: Boolean,
+    @IsPlayBuild isPlayBuild: Boolean,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<AddMoreTimeSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()

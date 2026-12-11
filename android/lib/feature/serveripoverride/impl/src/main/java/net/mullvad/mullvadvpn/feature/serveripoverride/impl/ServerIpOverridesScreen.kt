@@ -41,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -75,8 +76,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loaded.Active|Loaded.Inactive|Loading")
 @Composable
@@ -104,7 +103,10 @@ fun SharedTransitionScope.ServerIpOverrides(
     navigator: Navigator,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val vm = koinViewModel<ServerIpOverridesViewModel> { parametersOf(navArgs) }
+    val vm =
+        assistedMetroViewModel<ServerIpOverridesViewModel, ServerIpOverridesViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 

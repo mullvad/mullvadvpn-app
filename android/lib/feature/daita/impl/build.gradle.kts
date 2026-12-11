@@ -10,7 +10,6 @@ android { namespace = "net.mullvad.mullvadvpn.feature.daita.impl" }
 dependencies {
     implementation(projects.lib.repository)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.daita.api)
 }

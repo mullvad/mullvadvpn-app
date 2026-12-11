@@ -5,10 +5,15 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.Inet6Address
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +28,8 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.feature.dns.api.CustomDnsNavKey
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.customDnsAddresses
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Settings
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 import net.mullvad.mullvadvpn.lib.usecase.DeleteCustomDnsUseCase
@@ -65,12 +72,13 @@ sealed interface ValidationError {
     data object DuplicateAddress : ValidationError
 }
 
+@AssistedInject
 class CustomDnsDialogViewModel(
-    navArgs: CustomDnsNavKey,
+    @Assisted navArgs: CustomDnsNavKey,
     private val repository: SettingsRepository,
     private val inetAddressValidator: InetAddressValidator,
     private val deleteCustomDnsUseCase: DeleteCustomDnsUseCase,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val settings = MutableStateFlow<Settings?>(null)
@@ -167,7 +175,7 @@ class CustomDnsDialogViewModel(
         currentIndex: Int? = null,
         dnsList: List<InetAddress>,
     ): Boolean =
-        dnsList.withIndex().any { (index, entry) ->
+        dnsList.withIndex().any { [index, entry] ->
             if (index == currentIndex) {
                 // Ignore current index, it may be the same
                 false
@@ -175,6 +183,15 @@ class CustomDnsDialogViewModel(
                 entry == this
             }
         }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            navArgs: CustomDnsNavKey,
+        ): CustomDnsDialogViewModel
+    }
 
     companion object {
         private const val EMPTY_STRING = ""

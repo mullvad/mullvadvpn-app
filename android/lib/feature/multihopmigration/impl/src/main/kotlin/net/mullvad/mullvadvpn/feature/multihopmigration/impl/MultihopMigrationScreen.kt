@@ -62,6 +62,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
@@ -84,8 +85,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.MULTIHOP_MIGRATION_SCREEN_NEXT_BUTTON_T
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -110,7 +109,10 @@ private fun PreviewMultihopMigrationScreen(
 
 @Composable
 fun MultihopMigration(navKey: MultihopMigrationNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<MultihopMigrationViewModel> { parametersOf(navKey) }
+    val viewModel =
+        assistedMetroViewModel<MultihopMigrationViewModel, MultihopMigrationViewModel.Factory> {
+            create(multihopMigrationData = navKey.multihopMigrationData)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val resources = LocalResources.current
@@ -501,7 +503,10 @@ private fun BottomBar(
     Column(
         modifier =
             Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
-                .padding(vertical = Dimens.screenBottomMargin, horizontal = Dimens.sideMarginNew),
+                .padding(
+                    vertical = Dimens.screenBottomMargin,
+                    horizontal = Dimens.sideMarginNew,
+                ),
     ) {
         if (pages > 1) {
             PageIndicator(currentPage = currentPage, pages = pages)

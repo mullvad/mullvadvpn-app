@@ -2,12 +2,15 @@ package net.mullvad.mullvadvpn.lib.repository
 
 import arrow.core.Either
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.AccountNumber
 import net.mullvad.mullvadvpn.lib.model.DeleteDeviceError
@@ -16,13 +19,15 @@ import net.mullvad.mullvadvpn.lib.model.DeviceId
 import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.GetDeviceListError
 
+@Inject
+@SingleIn(AppScope::class)
 class DeviceRepository(
     private val managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) {
     val deviceState: StateFlow<DeviceState?> =
         managementService.deviceState.stateIn(
-            CoroutineScope(dispatcher),
+            CoroutineScope(ioDispatcher),
             SharingStarted.Eagerly,
             null,
         )

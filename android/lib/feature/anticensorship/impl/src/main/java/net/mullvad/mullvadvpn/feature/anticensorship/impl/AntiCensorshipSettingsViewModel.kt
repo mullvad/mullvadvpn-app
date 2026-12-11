@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.anticensorship.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -18,6 +24,8 @@ import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.toLc
 import net.mullvad.mullvadvpn.lib.common.util.selectedObfuscationMode
 import net.mullvad.mullvadvpn.lib.common.util.wireguardPort
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ObfuscationMode
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 
@@ -27,10 +35,11 @@ sealed interface AntiCensorshipSideEffect {
     }
 }
 
+@AssistedInject
 class AntiCensorshipSettingsViewModel(
-    private val isModal: Boolean,
+    @Assisted private val isModal: Boolean,
     private val settingsRepository: SettingsRepository,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val _uiSideEffect = Channel<AntiCensorshipSideEffect>()
@@ -63,5 +72,12 @@ class AntiCensorshipSettingsViewModel(
                 _uiSideEffect.send(AntiCensorshipSideEffect.ShowToast.GenericError)
             }
         }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(isModal: Boolean): AntiCensorshipSettingsViewModel
     }
 }

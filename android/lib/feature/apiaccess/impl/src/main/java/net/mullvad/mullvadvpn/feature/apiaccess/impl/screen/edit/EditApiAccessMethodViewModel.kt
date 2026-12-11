@@ -9,6 +9,12 @@ import arrow.core.getOrElse
 import arrow.core.nel
 import arrow.core.raise.either
 import arrow.core.raise.ensure
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -25,6 +31,7 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.compose.MINIMUM_LOADING_TIME_MILLIS
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.delayAtLeast
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ApiAccessMethod
 import net.mullvad.mullvadvpn.lib.model.ApiAccessMethodId
 import net.mullvad.mullvadvpn.lib.model.ApiAccessMethodName
@@ -37,8 +44,9 @@ import net.mullvad.mullvadvpn.lib.repository.ApiAccessRepository
 import org.apache.commons.validator.routines.InetAddressValidator
 
 @Suppress("TooManyFunctions")
+@AssistedInject
 class EditApiAccessMethodViewModel(
-    private val apiAccessMethodId: ApiAccessMethodId?,
+    @Assisted private val apiAccessMethodId: ApiAccessMethodId?,
     private val apiAccessRepository: ApiAccessRepository,
     private val inetAddressValidator: InetAddressValidator,
 ) : ViewModel() {
@@ -275,6 +283,13 @@ class EditApiAccessMethodViewModel(
     ): EitherNel<InvalidDataError.NameError, ApiAccessMethodName> = either {
         ensure(input.isNotBlank()) { InvalidDataError.NameError.Required.nel() }
         ApiAccessMethodName.fromString(input)
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(apiAccessMethodId: ApiAccessMethodId?): EditApiAccessMethodViewModel
     }
 }
 

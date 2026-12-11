@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.app.service
 
 import android.app.KeyguardManager
+import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.os.Binder
@@ -10,6 +11,10 @@ import androidx.core.content.getSystemService
 import androidx.lifecycle.lifecycleScope
 import arrow.atomic.AtomicInt
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.binding
+import dev.zacsweers.metrox.android.ServiceKey
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.launch
@@ -17,32 +22,29 @@ import kotlinx.coroutines.runBlocking
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.app.service.migration.MigrateSplitTunneling
 import net.mullvad.mullvadvpn.app.service.notifications.ForegroundNotificationManager
-import net.mullvad.mullvadvpn.di.vpnServiceModule
+import net.mullvad.mullvadvpn.di.VpnServiceGraph
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_CONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_DISCONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_RECONNECT_ACTION
-import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.DisconnectReason
 import net.mullvad.mullvadvpn.lib.model.TunnelState
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationChannelFactory
-import net.mullvad.mullvadvpn.lib.pushnotification.NotificationManager
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.talpid.TalpidVpnService
-import org.koin.android.ext.android.getKoin
-import org.koin.core.context.loadKoinModules
 
 private const val RELAY_LIST_ASSET_NAME = "relays.json"
 
-class MullvadVpnService : TalpidVpnService() {
+@ServiceKey
+@ContributesIntoMap(AppScope::class, binding<Service>())
+class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Factory) :
+    TalpidVpnService() {
+    private val vpnServiceGraph by lazy { vpnServiceGraphFactory.createVpnServiceGraph() }
 
     private lateinit var keyguardManager: KeyguardManager
 
     private lateinit var managementService: ManagementService
     private lateinit var migrateSplitTunneling: MigrateSplitTunneling
-    private lateinit var apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder
     private lateinit var connectionProxy: ConnectionProxy
-    private lateinit var daemonConfig: DaemonConfig
 
     private lateinit var foregroundNotificationHandler: ForegroundNotificationManager
 
@@ -54,22 +56,16 @@ class MullvadVpnService : TalpidVpnService() {
         super.onCreate()
         Logger.i("MullvadVpnService: onCreate")
 
-        loadKoinModules(listOf(vpnServiceModule))
-        with(getKoin()) {
-            // Needed to create all the notification channels
-            get<NotificationChannelFactory>()
+        managementService = vpnServiceGraph.managementService
 
-            managementService = get()
+        foregroundNotificationHandler =
+            ForegroundNotificationManager(
+                this@MullvadVpnService,
+                vpnServiceGraph.tunnelStateNotificationProvider,
+            )
 
-            foregroundNotificationHandler =
-                ForegroundNotificationManager(this@MullvadVpnService, get())
-            get<NotificationManager>()
-
-            daemonConfig = get()
-            migrateSplitTunneling = get()
-            apiEndpointFromIntentHolder = get()
-            connectionProxy = get()
-        }
+        migrateSplitTunneling = vpnServiceGraph.migrateSplitTunneling
+        connectionProxy = vpnServiceGraph.connectionProxy
 
         keyguardManager = requireNotNull(getSystemService<KeyguardManager>())
 
@@ -78,13 +74,14 @@ class MullvadVpnService : TalpidVpnService() {
 
         // If it is a debug build, and we have an api override in the intent, use it
         // This is for injecting hostname and port for our mock api tests
-        val intentApiOverride = apiEndpointFromIntentHolder.apiEndpointOverride
+        val intentApiOverride = vpnServiceGraph.apiEndpointFromIntentHolder.apiEndpointOverride
         val updatedConfig =
-            if (BuildConfig.DEBUG && intentApiOverride != null) {
-                daemonConfig.copy(apiEndpointOverride = intentApiOverride)
-            } else {
-                daemonConfig
+            vpnServiceGraph.daemonConfig.let {
+                if (BuildConfig.DEBUG && intentApiOverride != null)
+                    it.copy(apiEndpointOverride = intentApiOverride)
+                else it
             }
+
         Logger.i("Start daemon")
         startDaemon(updatedConfig)
 

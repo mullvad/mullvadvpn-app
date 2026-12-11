@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import java.util.Locale
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.lib.common.Lc
@@ -28,7 +29,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.Position
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -62,7 +62,7 @@ private fun PreviewLanguageScreen() {
 @Composable
 @RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
 fun Language(navigator: Navigator) {
-    val viewModel = koinViewModel<LanguageViewModel>()
+    val viewModel = metroViewModel<LanguageViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LanguageScreen(

@@ -1,5 +1,8 @@
 package net.mullvad.mullvadvpn.lib.usecase.inappnotification
 
+import dev.zacsweers.metro.ContributesIntoSet
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -14,11 +17,15 @@ import kotlinx.coroutines.flow.map
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_CLOSE_TO_EXPIRY_THRESHOLD
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_NOTIFICATION_UPDATE_INTERVAL
 import net.mullvad.mullvadvpn.lib.common.util.millisFromNow
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.InAppNotification
 import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppAccountExpiryTicker.NotWithinThreshold
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppAccountExpiryTicker.Tick
 
+@Inject
+@SingleIn(UiScope::class)
+@ContributesIntoSet(UiScope::class)
 class AccountExpiryInAppNotificationUseCase(private val accountRepository: AccountRepository) :
     InAppNotificationUseCase {
 
