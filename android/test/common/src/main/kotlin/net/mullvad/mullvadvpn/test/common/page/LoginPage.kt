@@ -12,6 +12,7 @@ import net.mullvad.mullvadvpn.test.common.extension.findObjectWithTimeout
 
 class LoginPage internal constructor() : Page() {
     private val invalidAccountNumberSelector = By.text("Invalid account number")
+    private val tooManyRequestsSelector = By.text("Too many attempts, please try again later")
     private val loginSelector = By.text("Log in")
 
     fun clickSettings() {
@@ -34,6 +35,10 @@ class LoginPage internal constructor() : Page() {
 
     fun verifyShowingInvalidAccount() {
         uiDevice.findObjectWithTimeout(invalidAccountNumberSelector, EXTREMELY_LONG_TIMEOUT)
+    }
+
+    fun verifyShowingTooManyRequests() {
+        uiDevice.findObjectWithTimeout(tooManyRequestsSelector)
     }
 
     fun toggleRevealInput() {
