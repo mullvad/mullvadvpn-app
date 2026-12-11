@@ -79,7 +79,7 @@ class PaymentTests: LoggedOutUITestCase {
         }
 
         // Relaunch to get to out-of-time view.
-        try app.relaunch()
+        try relaunchApp()
 
         HeaderBar(app)
             .tapAccountButton()
