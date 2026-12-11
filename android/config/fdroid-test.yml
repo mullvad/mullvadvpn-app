@@ -28,7 +28,7 @@ Builds:
     subdir: android/app
     sudo:
       - apt-get update
-      - apt-get install -y build-essential protobuf-compiler libprotobuf-dev
+      - apt-get install -y build-essential
     init: ../../building/install-rust.sh android
     output: build/outputs/apk/ossProd/release/app-oss-prod-release-unsigned.apk
     rm:
