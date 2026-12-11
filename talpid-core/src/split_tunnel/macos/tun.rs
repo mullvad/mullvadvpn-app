@@ -5,8 +5,10 @@ use super::{
     bindings::{PTH_FLAG_DIR_OUT, pktap_header},
     bpf,
     default::DefaultInterface,
+    pending::Pending,
+    process::{ExclusionStatus, ProcessStates},
 };
-use futures::{Stream, StreamExt};
+use futures::{FutureExt, Stream, StreamExt};
 use libc::{AF_INET, AF_INET6};
 use nix::net::if_::if_nametoindex;
 use pcap::PacketCodec;
@@ -23,6 +25,7 @@ use std::{
     ffi::c_uint,
     io::{self, Write},
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    time::{Duration, Instant},
 };
 use talpid_routing::RouteManagerHandle;
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
@@ -37,6 +40,7 @@ const ST_IFACE_IPV4: Ipv4Addr = Ipv4Addr::new(10, 123, 123, 123);
 const ST_IFACE_IPV6: Ipv6Addr = Ipv6Addr::new(0xfd, 0x12, 0x12, 0x12, 0xfe, 0xfe, 0xfe, 0xfe);
 
 const DEFAULT_BUFFER_SIZE: c_uint = 16 * 1024 * 1024;
+pub(super) const PENDING_TIMEOUT: Duration = Duration::from_millis(500);
 
 /// Errors related to split tunneling.
 #[derive(thiserror::Error, Debug)]
@@ -83,17 +87,6 @@ pub enum Error {
     /// Failed to receive next pktap packet
     #[error("Failed to receive next pktap packet")]
     PktapStreamStopped,
-}
-
-/// Routing decision made for an outbound packet
-#[derive(Debug, Clone, Copy)]
-pub enum RoutingDecision {
-    /// Send outgoing packets through the default interface
-    DefaultInterface,
-    /// Send outgoing packets through the VPN tunnel
-    VpnTunnel,
-    /// Drop the packet
-    Drop,
 }
 
 /// VPN tunnel interface details
@@ -222,8 +215,16 @@ async fn add_ipv6_address(iface: &str, addr: Ipv6Addr) -> Result<(), Error> {
 }
 
 type PktapStream = std::pin::Pin<Box<dyn Stream<Item = Result<PktapPacket, Error>> + Send>>;
-/// A function that is used to classify whether packets should be VPN-tunneled or excluded
-type ClassifyFn = Box<dyn Fn(&PktapPacket) -> RoutingDecision + Send>;
+/// Process state used to classify outgoing packets.
+pub(super) struct ClassifyFn {
+    states: ProcessStates,
+}
+
+impl ClassifyFn {
+    pub(super) fn new(states: ProcessStates) -> Self {
+        Self { states }
+    }
+}
 
 /// Monitor outgoing traffic on `st_tun_device` using a pktap. A routing decision is
 /// made for each packet using `classify`. Based on this, a packet is forced out on either
@@ -247,7 +248,7 @@ fn redirect_packets(
         default_interface,
         vpn_interface,
         route_manager,
-        Box::new(classify),
+        classify,
     )
 }
 
@@ -461,6 +462,47 @@ struct EgressResult {
     classify: ClassifyFn,
 }
 
+#[derive(Default)]
+struct PendingStats {
+    queued: u64,
+    unknown_unqueued: u64,
+    overflow_drops: u64,
+    expired: u64,
+    vpn_attempts: u64,
+    discarded: u64,
+    vpn_outcomes: [u64; 6],
+    pending_on_stop: usize,
+}
+
+impl Drop for PendingStats {
+    fn drop(&mut self) {
+        log::debug!(
+            "Split tunnel pending summary: queued={} unknown_unqueued={} overflow={} expired_scan={} vpn_attempts={} discarded_before_attempt={} written={} no_route={} source_rejected={} invalid={} expired_at_write={} write_failed={} pending_on_stop={}",
+            self.queued,
+            self.unknown_unqueued,
+            self.overflow_drops,
+            self.expired,
+            self.vpn_attempts,
+            self.discarded,
+            self.vpn_outcomes[0],
+            self.vpn_outcomes[1],
+            self.vpn_outcomes[2],
+            self.vpn_outcomes[3],
+            self.vpn_outcomes[4],
+            self.vpn_outcomes[5],
+            self.pending_on_stop
+        );
+    }
+}
+
+impl PendingStats {
+    fn add_outcomes(&mut self, values: [usize; 6]) {
+        for (total, value) in self.vpn_outcomes.iter_mut().zip(values) {
+            *total = total.saturating_add(value as u64);
+        }
+    }
+}
+
 /// Read outgoing packets and send them out on either the default interface or VPN interface,
 /// based on the result of `classify`.
 async fn run_egress_task(
@@ -477,28 +519,210 @@ async fn run_egress_task(
         None
     };
 
+    let mut pending = Pending::new();
+    let mut changes = classify.states.subscribe_changes();
+    let _pending_owner = classify.states.pending_owner();
+    let mut scan_remaining = 0usize;
+    let mut prefer_scan = true;
+    let mut stop_requested = false;
+    let mut stats = PendingStats::default();
+
     loop {
-        tokio::select! {
-            biased; Ok(()) | Err(_) = abort_rx.recv() => {
+        if stop_requested {
+            stats.pending_on_stop = pending.packet_total();
+            break Ok(EgressResult {
+                pktap_stream,
+                classify,
+            });
+        }
+        let next_deadline = pending.next_deadline();
+        match next_egress_event(
+            &mut pktap_stream,
+            &mut abort_rx,
+            &mut changes,
+            next_deadline,
+            scan_remaining > 0,
+            &mut prefer_scan,
+        )
+        .await
+        {
+            EgressEvent::Stop => {
+                stats.pending_on_stop = pending.packet_total();
                 log::debug!("stopping packet processing");
-                break Ok(EgressResult { pktap_stream, classify });
+                break Ok(EgressResult {
+                    pktap_stream,
+                    classify,
+                });
             }
-            packet = pktap_stream.next() => {
-                let mut packet = packet.ok_or_else(|| {
-                    log::debug!("packet stream closed");
-                    Error::PktapStreamStopped
-                })??;
-
-                let vpn_device = match (vpn_interface.as_ref(), vpn_dev.as_mut()) {
-                    (Some(interface), Some(device)) => Some((interface, device)),
-                    (None, None) => None,
-                    _ => unreachable!("missing tun interface or addresses"),
+            EgressEvent::Changed | EgressEvent::Expired => {
+                scan_remaining = pending.bucket_count();
+            }
+            EgressEvent::Scan => {
+                scan_remaining -= 1;
+                if let Some(pid) = pending.next_pid() {
+                    stats.expired = stats
+                        .expired
+                        .saturating_add(pending.expire_pid(pid, Instant::now()) as u64);
+                    let vpn_device = match (vpn_interface.as_ref(), vpn_dev.as_mut()) {
+                        (Some(interface), Some(device)) => Some((interface, device)),
+                        _ => None,
+                    };
+                    let force = !pending.contains_pid(pid);
+                    let (done, attempts, discarded, outcomes) = flush_pending(
+                        &classify.states,
+                        &mut pending,
+                        pid,
+                        force,
+                        vpn_device,
+                        &mut abort_rx,
+                        &mut stop_requested,
+                    );
+                    stats.vpn_attempts = stats.vpn_attempts.saturating_add(attempts as u64);
+                    stats.discarded = stats.discarded.saturating_add(discarded as u64);
+                    stats.add_outcomes(outcomes);
+                    if !done {
+                        pending.rotate_pid(pid);
+                    }
+                }
+            }
+            EgressEvent::Capture(packet) => {
+                let packet = match packet {
+                    Some(Ok(packet)) => packet,
+                    Some(Err(error)) => {
+                        stats.pending_on_stop = pending.packet_total();
+                        return Err(error);
+                    }
+                    None => {
+                        stats.pending_on_stop = pending.packet_total();
+                        log::debug!("packet stream closed");
+                        return Err(Error::PktapStreamStopped);
+                    }
                 };
-
-                classify_and_send(&classify, &mut packet, &default_interface, &mut default_write, vpn_device)
+                let pid = packet.header.pth_pid;
+                // Packet count limits independently bound container overhead.
+                let size = packet.frame.packet().len();
+                let mut packet = Some(packet);
+                let can_queue = vpn_interface.is_some() && vpn_dev.is_some();
+                let status = classify.states.classify_or_admit(pid, || {
+                    if !can_queue {
+                        return false;
+                    }
+                    let admitted = pending.push(
+                        pid,
+                        packet.take().unwrap(),
+                        size,
+                        Instant::now() + PENDING_TIMEOUT,
+                    );
+                    if !admitted {
+                        stats.overflow_drops = stats.overflow_drops.saturating_add(1);
+                    } else {
+                        stats.queued = stats.queued.saturating_add(1);
+                    }
+                    admitted
+                });
+                if let Some(mut packet) = packet {
+                    if !matches!(status, ExclusionStatus::Unknown) {
+                        if pending.contains_pid(pid) {
+                            let vpn_device = match (vpn_interface.as_ref(), vpn_dev.as_mut()) {
+                                (Some(interface), Some(device)) => Some((interface, device)),
+                                _ => None,
+                            };
+                            let (_, attempts, discarded, outcomes) = flush_pending(
+                                &classify.states,
+                                &mut pending,
+                                pid,
+                                true,
+                                vpn_device,
+                                &mut abort_rx,
+                                &mut stop_requested,
+                            );
+                            stats.vpn_attempts = stats.vpn_attempts.saturating_add(attempts as u64);
+                            stats.discarded = stats.discarded.saturating_add(discarded as u64);
+                            stats.add_outcomes(outcomes);
+                            if stop_requested {
+                                continue;
+                            }
+                        }
+                        let vpn_device = match (vpn_interface.as_ref(), vpn_dev.as_mut()) {
+                            (Some(interface), Some(device)) => Some((interface, device)),
+                            _ => None,
+                        };
+                        // Refresh excluded decisions immediately before forwarding to
+                        // reduce the window in which a policy update could leave a
+                        // stale bypass decision, including after a pending drain.
+                        let status = if matches!(status, ExclusionStatus::Excluded) {
+                            classify.states.get_process_status(pid)
+                        } else {
+                            status
+                        };
+                        classify_and_send(
+                            status,
+                            &mut packet,
+                            &default_interface,
+                            &mut default_write,
+                            vpn_device,
+                        );
+                    } else {
+                        stats.unknown_unqueued = stats.unknown_unqueued.saturating_add(1);
+                    }
+                } else {
+                    scan_remaining = pending.bucket_count();
+                }
             }
         }
     }
+}
+
+pub(super) fn flush_pending_with<T>(
+    states: &ProcessStates,
+    pending: &mut Pending<T>,
+    pid: i32,
+    force: bool,
+    mut send: impl FnMut(T, Instant),
+) -> bool {
+    let done = states.finish_pending(pid, force, || {
+        for (packet, deadline) in pending.take_pid_with_deadlines(pid) {
+            if Instant::now() < deadline {
+                send(packet, deadline);
+            }
+        }
+    });
+    if done {
+        drop(pending.take_pid_with_deadlines(pid));
+    }
+    done
+}
+
+fn flush_pending(
+    states: &ProcessStates,
+    pending: &mut Pending<PktapPacket>,
+    pid: i32,
+    force: bool,
+    mut vpn: Option<(&VpnInterface, &mut bpf::Bpf)>,
+    abort: &mut broadcast::Receiver<()>,
+    stop: &mut bool,
+) -> (bool, usize, usize, [usize; 6]) {
+    let before = pending.packet_count(pid);
+    let mut attempts = 0usize;
+    let mut outcomes = [0usize; 6];
+    let done = flush_pending_with(states, pending, pid, force, |mut packet, deadline| {
+        send_if_running(abort, stop, || {
+            attempts += 1;
+            let device = vpn.as_mut().map(|(iface, device)| (*iface, &mut **device));
+            let outcome = send_vpn(&mut packet, device, Some(deadline));
+            let index = match outcome {
+                VpnOutcome::Written => 0,
+                VpnOutcome::NoRoute => 1,
+                VpnOutcome::SourceRejected => 2,
+                VpnOutcome::InvalidPacket => 3,
+                VpnOutcome::Expired => 4,
+                VpnOutcome::WriteFailed => 5,
+            };
+            outcomes[index] += 1;
+        });
+    });
+    let removed = before - pending.packet_count(pid);
+    (done, attempts, removed.saturating_sub(attempts), outcomes)
 }
 
 /// Open a BPF device for the specified VPN interface
@@ -514,14 +738,14 @@ fn open_vpn_bpf(vpn_interface: &VpnInterface) -> Result<bpf::Bpf, Error> {
 }
 
 fn classify_and_send(
-    classify: &ClassifyFn,
+    status: ExclusionStatus,
     packet: &mut PktapPacket,
     default_interface: &DefaultInterface,
     default_write: &mut bpf::WriteHalf,
     vpn_interface: Option<(&VpnInterface, &mut bpf::Bpf)>,
 ) {
-    match classify(packet) {
-        RoutingDecision::DefaultInterface => match packet.frame.get_ethertype() {
+    match status {
+        ExclusionStatus::Excluded => match packet.frame.get_ethertype() {
             EtherTypes::Ipv4 => {
                 let Some(ref addrs) = default_interface.v4_addrs else {
                     log::trace!("dropping IPv4 packet since there's no default route");
@@ -578,61 +802,514 @@ fn classify_and_send(
             }
             other => log::error!("unknown ethertype: {other}"),
         },
-        RoutingDecision::VpnTunnel => {
-            let Some((vpn_interface, vpn_write)) = vpn_interface else {
-                log::trace!("dropping IP packet since there's no tun route");
-                return;
-            };
-
-            match packet.frame.get_ethertype() {
-                EtherTypes::Ipv4 => {
-                    let Some(addr) = vpn_interface.v4_address else {
-                        log::trace!("dropping IPv4 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv4 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv4_checksums(&mut ip, Some(addr), None);
-                    if let Err(error) = vpn_write.write(packet.frame.payload()) {
-                        log::trace!(
-                            "Failed to forward to VPN tunnel: {error}, size: {}",
-                            packet.frame.payload().len()
-                        );
-                    }
-                }
-                EtherTypes::Ipv6 => {
-                    let Some(addr) = vpn_interface.v6_address else {
-                        log::trace!("dropping IPv6 packet since there's no tun route");
-                        return;
-                    };
-                    let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
-                        log::error!("dropping invalid IPv6 packet");
-                        return;
-                    };
-                    if ip.get_source() != addr {
-                        // Drop packet from invalid source
-                        return;
-                    }
-                    fix_ipv6_checksums(&mut ip, Some(addr), None);
-                    if let Err(error) = vpn_write.write(packet.frame.payload()) {
-                        log::trace!(
-                            "Failed to forward to VPN tunnel: {error}, size: {}",
-                            packet.frame.payload().len()
-                        );
-                    }
-                }
-                other => log::error!("unknown ethertype: {other}"),
-            }
+        ExclusionStatus::Included => {
+            let _ = send_vpn(packet, vpn_interface, None);
         }
-        RoutingDecision::Drop => {
+        ExclusionStatus::Unknown => {
             log::trace!("Dropped packet from pid {}", packet.header.pth_pid);
         }
+    }
+}
+
+#[derive(Debug)]
+enum VpnWriteError {
+    Expired,
+    Io(io::Error),
+}
+
+fn write_vpn_packet(
+    writer: &mut impl Write,
+    payload: &[u8],
+    deadline: Option<Instant>,
+) -> Result<(), VpnWriteError> {
+    if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return Err(VpnWriteError::Expired);
+    }
+    if writer.write(payload).map_err(VpnWriteError::Io)? != payload.len() {
+        return Err(VpnWriteError::Io(io::Error::new(
+            io::ErrorKind::WriteZero,
+            "short VPN packet write",
+        )));
+    }
+    Ok(())
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum VpnOutcome {
+    Written,
+    NoRoute,
+    SourceRejected,
+    InvalidPacket,
+    Expired,
+    WriteFailed,
+}
+
+fn send_vpn(
+    packet: &mut PktapPacket,
+    vpn_interface: Option<(&VpnInterface, &mut bpf::Bpf)>,
+    deadline: Option<Instant>,
+) -> VpnOutcome {
+    send_vpn_with(packet, vpn_interface, deadline)
+}
+
+fn send_vpn_with<W: Write>(
+    packet: &mut PktapPacket,
+    vpn_interface: Option<(&VpnInterface, &mut W)>,
+    deadline: Option<Instant>,
+) -> VpnOutcome {
+    let Some((vpn_interface, vpn_write)) = vpn_interface else {
+        log::trace!("dropping IP packet since there's no tun route");
+        return VpnOutcome::NoRoute;
+    };
+
+    match packet.frame.get_ethertype() {
+        EtherTypes::Ipv4 => {
+            let Some(addr) = vpn_interface.v4_address else {
+                log::trace!("dropping IPv4 packet since there's no tun route");
+                return VpnOutcome::NoRoute;
+            };
+            let Some(mut ip) = MutableIpv4Packet::new(packet.frame.payload_mut()) else {
+                log::error!("dropping invalid IPv4 packet");
+                return VpnOutcome::InvalidPacket;
+            };
+            if ip.get_source() != addr {
+                // Drop packet from invalid source
+                return VpnOutcome::SourceRejected;
+            }
+            fix_ipv4_checksums(&mut ip, Some(addr), None);
+            if let Err(error) = write_vpn_packet(vpn_write, packet.frame.payload(), deadline) {
+                log::trace!(
+                    "Failed to forward to VPN tunnel: {error:?}, size: {}",
+                    packet.frame.payload().len()
+                );
+                return match error {
+                    VpnWriteError::Expired => VpnOutcome::Expired,
+                    VpnWriteError::Io(error) => {
+                        log::trace!("VPN packet write error: {error}");
+                        VpnOutcome::WriteFailed
+                    }
+                };
+            }
+            VpnOutcome::Written
+        }
+        EtherTypes::Ipv6 => {
+            let Some(addr) = vpn_interface.v6_address else {
+                log::trace!("dropping IPv6 packet since there's no tun route");
+                return VpnOutcome::NoRoute;
+            };
+            let Some(mut ip) = MutableIpv6Packet::new(packet.frame.payload_mut()) else {
+                log::error!("dropping invalid IPv6 packet");
+                return VpnOutcome::InvalidPacket;
+            };
+            if ip.get_source() != addr {
+                // Drop packet from invalid source
+                return VpnOutcome::SourceRejected;
+            }
+            fix_ipv6_checksums(&mut ip, Some(addr), None);
+            if let Err(error) = write_vpn_packet(vpn_write, packet.frame.payload(), deadline) {
+                log::trace!(
+                    "Failed to forward to VPN tunnel: {error:?}, size: {}",
+                    packet.frame.payload().len()
+                );
+                return match error {
+                    VpnWriteError::Expired => VpnOutcome::Expired,
+                    VpnWriteError::Io(error) => {
+                        log::trace!("VPN packet write error: {error}");
+                        VpnOutcome::WriteFailed
+                    }
+                };
+            }
+            VpnOutcome::Written
+        }
+        other => {
+            log::error!("unknown ethertype: {other}");
+            VpnOutcome::InvalidPacket
+        }
+    }
+}
+
+#[cfg(test)]
+mod pending_write_tests {
+    use super::*;
+
+    #[test]
+    fn expired_packet_is_not_written() {
+        let mut output = Vec::new();
+        assert!(
+            write_vpn_packet(
+                &mut output,
+                b"packet",
+                Some(Instant::now() - Duration::from_millis(1))
+            )
+            .is_err()
+        );
+        assert!(output.is_empty());
+    }
+
+    #[test]
+    fn short_write_is_reported_as_failure() {
+        struct Short;
+        impl Write for Short {
+            fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+                Ok(data.len() - 1)
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        assert!(write_vpn_packet(&mut Short, b"packet", None).is_err());
+    }
+
+    #[test]
+    fn writer_timeout_is_not_reported_as_queue_expiry() {
+        struct TimedOutWriter;
+        impl Write for TimedOutWriter {
+            fn write(&mut self, _data: &[u8]) -> io::Result<usize> {
+                Err(io::Error::from(io::ErrorKind::TimedOut))
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+        let vpn = VpnInterface {
+            name: "utun-test".into(),
+            v4_address: Some(Ipv4Addr::new(10, 0, 0, 2)),
+            v6_address: None,
+        };
+        let mut frame = MutableEthernetPacket::owned(vec![0; 14 + 20]).unwrap();
+        frame.set_ethertype(EtherTypes::Ipv4);
+        MutableIpv4Packet::new(frame.payload_mut())
+            .unwrap()
+            .set_source(Ipv4Addr::new(10, 0, 0, 2));
+        let mut packet = PktapPacket {
+            // SAFETY: pktap_header contains only integer and fixed-array fields.
+            header: unsafe { std::mem::zeroed() },
+            frame,
+        };
+        assert_eq!(
+            send_vpn_with(&mut packet, Some((&vpn, &mut TimedOutWriter)), None),
+            VpnOutcome::WriteFailed
+        );
+    }
+
+    #[test]
+    fn queued_writer_reports_no_route_as_prewrite_drop() {
+        let frame = MutableEthernetPacket::owned(vec![0; 14]).unwrap();
+        let mut packet = PktapPacket {
+            // SAFETY: pktap_header contains only integer and fixed-array fields.
+            header: unsafe { std::mem::zeroed() },
+            frame,
+        };
+        assert_eq!(
+            send_vpn_with::<Vec<u8>>(&mut packet, None, None),
+            VpnOutcome::NoRoute
+        );
+    }
+
+    #[test]
+    fn queued_ipv4_packets_require_vpn_source_and_support_tcp_udp_icmp() {
+        let vpn = VpnInterface {
+            name: "utun-test".into(),
+            v4_address: Some(Ipv4Addr::new(10, 0, 0, 2)),
+            v6_address: None,
+        };
+        for protocol in [
+            IpNextHeaderProtocols::Tcp,
+            IpNextHeaderProtocols::Udp,
+            IpNextHeaderProtocols::Icmp,
+        ] {
+            let mut frame = MutableEthernetPacket::owned(vec![0; 14 + 20 + 20]).unwrap();
+            frame.set_ethertype(EtherTypes::Ipv4);
+            let mut ip = MutableIpv4Packet::new(frame.payload_mut()).unwrap();
+            ip.set_version(4);
+            ip.set_header_length(5);
+            ip.set_total_length(40);
+            ip.set_source(Ipv4Addr::new(10, 0, 0, 2));
+            ip.set_destination(Ipv4Addr::new(1, 1, 1, 1));
+            ip.set_next_level_protocol(protocol);
+            let mut packet = PktapPacket {
+                // SAFETY: pktap_header contains only integer and fixed-array fields.
+                header: unsafe { std::mem::zeroed() },
+                frame,
+            };
+            let mut output = Vec::new();
+            assert_eq!(
+                send_vpn_with(&mut packet, Some((&vpn, &mut output)), None),
+                VpnOutcome::Written
+            );
+            assert_eq!(output.len(), 40);
+            assert_eq!(
+                send_vpn_with(
+                    &mut packet,
+                    Some((&vpn, &mut output)),
+                    Some(Instant::now() - Duration::from_millis(1))
+                ),
+                VpnOutcome::Expired
+            );
+            struct Short;
+            impl Write for Short {
+                fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+                    Ok(data.len() - 1)
+                }
+                fn flush(&mut self) -> io::Result<()> {
+                    Ok(())
+                }
+            }
+            assert_eq!(
+                send_vpn_with(&mut packet, Some((&vpn, &mut Short)), None),
+                VpnOutcome::WriteFailed
+            );
+            let mut ip = MutableIpv4Packet::new(packet.frame.payload_mut()).unwrap();
+            ip.set_source(Ipv4Addr::new(192, 0, 2, 1));
+            output.clear();
+            assert_eq!(
+                send_vpn_with(&mut packet, Some((&vpn, &mut output)), None),
+                VpnOutcome::SourceRejected
+            );
+            assert!(output.is_empty());
+            send_vpn_with::<Vec<u8>>(&mut packet, None, None);
+        }
+    }
+
+    #[test]
+    fn queued_ipv6_requires_matching_source_and_rejects_malformed_frames() {
+        let address: Ipv6Addr = "fd00::2".parse().unwrap();
+        let vpn = VpnInterface {
+            name: "utun-test".into(),
+            v4_address: None,
+            v6_address: Some(address),
+        };
+        let mut frame = MutableEthernetPacket::owned(vec![0; 14 + 40 + 20]).unwrap();
+        frame.set_ethertype(EtherTypes::Ipv6);
+        let mut ip = MutableIpv6Packet::new(frame.payload_mut()).unwrap();
+        ip.set_version(6);
+        ip.set_payload_length(20);
+        ip.set_source(address);
+        ip.set_destination("2001:db8::1".parse().unwrap());
+        ip.set_next_header(IpNextHeaderProtocols::Tcp);
+        let mut packet = PktapPacket {
+            // SAFETY: pktap_header contains only integer and fixed-array fields.
+            header: unsafe { std::mem::zeroed() },
+            frame,
+        };
+        let mut output = Vec::new();
+        assert_eq!(
+            send_vpn_with(&mut packet, Some((&vpn, &mut output)), None),
+            VpnOutcome::Written
+        );
+        assert_eq!(output.len(), 60);
+        MutableIpv6Packet::new(packet.frame.payload_mut())
+            .unwrap()
+            .set_source("fd00::3".parse().unwrap());
+        output.clear();
+        assert_eq!(
+            send_vpn_with(&mut packet, Some((&vpn, &mut output)), None),
+            VpnOutcome::SourceRejected
+        );
+        assert!(output.is_empty());
+        let mut frame = MutableEthernetPacket::owned(vec![0; 14]).unwrap();
+        frame.set_ethertype(EtherTypes::Ipv6);
+        packet.frame = frame;
+        assert_eq!(
+            send_vpn_with(&mut packet, Some((&vpn, &mut output)), None),
+            VpnOutcome::InvalidPacket
+        );
+        assert!(output.is_empty());
+    }
+
+    #[tokio::test]
+    async fn scheduling_drains_ready_work_and_prioritizes_stop_with_busy_capture() {
+        let mut capture = futures::stream::repeat(());
+        let (abort_tx, mut abort) = broadcast::channel(1);
+        let (_changes_tx, mut changes) = tokio::sync::watch::channel(());
+        let mut prefer_scan = true;
+        let first = next_egress_event(
+            &mut capture,
+            &mut abort,
+            &mut changes,
+            Some(Instant::now()),
+            true,
+            &mut prefer_scan,
+        )
+        .await;
+        assert!(matches!(first, EgressEvent::Scan));
+        abort_tx.send(()).unwrap();
+        let stopped = next_egress_event(
+            &mut capture,
+            &mut abort,
+            &mut changes,
+            Some(Instant::now()),
+            true,
+            &mut prefer_scan,
+        )
+        .await;
+        assert!(matches!(stopped, EgressEvent::Stop));
+    }
+
+    #[tokio::test]
+    async fn scheduling_expired_timer_is_not_starved_by_busy_capture() {
+        let mut capture = futures::stream::repeat(());
+        let (_abort_tx, mut abort) = broadcast::channel(1);
+        let (_changes_tx, mut changes) = tokio::sync::watch::channel(());
+        let mut prefer_scan = true;
+        let event = next_egress_event(
+            &mut capture,
+            &mut abort,
+            &mut changes,
+            Some(Instant::now() - Duration::from_secs(1)),
+            false,
+            &mut prefer_scan,
+        )
+        .await;
+        assert!(matches!(event, EgressEvent::Expired));
+    }
+
+    #[tokio::test]
+    async fn repeated_notifications_cannot_starve_ready_capture() {
+        let mut capture = futures::stream::repeat(());
+        let (_abort_tx, mut abort) = broadcast::channel(1);
+        let (changes_tx, mut changes) = tokio::sync::watch::channel(());
+        let mut prefer_scan = true;
+        changes_tx.send_replace(());
+        assert!(matches!(
+            next_egress_event(
+                &mut capture,
+                &mut abort,
+                &mut changes,
+                None,
+                false,
+                &mut prefer_scan
+            )
+            .await,
+            EgressEvent::Changed
+        ));
+        changes_tx.send_replace(());
+        assert!(matches!(
+            next_egress_event(
+                &mut capture,
+                &mut abort,
+                &mut changes,
+                None,
+                false,
+                &mut prefer_scan
+            )
+            .await,
+            EgressEvent::Capture(Some(()))
+        ));
+    }
+
+    #[tokio::test]
+    async fn repeated_notifications_cannot_starve_scan_when_capture_idle() {
+        let mut capture = futures::stream::pending::<()>();
+        let (_abort_tx, mut abort) = broadcast::channel(1);
+        let (changes_tx, mut changes) = tokio::sync::watch::channel(());
+        let mut prefer_scan = true;
+        changes_tx.send_replace(());
+        assert!(matches!(
+            next_egress_event(
+                &mut capture,
+                &mut abort,
+                &mut changes,
+                None,
+                false,
+                &mut prefer_scan
+            )
+            .await,
+            EgressEvent::Changed
+        ));
+        changes_tx.send_replace(());
+        assert!(matches!(
+            next_egress_event(
+                &mut capture,
+                &mut abort,
+                &mut changes,
+                None,
+                true,
+                &mut prefer_scan
+            )
+            .await,
+            EgressEvent::Scan
+        ));
+    }
+
+    #[test]
+    fn shutdown_between_queued_writes_prevents_remaining_writes() {
+        let (abort_tx, mut abort) = broadcast::channel(1);
+        let mut stop = false;
+        let mut sent = Vec::new();
+        send_if_running(&mut abort, &mut stop, || sent.push(1));
+        abort_tx.send(()).unwrap();
+        send_if_running(&mut abort, &mut stop, || sent.push(2));
+        assert_eq!(sent, vec![1]);
+        assert!(stop);
+    }
+}
+
+fn send_if_running(abort: &mut broadcast::Receiver<()>, stop: &mut bool, send: impl FnOnce()) {
+    if *stop {
+        return;
+    }
+    match abort.try_recv() {
+        Ok(())
+        | Err(broadcast::error::TryRecvError::Closed | broadcast::error::TryRecvError::Lagged(_)) => {
+            *stop = true
+        }
+        Err(broadcast::error::TryRecvError::Empty) => send(),
+    }
+}
+
+enum EgressEvent<T> {
+    Stop,
+    Scan,
+    Changed,
+    Expired,
+    Capture(Option<T>),
+}
+
+/// Prioritize shutdown, alternate ready scans and captures, and service expired
+/// deadlines when no scan is pending. Ready work resumes without another notification.
+async fn next_egress_event<S: Stream + Unpin>(
+    capture: &mut S,
+    abort: &mut broadcast::Receiver<()>,
+    changes: &mut tokio::sync::watch::Receiver<()>,
+    deadline: Option<Instant>,
+    scan: bool,
+    prefer_scan: &mut bool,
+) -> EgressEvent<S::Item> {
+    match abort.try_recv() {
+        Ok(())
+        | Err(broadcast::error::TryRecvError::Closed | broadcast::error::TryRecvError::Lagged(_)) =>
+        {
+            return EgressEvent::Stop;
+        }
+        Err(broadcast::error::TryRecvError::Empty) => (),
+    }
+    if scan && *prefer_scan {
+        *prefer_scan = false;
+        return EgressEvent::Scan;
+    }
+    if !scan && deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+        return EgressEvent::Expired;
+    }
+    if !*prefer_scan && let Some(item) = capture.next().now_or_never() {
+        *prefer_scan = true;
+        return EgressEvent::Capture(item);
+    }
+    if scan {
+        return EgressEvent::Scan;
+    }
+    tokio::select! {
+        biased;
+        _ = abort.recv() => EgressEvent::Stop,
+        _ = changes.changed() => { *prefer_scan = false; EgressEvent::Changed },
+        _ = async {
+            match deadline {
+                Some(deadline) => tokio::time::sleep_until(deadline.into()).await,
+                None => std::future::pending::<()>().await,
+            }
+        }, if !scan => EgressEvent::Expired,
+        item = capture.next() => { *prefer_scan = true; EgressEvent::Capture(item) },
+        _ = std::future::ready(()), if scan => { *prefer_scan = false; EgressEvent::Scan },
     }
 }
 
