@@ -155,6 +155,7 @@ extension PaymentTests {
         LoginPage(app)
             .tapCreateAccountButton()
             .tryConfirmAccountCreation()
+            .waitForAccountCreation()
 
         let welcomePage = WelcomePage(app)
         let accountNumber = welcomePage.getAccountNumber()

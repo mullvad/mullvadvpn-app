@@ -15,6 +15,7 @@ class AccountTests: LoggedOutUITestCase {
         LoginPage(app)
             .tapCreateAccountButton()
             .tryConfirmAccountCreation()
+            .waitForAccountCreation()
 
         // Verify welcome page is shown and get account number from it
         let accountNumber = WelcomePage(app).getAccountNumber()
@@ -44,6 +45,7 @@ class AccountTests: LoggedOutUITestCase {
         LoginPage(app)
             .tapCreateAccountButton()
             .confirmAccountCreation()
+            .waitForAccountCreation()
 
         // Verify welcome page is shown and get account number from it
         let accountNumber = WelcomePage(app).getAccountNumber()
@@ -235,6 +237,7 @@ class AccountTests: LoggedOutUITestCase {
         LoginPage(app)
             .tapCreateAccountButton()
             .tryConfirmAccountCreation()
+            .waitForAccountCreation()
 
         // Verify welcome page is shown and get account number from it
         let accountNumber = WelcomePage(app).getAccountNumber()
