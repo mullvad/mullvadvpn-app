@@ -61,6 +61,35 @@ class LoginPage: Page {
         return self
     }
 
+    /// Waits for the account being created to be shown on the welcome page. Fails right away if the login page
+    /// shows that creating the account failed, for example because the API throttles account creation, instead of
+    /// waiting for a welcome page that will never be shown.
+    @discardableResult public func waitForAccountCreation() -> Self {
+        let welcomeView = app.otherElements[.welcomeView]
+        let failIcon = app.images.matching(
+            NSPredicate(format: "identifier == 'statusImageView' AND value == 'fail'")
+        ).firstMatch
+        let deadline = Date().addingTimeInterval(XCUIElement.Timeout.extremelyLong.rawValue)
+
+        while Date() < deadline {
+            if welcomeView.exists {
+                return self
+            }
+            if failIcon.exists {
+                let shownTexts = app.otherElements[.loginView].staticTexts.allElementsBoundByIndex.map(\.label)
+                XCTFail("Creating an account failed. The login page shows: \(shownTexts.joined(separator: " | "))")
+                return self
+            }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+
+        XCTFail(
+            "Creating an account neither succeeded nor failed within "
+                + "\(Int(XCUIElement.Timeout.extremelyLong.rawValue)) seconds"
+        )
+        return self
+    }
+
     @discardableResult public func verifyFailIconShown() -> Self {
         let predicate = NSPredicate(format: "identifier == 'statusImageView' AND value == 'fail'")
         let elementQuery = app.images.containing(predicate)
