@@ -539,7 +539,9 @@ impl IosTunnelAdapter {
         };
 
         let ingress_transport = |client_public_key: &PublicKey| {
-            let obfuscation = obfuscation.with_client_public_key(client_public_key.clone());
+            let obfuscation = obfuscation
+                .clone()
+                .with_client_public_key(client_public_key.clone());
             MaybeObfuscatingTransportFactory::new(udp.clone(), obfuscation)
         };
         negotiate_ephemeral_peers(&negotiation_config, negotiate, ingress_transport)

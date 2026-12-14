@@ -35,8 +35,10 @@ use async_trait::async_trait;
 use futures::{StreamExt, stream::FuturesUnordered};
 use itertools::Itertools;
 use talpid_net::bypass::SocketBypass;
-use talpid_tunnel::{IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, UDP_HEADER_SIZE};
-use talpid_types::net::{Endpoint, ObfuscationEndpoint, wireguard::PublicKey};
+use talpid_types::net::{
+    Endpoint, IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, ObfuscationEndpoint, UDP_HEADER_SIZE,
+    wireguard::PublicKey,
+};
 use tokio::{
     sync::{Mutex, mpsc, watch},
     time::Instant,

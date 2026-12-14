@@ -33,7 +33,6 @@ rand.workspace = true
 safelog.workspace = true
 shadowsocks = { workspace = true }
 talpid-net.workspace = true
-talpid-tunnel.workspace = true
 talpid-types.workspace = true
 thiserror = { workspace = true }
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "sync"] }

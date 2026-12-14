@@ -23,12 +23,8 @@ use talpid_types::Stats;
 use talpid_types::net::{AllowedTunnelTraffic, ObfuscationEndpoint};
 use tun_provider::TunProvider;
 
-/// Size of IPv4 header in bytes
-pub const IPV4_HEADER_SIZE: u16 = 20;
-/// Size of IPv6 header in bytes
-pub const IPV6_HEADER_SIZE: u16 = 40;
-/// Size of UDP header in bytes
-pub const UDP_HEADER_SIZE: u16 = 8;
+pub use talpid_types::net::{IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, UDP_HEADER_SIZE};
+
 /// Size of header and footer of a WireGuard data packet. Does not include the UDP header.
 pub const WIREGUARD_HEADER_SIZE: u16 = 32;
 /// Size of ICMP header in bytes
