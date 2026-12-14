@@ -317,6 +317,11 @@ msgstr ""
 msgid "Test"
 msgstr ""
 
+#. Error message informing the user that they have too many failed login
+#. attempts and must wait for a while until they can try to login again.
+msgid "Too many login attempts, please try again later"
+msgstr ""
+
 msgid "Troubleshoot"
 msgstr ""
 
