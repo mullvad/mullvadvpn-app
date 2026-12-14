@@ -17,6 +17,7 @@ dependencies {
     implementation(projects.lib.usecase)
     implementation(projects.lib.userPreferences)
     implementation(projects.lib.payment)
+    implementation(projects.lib.ui.util)
 
     implementation(libs.koin.compose)
     implementation(libs.arrow)

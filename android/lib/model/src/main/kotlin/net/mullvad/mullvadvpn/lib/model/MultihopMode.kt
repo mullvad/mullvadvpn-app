@@ -1,6 +1,10 @@
 package net.mullvad.mullvadvpn.lib.model
 
-enum class MultihopMode {
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+
+@Parcelize
+enum class MultihopMode : Parcelable {
     NEVER,
     ALWAYS,
     WHEN_NEEDED,

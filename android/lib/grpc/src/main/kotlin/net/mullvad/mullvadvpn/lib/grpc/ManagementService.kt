@@ -20,6 +20,7 @@ import java.io.File
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Proxy
+import java.net.URLDecoder
 import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -1125,7 +1126,8 @@ class ManagementService(
             .build()
     }
 
-    private fun GrpcException.isTooManyRequests() = grpcMessage == TOO_MANY_REQUESTS
+    private fun GrpcException.isTooManyRequests() =
+        URLDecoder.decode(grpcMessage, "UTF-8") == TOO_MANY_REQUESTS
 
     companion object {
         private const val BASE_URL = "http://127.0.0.1/"
