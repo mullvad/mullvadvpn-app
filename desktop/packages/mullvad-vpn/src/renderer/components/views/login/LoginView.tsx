@@ -261,6 +261,10 @@ class Login extends React.Component<IProps, IState> {
         return messages.gettext('Failed to fetch list of devices');
       case 'communication':
         return 'api.mullvad.net is blocked, please check your firewall';
+      case 'too-many-requests':
+        // TRANSLATORS: Error message informing the user that they have too many failed login
+        // TRANSLATORS:attempts and must wait for a while until they can try to login again.
+        return messages.gettext('Too many login attempts, please try again later');
       default:
         return messages.pgettext('login-view', 'Unknown error');
     }

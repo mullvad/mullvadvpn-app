@@ -266,6 +266,8 @@ export class DaemonRpc extends GrpcClient<ManagementServiceClient> {
     } catch (e) {
       const error = e as grpc.ServiceError;
       switch (error.code) {
+        case grpc.status.RESOURCE_EXHAUSTED:
+          return { type: 'error', error: 'too-many-requests' };
         case grpc.status.FAILED_PRECONDITION:
           return { type: 'error', error: 'too-many-devices' };
         case grpc.status.UNAUTHENTICATED:
