@@ -35,3 +35,153 @@ reason = "This is a non-issue as this dependency is only used in development. A 
 id = "CVE-2026-112366"  # GHSA-fc5q-39xc-vjpf
 ignoreUntil = 2027-02-01  # The ReDoS vulnerability is ignored for 3 months as it only affects development.
 reason = "This is a non-issue as this dependency is only used in development. There is no fix yet."
+
+# tar: node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)
+[[IgnoredVulns]]
+id = "CVE-2026-140250"  # GHSA-3wwj-8j6r-q339
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain
+[[IgnoredVulns]]
+id = "CVE-2026-140249"  # GHSA-4pf9-5fpx-xmr6
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Nested symlink target can escape node-tar extraction root
+[[IgnoredVulns]]
+id = "CVE-2026-140248"  # GHSA-6wwr-g865-f46r
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink linkpath containment bypass via lexical check on '..' after an in-archive symlink
+[[IgnoredVulns]]
+id = "CVE-2026-140247"  # GHSA-gvrf-jx37-rjv5
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential
+[[IgnoredVulns]]
+id = "CVE-2026-140246"  # GHSA-hqgx-p3r3-2cfg
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'
+[[IgnoredVulns]]
+id = "CVE-2026-140245"  # GHSA-jmj2-9c5q-vw73
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)
+[[IgnoredVulns]]
+id = "CVE-2026-140244"  # GHSA-mhqm-9wj8-w7r4
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation
+[[IgnoredVulns]]
+id = "CVE-2026-140239"  # GHSA-ffhw-4r4q-5cwv
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. All tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: ReadEntry: pending PAX size reapplication permits metadata-body file smuggling
+[[IgnoredVulns]]
+id = "CVE-2026-140237"  # GHSA-p96f-8xj2-g85p
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery
+[[IgnoredVulns]]
+id = "CVE-2026-140238"  # GHSA-mpg7-vg3p-wc3m
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry
+[[IgnoredVulns]]
+id = "CVE-2026-140236"  # GHSA-qv2w-fc3h-pm27
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection
+[[IgnoredVulns]]
+id = "CVE-2026-140235"  # GHSA-rgjp-p5j7-w36x
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. While this technically allows RCE all tar packages extracted by electron-builder are verified by their hashsum and we don't use tar for anything else."
+
+# tar: node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)
+[[IgnoredVulns]]
+id = "CVE-2026-140252"  # GHSA-25mm-r35j-6hgm
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS
+[[IgnoredVulns]]
+id = "CVE-2026-140118"  # GHSA-343g-5v7x-x325
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS
+[[IgnoredVulns]]
+id = "CVE-2026-140119"  # GHSA-5qxq-cgm8-6j7r
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd
+[[IgnoredVulns]]
+id = "CVE-2026-140241"  # GHSA-72fp-85cc-g945
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping
+[[IgnoredVulns]]
+id = "CVE-2026-140240"  # GHSA-7c32-79xj-j3jp
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio
+[[IgnoredVulns]]
+id = "CVE-2026-140229"  # GHSA-9239-v992-p74f
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path
+[[IgnoredVulns]]
+id = "CVE-2026-140251"  # GHSA-98v3-7xjr-fg83
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound
+[[IgnoredVulns]]
+id = "CVE-2026-140231"  # GHSA-9hmx-4f52-v64x
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing
+[[IgnoredVulns]]
+id = "CVE-2026-140242"  # GHSA-ph3c-p786-j4rp
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes
+[[IgnoredVulns]]
+id = "CVE-2026-140234"  # GHSA-wpwg-r92p-fjjh
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# tar: node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill
+[[IgnoredVulns]]
+id = "CVE-2026-140230"  # GHSA-xm6h-2993-3ch9
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development and we can't upgrade currently. This DoS attack would only crash our builds, which can be mitigated by falling back to an earlier version of the archive. Furthermore, all archives extracted by electron-builder are verified by their hashsum, and we don't use tar for anything else."
+
+# glob: Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces
+[[IgnoredVulns]]
+id = "CVE-2026-144291"  # GHSA-c6wh-w8c3-cv3g
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development by electron-builder and we can't upgrade currently."
+
+# minimatch: minimatch.escape() output matches more or less than the literal input
+[[IgnoredVulns]]
+id = "CVE-2026-140006"  # GHSA-c859-jr93-m5j4
+ignoreUntil = 2027-03-01  # The vulnerability is ignored for 3 months as it only affects development.
+reason = "The dependency is only used in development by electron-builder and eslint and we can't upgrade currently"
