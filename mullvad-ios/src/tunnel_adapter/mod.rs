@@ -563,10 +563,6 @@ impl IosTunnelAdapter {
         udp: &U,
         obfuscation: Option<RunningObfuscation>,
     ) -> Result<Option<NegotiatedPeers>, TunnelError> {
-        if !(params.enable_pq || params.enable_daita) {
-            return Ok(None);
-        }
-
         let relay = |peer: &PeerParameters| Relay {
             public_key: PublicKey::from(peer.public_key),
             endpoint: peer.endpoint,
