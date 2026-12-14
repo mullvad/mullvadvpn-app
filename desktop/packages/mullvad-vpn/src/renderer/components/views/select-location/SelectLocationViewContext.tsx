@@ -1,10 +1,8 @@
 import React from 'react';
 
 import { LocationType } from '../../../features/locations/types';
-import useActions from '../../../lib/actionsHook';
 import type { LocationSelectorItemType } from '../../../lib/components/location-selector/types';
-import { useSelector } from '../../../redux/store';
-import userInterface from '../../../redux/userinterface/actions';
+import { useHistory } from '../../../lib/history';
 import { useLocationInvalidReason } from './hooks';
 
 type TransitionState = 'idle' | 'transitioningOut' | 'transitioningIn';
@@ -43,8 +41,14 @@ export const useSelectLocationViewContext = (): SelectLocationViewContextProps =
 type SelectLocationViewProviderProps = React.PropsWithChildren;
 
 export function SelectLocationViewProvider({ children }: SelectLocationViewProviderProps) {
-  const { setSelectLocationView } = useActions(userInterface);
-  const locationTypeSelector = useSelector((state) => state.userInterface.selectLocationView);
+  const history = useHistory();
+  const initialLocationType = history.location.state.options?.find(
+    (option) => option.type === 'select-location-view-location-type',
+  );
+
+  const [locationTypeState, setLocationTypeState] = React.useState<LocationType>(
+    initialLocationType?.locationType ?? 'exit',
+  );
 
   const [isolatedItem, setIsolatedItem] = React.useState<LocationSelectorItemType | undefined>(
     undefined,
@@ -63,10 +67,10 @@ export function SelectLocationViewProvider({ children }: SelectLocationViewProvi
   const setLocationType = React.useCallback(
     (value: LocationType) => {
       React.startTransition(() => {
-        setSelectLocationView(value);
+        setLocationTypeState(value);
       });
     },
-    [setSelectLocationView],
+    [setLocationTypeState],
   );
 
   const invalidReasonEntry = useLocationInvalidReason('entry');
@@ -74,7 +78,7 @@ export function SelectLocationViewProvider({ children }: SelectLocationViewProvi
 
   const value = React.useMemo(
     () => ({
-      locationType: locationTypeSelector,
+      locationType: locationTypeState,
       setLocationType,
       searchTerm,
       setSearchTerm,
@@ -90,12 +94,11 @@ export function SelectLocationViewProvider({ children }: SelectLocationViewProvi
       },
     }),
     [
-      locationTypeSelector,
+      locationTypeState,
       setLocationType,
       searchTerm,
       setSearchTerm,
       isolatedItem,
-      setIsolatedItem,
       isLocationSelectorExpanded,
       transitionState,
       invalidReasonEntry,

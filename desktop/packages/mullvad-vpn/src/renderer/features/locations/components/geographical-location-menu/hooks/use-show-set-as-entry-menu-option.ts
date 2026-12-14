@@ -8,7 +8,7 @@ export function useShowSetAsEntryMenuOption(location: GeographicalLocation) {
 
   return (
     multihop === 'always' &&
-    locationType === 'entry' &&
+    locationType === 'exit' &&
     location.disabledReason !== DisabledReason.entry
   );
 }

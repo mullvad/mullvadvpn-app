@@ -1,20 +1,29 @@
 import React from 'react';
-import { useHistory } from 'react-router';
 
 import { RoutePath } from '../../../../../../../../../shared/routes';
-import { useSelectLocationViewContext } from '../../../../../SelectLocationViewContext';
+import { useHistory } from '../../../../../../../../lib/history';
 import { useFilterTrailingButtonContext } from '../FilterTrailingButtonContext';
 
 export function useHandleFilterButtonClick() {
-  const { setLocationType } = useSelectLocationViewContext();
-
   const { type } = useFilterTrailingButtonContext();
   const history = useHistory();
+  const { location } = history;
+  const { state } = location;
 
   const handleFilterButtonClick = React.useCallback(() => {
-    setLocationType(type);
-
     const locationType = type === 'automaticEntry' ? 'entry' : type;
+
+    // Add option to current location to start on the correct location type
+    // when going back to this view.
+    history.replace(location, {
+      ...state,
+      options: [
+        {
+          type: 'select-location-view-location-type',
+          locationType,
+        },
+      ],
+    });
     history.push(RoutePath.filter, {
       options: [
         {
@@ -23,7 +32,7 @@ export function useHandleFilterButtonClick() {
         },
       ],
     });
-  }, [history, setLocationType, type]);
+  }, [history, location, state, type]);
 
   return handleFilterButtonClick;
 }
