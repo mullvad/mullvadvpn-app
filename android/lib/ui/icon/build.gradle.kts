@@ -5,7 +5,3 @@ plugins {
 }
 
 android { namespace = "net.mullvad.mullvadvpn.lib.ui.icon" }
-
-dependencies {
-    implementation(libs.compose.ui)
-}
