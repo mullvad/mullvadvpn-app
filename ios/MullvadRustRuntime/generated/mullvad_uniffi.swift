@@ -2734,9 +2734,9 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
      */
     public let enableDaita: Bool
     /**
-     * Obfuscation method for the ingress relay.
+     * Transport methods for the ingress relay. Can be direct or obfuscated.
      */
-    public let obfuscation: GotaTunObfuscation
+    public let transports: [GotaTunTransport]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2772,8 +2772,8 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
          * Enable DAITA.
          */enableDaita: Bool, 
         /**
-         * Obfuscation method for the ingress relay.
-         */obfuscation: GotaTunObfuscation) {
+         * Transport methods for the ingress relay. Can be direct or obfuscated.
+         */transports: [GotaTunTransport]) {
         self.privateKey = privateKey
         self.ipv4Address = ipv4Address
         self.ipv6Address = ipv6Address
@@ -2784,7 +2784,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
         self.establishTimeoutSecs = establishTimeoutSecs
         self.enablePq = enablePq
         self.enableDaita = enableDaita
-        self.obfuscation = obfuscation
+        self.transports = transports
     }
 
     
@@ -2813,7 +2813,7 @@ public struct FfiConverterTypeGotaTunConfig: FfiConverterRustBuffer {
                 establishTimeoutSecs: FfiConverterUInt32.read(from: &buf), 
                 enablePq: FfiConverterBool.read(from: &buf), 
                 enableDaita: FfiConverterBool.read(from: &buf), 
-                obfuscation: FfiConverterTypeGotaTunObfuscation.read(from: &buf)
+                transports: FfiConverterSequenceTypeGotaTunTransport.read(from: &buf)
         )
     }
 
@@ -2828,7 +2828,7 @@ public struct FfiConverterTypeGotaTunConfig: FfiConverterRustBuffer {
         FfiConverterUInt32.write(value.establishTimeoutSecs, into: &buf)
         FfiConverterBool.write(value.enablePq, into: &buf)
         FfiConverterBool.write(value.enableDaita, into: &buf)
-        FfiConverterTypeGotaTunObfuscation.write(value.obfuscation, into: &buf)
+        FfiConverterSequenceTypeGotaTunTransport.write(value.transports, into: &buf)
     }
 }
 
@@ -2859,7 +2859,7 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
     /**
      * Peer endpoint as "ip:port".
      */
-    public let endpoint: String
+    public let endpoints: [String]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2869,9 +2869,9 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
          */publicKey: Data, 
         /**
          * Peer endpoint as "ip:port".
-         */endpoint: String) {
+         */endpoints: [String]) {
         self.publicKey = publicKey
-        self.endpoint = endpoint
+        self.endpoints = endpoints
     }
 
     
@@ -2891,13 +2891,13 @@ public struct FfiConverterTypeGotaTunPeer: FfiConverterRustBuffer {
         return
             try GotaTunPeer(
                 publicKey: FfiConverterData.read(from: &buf), 
-                endpoint: FfiConverterString.read(from: &buf)
+                endpoints: FfiConverterSequenceString.read(from: &buf)
         )
     }
 
     public static func write(_ value: GotaTunPeer, into buf: inout [UInt8]) {
         FfiConverterData.write(value.publicKey, into: &buf)
-        FfiConverterString.write(value.endpoint, into: &buf)
+        FfiConverterSequenceString.write(value.endpoints, into: &buf)
     }
 }
 
@@ -3325,14 +3325,17 @@ public func FfiConverterTypeGotaTunFfiError_lower(_ value: GotaTunFfiError) -> R
  * Obfuscation method applied to the ingress relay connection.
  */
 
-public enum GotaTunObfuscation: Equatable, Hashable, Codable {
+public enum GotaTunTransport: Equatable, Hashable, Codable {
     
-    case off
-    case udpOverTcp
-    case shadowsocks
-    case quic(hostname: String, token: String
+    case direct(endpoint: String
     )
-    case lwo(serverPublicKey: Data
+    case udpOverTcp(endpoint: String
+    )
+    case shadowsocks(endpoint: String
+    )
+    case quic(endpoint: String, hostname: String, token: String
+    )
+    case lwo(endpoint: String, serverPublicKey: Data
     )
 
 
@@ -3342,59 +3345,67 @@ public enum GotaTunObfuscation: Equatable, Hashable, Codable {
 }
 
 #if compiler(>=6)
-extension GotaTunObfuscation: Sendable {}
+extension GotaTunTransport: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
-    typealias SwiftType = GotaTunObfuscation
+public struct FfiConverterTypeGotaTunTransport: FfiConverterRustBuffer {
+    typealias SwiftType = GotaTunTransport
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscation {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunTransport {
         let variant: Int32 = try readInt(&buf)
         switch variant {
         
-        case 1: return .off
-        
-        case 2: return .udpOverTcp
-        
-        case 3: return .shadowsocks
-        
-        case 4: return .quic(hostname: try FfiConverterString.read(from: &buf), token: try FfiConverterString.read(from: &buf)
+        case 1: return .direct(endpoint: try FfiConverterString.read(from: &buf)
         )
         
-        case 5: return .lwo(serverPublicKey: try FfiConverterData.read(from: &buf)
+        case 2: return .udpOverTcp(endpoint: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .shadowsocks(endpoint: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .quic(endpoint: try FfiConverterString.read(from: &buf), hostname: try FfiConverterString.read(from: &buf), token: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .lwo(endpoint: try FfiConverterString.read(from: &buf), serverPublicKey: try FfiConverterData.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
-    public static func write(_ value: GotaTunObfuscation, into buf: inout [UInt8]) {
+    public static func write(_ value: GotaTunTransport, into buf: inout [UInt8]) {
         switch value {
         
         
-        case .off:
+        case let .direct(endpoint):
             writeInt(&buf, Int32(1))
+            FfiConverterString.write(endpoint, into: &buf)
+            
         
-        
-        case .udpOverTcp:
+        case let .udpOverTcp(endpoint):
             writeInt(&buf, Int32(2))
+            FfiConverterString.write(endpoint, into: &buf)
+            
         
-        
-        case .shadowsocks:
+        case let .shadowsocks(endpoint):
             writeInt(&buf, Int32(3))
+            FfiConverterString.write(endpoint, into: &buf)
+            
         
-        
-        case let .quic(hostname,token):
+        case let .quic(endpoint,hostname,token):
             writeInt(&buf, Int32(4))
+            FfiConverterString.write(endpoint, into: &buf)
             FfiConverterString.write(hostname, into: &buf)
             FfiConverterString.write(token, into: &buf)
             
         
-        case let .lwo(serverPublicKey):
+        case let .lwo(endpoint,serverPublicKey):
             writeInt(&buf, Int32(5))
+            FfiConverterString.write(endpoint, into: &buf)
             FfiConverterData.write(serverPublicKey, into: &buf)
             
         }
@@ -3405,15 +3416,15 @@ public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lift(_ buf: RustBuffer) throws -> GotaTunObfuscation {
-    return try FfiConverterTypeGotaTunObfuscation.lift(buf)
+public func FfiConverterTypeGotaTunTransport_lift(_ buf: RustBuffer) throws -> GotaTunTransport {
+    return try FfiConverterTypeGotaTunTransport.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lower(_ value: GotaTunObfuscation) -> RustBuffer {
-    return FfiConverterTypeGotaTunObfuscation.lower(value)
+public func FfiConverterTypeGotaTunTransport_lower(_ value: GotaTunTransport) -> RustBuffer {
+    return FfiConverterTypeGotaTunTransport.lower(value)
 }
 
 
@@ -3865,6 +3876,31 @@ fileprivate struct FfiConverterOptionTypeGotaTunPeer: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceString: FfiConverterRustBuffer {
+    typealias SwiftType = [String]
+
+    public static func write(_ value: [String], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterString.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [String] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [String]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterString.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeAccessMethodChangeCallback: FfiConverterRustBuffer {
     typealias SwiftType = [AccessMethodChangeCallback]
 
@@ -3932,6 +3968,31 @@ fileprivate struct FfiConverterSequenceTypeMockEndpoint: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeMockEndpoint.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGotaTunTransport: FfiConverterRustBuffer {
+    typealias SwiftType = [GotaTunTransport]
+
+    public static func write(_ value: [GotaTunTransport], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGotaTunTransport.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GotaTunTransport] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GotaTunTransport]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGotaTunTransport.read(from: &buf))
         }
         return seq
     }
