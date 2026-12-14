@@ -406,8 +406,8 @@ class ManagementService(
             .mapLeftStatus {
                 when (it.grpcStatus) {
                     GrpcStatus.UNAUTHENTICATED -> LoginAccountError.InvalidAccount
-                    GrpcStatus.FAILED_PRECONDITION -> LoginAccountError.TooManyAttempts
-                    GrpcStatus.RESOURCE_EXHAUSTED ->
+                    GrpcStatus.RESOURCE_EXHAUSTED -> LoginAccountError.TooManyAttempts
+                    GrpcStatus.FAILED_PRECONDITION ->
                         LoginAccountError.MaxDevicesReached(accountNumber)
                     GrpcStatus.DEADLINE_EXCEEDED -> LoginAccountError.Timeout
                     GrpcStatus.INVALID_ARGUMENT -> LoginAccountError.InvalidInput(accountNumber)
@@ -483,7 +483,7 @@ class ManagementService(
             .onLeft { Logger.e("Create account error ${it.message}") }
             .mapLeftStatus {
                 when (it.grpcStatus) {
-                    GrpcStatus.FAILED_PRECONDITION -> CreateAccountError.TooManyAttempts
+                    GrpcStatus.RESOURCE_EXHAUSTED -> CreateAccountError.TooManyAttempts
                     GrpcStatus.UNAVAILABLE -> CreateAccountError.ApiUnreachable
                     GrpcStatus.DEADLINE_EXCEEDED -> CreateAccountError.TimeOut
                     else -> {
