@@ -49,6 +49,8 @@ impl RunningObfuscation {
         self
     }
 
+    /// The overhead (in bytes) that this transport adds on top the WireGuard packet.
+    /// This includes the IP and UDP/TCP headers, as well as any obfuscation protocol headers.
     pub fn packet_overhead(&self) -> u16 {
         match self {
             RunningObfuscation::Plain(addr) => ip_udp_overhead(addr.ip()),
