@@ -11,6 +11,8 @@ class AndroidLibraryFeatureImplPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         with(target) {
             apply(plugin = "mullvad.android-library")
+            // Included in the feature plugin since almost all features include a visual aspect that
+            // uses compose
             apply(plugin = "mullvad.android-library-compose")
             apply(plugin = "mullvad.unit-test")
             apply(plugin = "mullvad.android-library-instrumented-test")
