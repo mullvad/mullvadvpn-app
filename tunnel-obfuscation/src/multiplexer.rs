@@ -37,6 +37,7 @@ use itertools::Itertools;
 use talpid_net::bypass::SocketBypass;
 use talpid_types::net::{
     Endpoint, IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, ObfuscationEndpoint, UDP_HEADER_SIZE,
+    obfuscation::{ObfuscatorConfig, TransportConfig},
     wireguard::PublicKey,
 };
 use tokio::{
@@ -522,6 +523,31 @@ pub enum Transport {
     Direct(SocketAddr),
     /// An obfuscated transport (UDP2TCP, Shadowsocks, QUIC, etc.)
     Obfuscated(crate::Settings),
+}
+
+impl From<&Transport> for TransportConfig {
+    fn from(val: &Transport) -> Self {
+        match val {
+            Transport::Direct(socket_addr) => TransportConfig::Direct(*socket_addr),
+            Transport::Obfuscated(settings) => TransportConfig::Obfuscation(match settings {
+                crate::Settings::Udp2Tcp(settings) => ObfuscatorConfig::Udp2Tcp {
+                    endpoint: settings.peer,
+                },
+                crate::Settings::Shadowsocks(settings) => ObfuscatorConfig::Shadowsocks {
+                    endpoint: settings.shadowsocks_endpoint,
+                },
+                crate::Settings::Quic(settings) => ObfuscatorConfig::Quic {
+                    endpoint: settings.quic_endpoint(),
+                    hostname: settings.hostname().to_string(),
+                    auth_token: settings.auth_token().to_string(),
+                },
+                crate::Settings::Lwo(settings) => ObfuscatorConfig::Lwo {
+                    endpoint: settings.server_addr,
+                    version: settings.version,
+                },
+            }),
+        }
+    }
 }
 
 impl Display for Transport {

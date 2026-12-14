@@ -49,8 +49,7 @@ mod source_filter;
 
 use conversions::to_gotatun_peer;
 pub use obfuscation::{
-    TransportFactory, lwo_timer_params, lwo_version, multiplexer_transport_factory,
-    transport_factory,
+    TransportFactory, lwo_timer_params, multiplexer_transport_factory, transport_factory,
 };
 use source_filter::SourceFilter;
 

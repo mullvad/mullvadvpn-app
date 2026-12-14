@@ -4,8 +4,7 @@
 use crate::{
     CloseMsg, Error, connectivity,
     gotatun::{
-        TransportFactory, lwo_timer_params, lwo_version, multiplexer_transport_factory,
-        transport_factory,
+        TransportFactory, lwo_timer_params, multiplexer_transport_factory, transport_factory,
     },
     obfuscation::RunningObfuscation,
 };
@@ -15,7 +14,7 @@ use talpid_tunnel_config_client::negotiation::{
     self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
 };
 use talpid_types::net::{
-    obfuscation::LwoVersion,
+    obfuscation::{LwoVersion, ObfuscatorConfig, TransportConfig},
     wireguard::{ConnectionConfig, PeerConfig, PublicKey, TunnelParameters},
 };
 use tunnel_obfuscation::multiplexer::MultiplexerTransport;
@@ -141,8 +140,8 @@ pub fn negotiation_config(
         ))?,
         config_service_ip: connection.ipv4_gateway,
         relays: relays(connection),
-        ingress_timer_params: (lwo_version(obfuscation) == Some(LwoVersion::V2))
-            .then(lwo_timer_params),
+        // Return LWO v2 timer params, if it's the _only_ transport.
+        ingress_timer_params: obfuscation.iter().find_map(timer_params_if_lwo_v2),
         // A stalled exchange is caught by the TCP timeout.
         timeout: None,
         handshake_timeout,
@@ -151,6 +150,19 @@ pub fn negotiation_config(
         // `Config` has a single private key, since some tunnels use one device for multihop.
         separate_exit_key: false,
     })
+}
+
+pub fn timer_params_if_lwo_v2(
+    obfuscation: &TransportConfig,
+) -> Option<gotatun::noise::TimerParams> {
+    match obfuscation {
+        TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { version, .. })
+            if version == &LwoVersion::V2 =>
+        {
+            Some(lwo_timer_params())
+        }
+        _ => None,
+    }
 }
 
 /// The relays of `config` to negotiate ephemeral peers with.

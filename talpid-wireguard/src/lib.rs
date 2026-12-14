@@ -31,7 +31,7 @@ use tunnel_obfuscation::{
 
 use talpid_error::{BoxedError, ErrorExt};
 use talpid_net::bypass::SocketBypass;
-use talpid_types::net::wireguard::TunnelParameters;
+use talpid_types::net::{obfuscation::TransportConfig, wireguard::TunnelParameters};
 use tokio::{sync::Mutex as AsyncMutex, task::JoinHandle};
 
 #[cfg(feature = "custom-vpn")]
@@ -1059,7 +1059,7 @@ async fn connect_to_ingress(
     route_mtu: u16, // Only used for QUIC?
     bypass: &Arc<dyn SocketBypass>,
 ) -> std::result::Result<IngressConnection, CloseMsg> {
-    let negotiation_config = ephemeral::negotiation_config(params, retry_attempt)?;
+    let mut negotiation_config = ephemeral::negotiation_config(params, retry_attempt)?;
     let settings = obfuscation::settings_from_config(
         params.connection.tunnel.private_key.public_key(),
         params.connection.peer.public_key.clone(),
@@ -1091,6 +1091,9 @@ async fn connect_to_ingress(
                 bypass,
             )
             .await?;
+
+            negotiation_config.ingress_timer_params =
+                ephemeral::timer_params_if_lwo_v2(&TransportConfig::from(&selected_obf.config));
             let obfuscation = obfuscation::commit_to(selected_obf);
             (obfuscation, Some(session))
         }
