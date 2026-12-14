@@ -15,5 +15,10 @@
                  android:allowBackup="false"
                  android:banner="@mipmap/ic_banner"
                  android:name=".app.MullvadApplication"
-                 tools:ignore="DataExtractionRules,GoogleAppIndexingWarning"/>
+                 tools:ignore="DataExtractionRules,GoogleAppIndexingWarning">
+        <provider
+                android:name="net.mullvad.mullvadvpn.app.debugmenu.DebugHookProvider"
+                android:authorities="${applicationId}.debugmenu.debughook"
+                android:exported="false" />
+    </application>
 </manifest>
