@@ -2405,7 +2405,6 @@ dependencies = [
  "futures",
  "hyper-util",
  "log",
- "mullvad-api-constants",
  "mullvad-paths",
  "mullvad-types",
  "nix 0.31.3",
