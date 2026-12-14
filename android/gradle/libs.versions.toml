@@ -21,7 +21,6 @@ androidx-datastore = "1.3.0"
 androidx-espresso = "3.7.0"
 androidx-lifecycle = "2.11.1"
 androidx-nav3 = "1.2.2"
-androidx-adaptive = "1.3.0"
 androidx-test = "1.7.0"
 androidx-testmonitor = "1.8.0"
 androidx-testorchestrator = "1.6.1"
@@ -34,7 +33,6 @@ baselineprofile = "1.5.0"
 biometric = "1.4.0"
 benchmark-macro-junit4 = "1.5.0"
 commonsvalidator = "1.11.0"
-compose = "1.13.1"
 compose-constraintlayout = "1.1.2"
 composeBom = "2026.12.00"
 cyclonedx-bom = "3.5.1"
@@ -85,7 +83,7 @@ androidx-activity-compose = { module = "androidx.activity:activity-compose", ver
 androidx-animation = { group = "androidx.compose.animation", name = "animation" }
 androidx-annotation-jvm = { group = "androidx.annotation", name = "annotation-jvm", version.ref = "annotation-jvm" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "androidx-appcompat" }
-androidx-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout", version.ref = "androidx-adaptive" }
+androidx-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout" }
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark-macro-junit4" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 androidx-biometric-compose = { module = "androidx.biometric:biometric-compose", version.ref = "biometric" }
