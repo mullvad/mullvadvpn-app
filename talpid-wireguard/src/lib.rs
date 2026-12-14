@@ -1363,7 +1363,8 @@ fn clamp_tunnel_mtu(tunnel_ipv6: bool, endpoint: IpAddr, mtu: u16) -> u16 {
     const MTU_SAFETY_MARGIN: u16 = 60;
 
     // The largest peer MTU that we allow
-    // TODO: userspace multihop?
+    // NOTE: The safety margin is only applied when we are near the link MTU, so there's
+    // no margin between an obfuscated packet and the link MTU. Is this right?
     let max_peer_mtu: u16 = 1500 - MTU_SAFETY_MARGIN - wireguard_overhead(endpoint);
 
     mtu.clamp(min_mtu, max_peer_mtu)
