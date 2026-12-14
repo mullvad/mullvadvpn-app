@@ -18,11 +18,6 @@ class DAITAPage: Page {
         waitForPageToBeShown()
     }
 
-    @discardableResult func tapBackButton() -> Self {
-        app.buttons[.navigationBackButton].tap()
-        return self
-    }
-
     @discardableResult func tapEnableDialogButtonIfPresent() -> Self {
         let buttonElement = app.buttons[.daitaConfirmAlertEnableButton]
         if buttonElement.exists {

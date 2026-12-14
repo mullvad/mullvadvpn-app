@@ -60,10 +60,4 @@ class AntiCensorshipPage: Page {
         app.buttons[.wireGuardObfuscationOff].tap()
         return self
     }
-
-    @discardableResult func tapBackButton() -> Self {
-        // Workaround for setting accessibility identifier on navigation bar button being non-trivial
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        return self
-    }
 }

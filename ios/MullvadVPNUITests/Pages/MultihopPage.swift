@@ -19,11 +19,6 @@ class MultihopPage: Page {
         waitForPageToBeShown()
     }
 
-    @discardableResult func tapBackButton() -> Self {
-        app.buttons[.navigationBackButton].tap()
-        return self
-    }
-
     @discardableResult func verifyFourPages() -> Self {
         XCTAssertEqual(app.pageIndicators.firstMatch.value as? String, "page 1 of 4")
         return self
