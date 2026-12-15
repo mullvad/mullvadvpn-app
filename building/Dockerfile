@@ -85,7 +85,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
 # Make nvm available from bash
 ENV BASH_ENV=/root/.bash_env
 RUN touch "$BASH_ENV" && \
-    echo '[ -s "$NVM_SH" ] && . "$NVM_SH" --no-use' >> "$BASH_ENV" && \
+    echo '[ -s "$NVM_SH" ] && . "$NVM_SH"' >> "$BASH_ENV" && \
     echo '. "$BASH_ENV"' >> "$HOME/.bashrc"
 
 WORKDIR /build
