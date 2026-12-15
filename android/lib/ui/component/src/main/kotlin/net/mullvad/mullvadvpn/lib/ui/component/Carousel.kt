@@ -22,7 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,8 +57,9 @@ private fun PreviewCarousel() {
     AppTheme {
         val pagerState = rememberPagerState(pageCount = { 2 })
 
-        Surface {
+        Scaffold {
             Carousel(
+                modifier = Modifier.padding(it),
                 pagerState = pagerState,
                 pages =
                     listOf(
@@ -109,34 +110,40 @@ data class CarouselParagraph(
 )
 
 @Composable
+fun Modifier.handlePagerKeyNav(pagerState: PagerState): Modifier {
+    val scope = rememberCoroutineScope()
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    return this.onKeyEvent { keyEvent ->
+        if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
+
+        val pageDelta =
+            when {
+                keyEvent.isDirectionLeft -> if (isRtl) 1 else -1
+                keyEvent.isDirectionRight -> if (isRtl) -1 else 1
+                else -> return@onKeyEvent false
+            }
+        val targetPage = pagerState.currentPage + pageDelta
+        // Let focus leave the carousel when there is no page in that direction.
+        if (targetPage !in 0 until pagerState.pageCount) return@onKeyEvent false
+
+        scope.launch { pagerState.animateScrollToPage(targetPage) }
+        true
+    }
+}
+
+@Composable
 fun Carousel(
     modifier: Modifier = Modifier,
     pagerState: PagerState,
     pages: List<CarouselPage>,
 ) {
-    val scope = rememberCoroutineScope()
-    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
 
     Column(
         modifier =
-            modifier.focusable(interactionSource = interactionSource).onKeyEvent { keyEvent ->
-                if (keyEvent.type != KeyEventType.KeyDown) return@onKeyEvent false
-
-                val pageDelta =
-                    when {
-                        keyEvent.isDirectionLeft -> if (isRtl) 1 else -1
-                        keyEvent.isDirectionRight -> if (isRtl) -1 else 1
-                        else -> return@onKeyEvent false
-                    }
-                val targetPage = pagerState.currentPage + pageDelta
-                // Let focus leave the carousel when there is no page in that direction.
-                if (targetPage !in 0 until pagerState.pageCount) return@onKeyEvent false
-
-                scope.launch { pagerState.animateScrollToPage(targetPage) }
-                true
-            },
+            modifier.focusable(interactionSource = interactionSource).handlePagerKeyNav(pagerState),
     ) {
         HorizontalPager(
             state = pagerState,
@@ -172,18 +179,41 @@ fun Carousel(
                 )
             }
         }
-        PageIndicator(pagerState = pagerState, isFocused = isFocused)
+        PageIndicator(
+            modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.mediumPadding),
+            pagerState = pagerState,
+            isFocused = isFocused,
+        )
     }
 }
 
 @Composable
-private fun PageIndicator(pagerState: PagerState, isFocused: Boolean) {
+fun CustomCarousel(
+    modifier: Modifier = Modifier,
+    pagerState: PagerState,
+    pages: List<@Composable () -> Unit>,
+    interactionSource: MutableInteractionSource,
+) {
+    HorizontalPager(
+        modifier =
+            modifier.focusable(interactionSource = interactionSource).handlePagerKeyNav(pagerState),
+        state = pagerState,
+        pageSpacing = Dimens.largePadding,
+        verticalAlignment = Alignment.Top,
+        beyondViewportPageCount = minOf(pagerState.pageCount, BeyondViewportPageCount),
+    ) { pageIndex ->
+        pages[pageIndex].invoke()
+    }
+}
+
+@Composable
+fun PageIndicator(modifier: Modifier = Modifier, pagerState: PagerState, isFocused: Boolean) {
     val focusColor = MaterialTheme.colorScheme.onPrimary
     val focusShape = RoundedCornerShape(percent = FocusIndicatorCornerPercent)
     val focusSemantics = if (isFocused) Modifier.semantics { focused = true } else Modifier
 
     Box(
-        modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.mediumPadding),
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         Row(

@@ -59,10 +59,12 @@ class SplashViewModel(
             OnboardingCheckpoint.WELCOME -> SplashUiSideEffect.NavigateToWelcome
 
             OnboardingCheckpoint.NOTIFICATIONS ->
-                SplashUiSideEffect.NavigateToOnboarding(OnboardingStep.Notifications)
+                SplashUiSideEffect.NavigateToOnboardingPart1(OnboardingStep.Notifications)
 
             OnboardingCheckpoint.GOOD_TO_KNOW ->
-                SplashUiSideEffect.NavigateToOnboarding(GoodToKnowStep.GoodToKnow1)
+                SplashUiSideEffect.NavigateToOnboardingPart1(GoodToKnowStep.GoodToKnow1)
+
+            OnboardingCheckpoint.PART_2_STARTED -> SplashUiSideEffect.NavigateToOnboardingPart2
 
             else -> getLoggedInStartDestination()
         }
@@ -103,5 +105,7 @@ sealed interface SplashUiSideEffect {
 
     data object NavigateToWelcome : SplashUiSideEffect
 
-    data class NavigateToOnboarding(val step: OnboardingStep) : SplashUiSideEffect
+    data class NavigateToOnboardingPart1(val step: OnboardingStep) : SplashUiSideEffect
+
+    data object NavigateToOnboardingPart2 : SplashUiSideEffect
 }
