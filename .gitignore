@@ -29,10 +29,13 @@
 /windows/version.h
 /windows/**/bin/
 /windows/**/*.user
-/android/keystore.properties
-/android/local.properties
-/android/play-api-key.json
+/android/**/.gradle/
+/android/**/.kotlin/
+/android/**/build/
+/android/**/local.properties
 /android/credentials/
+/android/keystore.properties
+/android/play-api-key.json
 /wireguard/libwg/libwg.exp
 /wireguard/libwg/exports.def
 **/.vs/
