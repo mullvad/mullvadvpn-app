@@ -173,7 +173,10 @@ export default function NotificationArea(props: IProps) {
       splitTunnelingSupported,
       deviceInstallDisabled,
     }),
-    new InconsistentVersionNotificationProvider({ consistent: version.consistent }),
+    new InconsistentVersionNotificationProvider({
+      consistent: version.consistent,
+      platform: window.env.platform,
+    }),
     new UnsupportedVersionNotificationProvider(version),
   ];
 
