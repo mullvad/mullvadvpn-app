@@ -81,7 +81,7 @@ RUN apt-get update -y && \
 # === Install node using nvm ===
 
 ARG NVM_PATH=/root/.nvm
-ENV PATH=$NVM_PATH:$PATH
+ENV NVM_SH="$NVM_PATH/nvm.sh"
 
 # Pin and verify nvm version. nvm publishes no checksums, so compute it from ${NVM_URL}
 ARG NVM_VERSION=0.41.0
@@ -94,15 +94,14 @@ RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
     # Validate SHA signature
     echo "$NVM_SHA256  $NVM_ARCHIVE_NAME" | sha256sum -c - && \
     mkdir -p $NVM_PATH && \
-    tar -xzf $NVM_ARCHIVE_NAME -C $NVM_PATH && \
+    tar -xzf $NVM_ARCHIVE_NAME --strip-components=1 -C $NVM_PATH && \
     rm $NVM_ARCHIVE_NAME && \
-    . "$NVM_PATH/nvm.sh" && \
-    # Install node version specified in `.nvmrc`
-    nvm install && \
-    nvm use && \
-    # Install node dependencies
     cd /node-grpc-bindings/bindings-dependencies && \
-    npm ci
+    # Install node version specified in `.nvmrc`
+    /bin/bash -c '. "$NVM_SH" --no-use && \
+    nvm install && \
+    npm ci'
+
 
 # === Clone grpc-node repository ===
 
@@ -113,9 +112,7 @@ RUN cd /node-grpc-bindings/ && \
 
 # === Build grpc-tools (grpc-node) ===
 
-# Source nvm.sh
-RUN . "$NVM_PATH/nvm.sh" && \
-    cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
+RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
     # Compile the protoc/grpc_node binaries and copy them to the
     # node-bindings-dependencies folder.
     #
@@ -128,8 +125,7 @@ RUN . "$NVM_PATH/nvm.sh" && \
     cp "grpc_node_plugin" "/node-grpc-bindings/bindings-dependencies/grpc_node_plugin" && \
     # 2. Gather all google protobuf files in the bin folder in the
     # grpc-tools package.
-    node "copy_well_known_protos.js" && \
-    cp -r "bin/google" "/node-grpc-bindings/bindings-dependencies/google" && \
+    bash -c '. "$NVM_SH" && node "copy_well_known_protos.js"' && \
     # 3. Copy the "bin" files defined in grpc-tools package.json
     # (grpc-node/packages/node-grpc-bindings/package.json)
     #
@@ -145,4 +141,4 @@ RUN apt-get autoremove -y
 
 # Note that this command will not work if the associated volumes are
 # not attached when the container is run.
-ENTRYPOINT ["/bin/bash", "-c", ". $NVM_PATH/nvm.sh && /node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]
+ENTRYPOINT ["/bin/bash", "-c", ". \"$NVM_SH\" && /node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]
