@@ -704,7 +704,8 @@ impl MullvadProxyClient {
 #[cfg(not(target_os = "android"))]
 fn map_device_error(status: Status) -> Error {
     match status.code() {
-        Code::ResourceExhausted => Error::TooManyDevices,
+        Code::ResourceExhausted => Error::Rpc(Box::new(status)),
+        Code::FailedPrecondition => Error::TooManyDevices,
         Code::Unauthenticated => Error::InvalidAccount,
         Code::AlreadyExists => Error::AlreadyLoggedIn,
         Code::NotFound => Error::DeviceNotFound,

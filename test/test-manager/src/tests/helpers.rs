@@ -349,7 +349,7 @@ pub async fn login_with_retries(
             .await
         {
             Err(mullvad_management_interface::Error::Rpc(status))
-                if status.message().to_uppercase().contains("THROTTLED") =>
+                if status.code() == tonic::Code::ResourceExhausted =>
             {
                 // Work around throttling errors by sleeping
                 log::debug!(
