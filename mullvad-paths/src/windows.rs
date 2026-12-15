@@ -279,7 +279,14 @@ fn create_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, acl: &Acl) -> Res
 
 impl UserPermissions {
     fn flags(self) -> u32 {
-        // NOTE: avoid using GENERIC_READ and friends. They are mapped to other values by Windows.
+        // We rely on these being constant. Assert that they don't change between updates.
+        // We avoid using GENERIC_READ and friends since they are mapped to other values by Windows.
+        const {
+            assert!(FILE_GENERIC_READ == 0x120089);
+            assert!(FILE_GENERIC_WRITE == 0x120116);
+            assert!(FILE_GENERIC_EXECUTE == 0x1200A0);
+        }
+
         let mut flags = 0;
         if self.read {
             flags |= FILE_GENERIC_READ;
