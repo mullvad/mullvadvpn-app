@@ -144,12 +144,12 @@ async fn create_download_dir() -> Result<PathBuf> {
 }
 
 /// Remove the download directory
-pub async fn clear_download_dir() -> Result<PathBuf> {
+pub async fn clear_download_dir() -> Result<()> {
     let download_dir = block_in_place(|| mullvad_paths::get_cache_dir()?.join("mullvad-update"));
     log::info!("Cleaning up download directory: {}", download_dir.display());
     match fs::remove_dir_all(&download_dir).await {
-        Ok(()) => Ok(download_dir),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(download_dir),
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
         Err(err) => Err(Error::CreateDownloadDir(err)),
     }
 }
