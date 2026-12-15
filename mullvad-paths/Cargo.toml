@@ -10,12 +10,12 @@ license.workspace = true
 dirs = { workspace = true }
 log = { workspace = true }
 thiserror = { workspace = true }
-windows-permissions = { git = "https://github.com/mullvad/windows-permissions-rs" }
 
 [target."cfg(windows)".dependencies]
 once_cell = { workspace = true }
 widestring = { workspace = true }
-talpid-types.path = "../talpid-types"
+talpid-types = { workspace = true }
+windows-permissions = { git = "https://github.com/mullvad/windows-permissions-rs" }
 
 [target."cfg(windows)".dependencies.windows-sys]
 workspace = true
