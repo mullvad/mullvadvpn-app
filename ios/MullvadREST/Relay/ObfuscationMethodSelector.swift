@@ -47,17 +47,20 @@ public struct ObfuscationBypassSettings {
     let filterConstraint: RelayConstraint<RelayFilter>
     let daitaEnabled: Bool
     let obfuscationState: WireGuardObfuscationState
+    let ipVersion: IPVersion
 
     public init(
         relayConstraint: RelayConstraint<UserSelectedRelays>,
         filterConstraint: RelayConstraint<RelayFilter>,
         daitaEnabled: Bool,
-        obfuscationState: WireGuardObfuscationState
+        obfuscationState: WireGuardObfuscationState,
+        ipVersion: IPVersion
     ) {
         self.relayConstraint = relayConstraint
         self.filterConstraint = filterConstraint
         self.daitaEnabled = daitaEnabled
         self.obfuscationState = obfuscationState
+        self.ipVersion = ipVersion
     }
 }
 
@@ -86,7 +89,8 @@ public struct UnsupportedObfuscationProvider: ObfuscationProviding {
                 in: relays,
                 filterConstraint: bypassSettings.filterConstraint,
                 daitaEnabled: bypassSettings.daitaEnabled,
-                obfuscation: obfuscation
+                obfuscation: obfuscation,
+                ipVersion: bypassSettings.ipVersion
             ), !candidates.isEmpty
         {
             obfuscation
