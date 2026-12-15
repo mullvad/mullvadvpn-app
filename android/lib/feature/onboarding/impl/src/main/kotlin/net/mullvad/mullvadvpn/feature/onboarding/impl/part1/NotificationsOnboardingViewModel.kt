@@ -9,17 +9,17 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 class NotificationsOnboardingViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val dispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     init {
-        viewModelScope.launch(dispatcher) {
+        viewModelScope.launch(ioDispatcher) {
             userPreferencesRepository.setOnboardingCheckpoint(OnboardingCheckpoint.NOTIFICATIONS)
         }
     }
 
     fun onNotificationStepDismissed() =
-        viewModelScope.launch(dispatcher) {
+        viewModelScope.launch(ioDispatcher) {
             userPreferencesRepository.setNotificationPermissionAsked()
         }
 }

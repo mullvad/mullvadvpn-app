@@ -445,7 +445,7 @@ val uiModule = module {
     viewModel {
         NotificationsOnboardingViewModel(
             userPreferencesRepository = get(),
-            dispatcher = Dispatchers.IO,
+            ioDispatcher = Dispatchers.IO,
         )
     }
     viewModel { params ->

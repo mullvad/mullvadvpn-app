@@ -21,7 +21,7 @@ class NotificationsOnboardingViewModelTest {
     private val viewModel =
         NotificationsOnboardingViewModel(
             mockPreferencesRepository,
-            dispatcher = UnconfinedTestDispatcher(),
+            ioDispatcher = UnconfinedTestDispatcher(),
         )
 
     @Test
