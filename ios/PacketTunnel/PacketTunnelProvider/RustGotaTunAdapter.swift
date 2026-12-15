@@ -92,7 +92,7 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     private static func makeTransport(
         _ config: PacketTunnelCore.GotaTunConfig,
         _ ingressPeer: GotaTunPeer
-    ) -> [GotaTunObfuscation] {
+    ) -> [GotaTunTransport] {
         switch config.obfuscationMethod {
         case .off:
             return ingressPeer.endpoints.map { .direct(endpoint: $0) }
