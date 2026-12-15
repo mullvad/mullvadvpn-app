@@ -80,8 +80,7 @@ RUN apt-get update -y && \
 
 # === Install node using nvm ===
 
-ARG NVM_PATH=/root/.nvm
-ENV NVM_SH="$NVM_PATH/nvm.sh"
+ARG NVM_SH=/root/.nvm/nvm.sh
 
 # Pin and verify nvm version. nvm publishes no checksums, so compute it from ${NVM_URL}
 ARG NVM_VERSION=0.41.0
@@ -93,15 +92,23 @@ ARG NVM_URL=https://github.com/nvm-sh/nvm/archive/refs/tags/v$NVM_VERSION.tar.gz
 RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
     # Validate SHA signature
     echo "$NVM_SHA256  $NVM_ARCHIVE_NAME" | sha256sum -c - && \
-    mkdir -p $NVM_PATH && \
-    tar -xzf $NVM_ARCHIVE_NAME --strip-components=1 -C $NVM_PATH && \
-    rm $NVM_ARCHIVE_NAME && \
-    cd /node-grpc-bindings/bindings-dependencies && \
-    # Install node version specified in `.nvmrc`
-    /bin/bash -c '. "$NVM_SH" --no-use && \
-    nvm install && \
-    npm ci'
+    mkdir -p $(dirname $NVM_SH) && \
+    tar -xzf $NVM_ARCHIVE_NAME --strip-components=1 -C $(dirname $NVM_SH) && \
+    rm $NVM_ARCHIVE_NAME
 
+# === Make nvm available from bash ===
+
+ENV BASH_ENV=/root/.bash_env
+RUN touch "$BASH_ENV" \
+    && echo '[ -s "$NVM_SH" ] && . "$NVM_SH" --no-use' >> "$BASH_ENV" \
+    && echo '. "$BASH_ENV"' >> "$HOME/.bashrc"
+
+# === Install node modules ===
+
+RUN cd /node-grpc-bindings/bindings-dependencies && \ 
+    # Install node version specified in `.nvmrc` and use its bundled npm
+    # version to install npm dependencies
+    /bin/bash -c 'nvm install && npm ci'
 
 # === Clone grpc-node repository ===
 
@@ -125,7 +132,7 @@ RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
     cp "grpc_node_plugin" "/node-grpc-bindings/bindings-dependencies/grpc_node_plugin" && \
     # 2. Gather all google protobuf files in the bin folder in the
     # grpc-tools package.
-    bash -c '. "$NVM_SH" && node "copy_well_known_protos.js"' && \
+    node "copy_well_known_protos.js" && \
     # 3. Copy the "bin" files defined in grpc-tools package.json
     # (grpc-node/packages/node-grpc-bindings/package.json)
     #
@@ -141,4 +148,4 @@ RUN apt-get autoremove -y
 
 # Note that this command will not work if the associated volumes are
 # not attached when the container is run.
-ENTRYPOINT ["/bin/bash", "-c", ". \"$NVM_SH\" && /node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]
+ENTRYPOINT ["/bin/bash", "-c", "/node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]
