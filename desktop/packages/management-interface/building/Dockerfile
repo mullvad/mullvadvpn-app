@@ -78,6 +78,25 @@ RUN apt-get update -y && \
     apt-get install -y --mark-auto build-essential cmake curl file g++ git jq && \
     rm -rf /var/lib/apt/lists/*
 
+
+# === Clone grpc-node repository ===
+
+RUN cd /node-grpc-bindings/ && \
+    git clone --recursive https://github.com/grpc/grpc-node && \
+    # Checkout a pre-defined version of the repo
+    cd grpc-node && git reset --hard "$GRPC_NODE_REF"
+
+# === Build grpc-tools (grpc-node) ===
+
+RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
+    # Compile the protoc/grpc_node binaries and copy them to the
+    # node-bindings-dependencies folder.
+    #
+    # This cmake command is based on the build script in the grpc-tools
+    # package (grpc-node/packages/node-grpc-bindings/build_binaries.sh), but is
+    # stripped down to only build for the current platform/arch.
+    cmake . && cmake --build . --target clean && cmake --build . -- -j 12
+
 # === Install node using nvm ===
 
 ARG NVM_SH=/root/.nvm/nvm.sh
@@ -100,33 +119,18 @@ RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
 
 ENV BASH_ENV=/root/.bash_env
 RUN touch "$BASH_ENV" \
-    && echo '[ -s "$NVM_SH" ] && . "$NVM_SH" --no-use' >> "$BASH_ENV" \
+    && echo '[ -s "$NVM_SH" ] && . "$NVM_SH"' >> "$BASH_ENV" \
     && echo '. "$BASH_ENV"' >> "$HOME/.bashrc"
 
 # === Install node modules ===
 
 RUN cd /node-grpc-bindings/bindings-dependencies && \ 
-    # Install node version specified in `.nvmrc` and use its bundled npm
-    # version to install npm dependencies
-    /bin/bash -c 'nvm install && npm ci'
-
-# === Clone grpc-node repository ===
-
-RUN cd /node-grpc-bindings/ && \
-    git clone --recursive https://github.com/grpc/grpc-node && \
-    # Checkout a pre-defined version of the repo
-    cd grpc-node && git reset --hard "$GRPC_NODE_REF"
-
-# === Build grpc-tools (grpc-node) ===
+    # Install node version specified in `.nvmrc`, set it as the default version
+    # used on the system and then use its bundled npm version to install the
+    # npm dependencies
+    /bin/bash -c 'nvm install && nvm alias default "$(nvm version)" && npm ci'
 
 RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
-    # Compile the protoc/grpc_node binaries and copy them to the
-    # node-bindings-dependencies folder.
-    #
-    # This cmake command is based on the build script in the grpc-tools
-    # package (grpc-node/packages/node-grpc-bindings/build_binaries.sh), but is
-    # stripped down to only build for the current platform/arch.
-    cmake . && cmake --build . --target clean && cmake --build . -- -j 12 && \
     # Note: protoc is a symlink to a versioned file, hence why we need the -L flag.
     cp -L "deps/protobuf/protoc" "/node-grpc-bindings/bindings-dependencies/protoc" && \
     cp "grpc_node_plugin" "/node-grpc-bindings/bindings-dependencies/grpc_node_plugin" && \
