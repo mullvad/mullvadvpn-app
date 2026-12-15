@@ -145,7 +145,7 @@ async fn create_download_dir() -> Result<PathBuf> {
 
 /// Remove the download directory
 pub async fn clear_download_dir() -> Result<()> {
-    let download_dir = block_in_place(|| mullvad_paths::cache_dir()?.join("mullvad-update"));
+    let download_dir = block_in_place(|| mullvad_paths::cache_dir())?.join("mullvad-update");
     log::info!("Cleaning up download directory: {}", download_dir.display());
     match fs::remove_dir_all(&download_dir).await {
         Ok(()) => Ok(()),
