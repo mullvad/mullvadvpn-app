@@ -14,6 +14,7 @@ thiserror = { workspace = true }
 [target."cfg(windows)".dependencies]
 once_cell = { workspace = true }
 talpid-types = { workspace = true }
+widestring = { workspace = true }
 windows-permissions = { git = "https://github.com/mullvad/windows-permissions-rs" }
 
 [target."cfg(windows)".dependencies.windows-sys]
