@@ -85,7 +85,7 @@ public class ProtocolObfuscator<Obfuscator: TunnelObfuscation>: ProtocolObfuscat
         tunnelObfuscator = obfuscator
 
         // LWO always binds its local proxy to IPv4 localhost, so always use IPv4 loopback for it.
-        let localAddress: AnyIPEndpoint =
+        let localAddress: SelectedSocketAddress =
             switch (endpoint.socketAddress, obfuscationProtocol) {
             case (.ipv6, _) where !obfuscationProtocol.isLwo:
                 .ipv6(IPv6Endpoint(ip: .loopback, port: obfuscator.localUdpPort))
