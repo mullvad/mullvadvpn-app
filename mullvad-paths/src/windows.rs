@@ -313,7 +313,7 @@ fn get_file_sd(path: &Path, si: SecurityInformation) -> Result<LocalBox<Security
 
         return result.map_err(|e| {
             Error::GetDirPermissionFailed(
-                format!("Could not security desciptor for file: {path:?}"),
+                format!("Could not security descriptor for file: {path:?}"),
                 e,
             )
         });
