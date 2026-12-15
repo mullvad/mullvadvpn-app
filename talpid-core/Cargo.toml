@@ -48,6 +48,7 @@ async-trait = { workspace = true }
 either = { version = "1.15.0", features = ["serde"] }
 hickory-proto = { workspace = true }
 hickory-server = { workspace = true, features = ["resolver"] }
+internet-checksum = { workspace = true }
 nix = { workspace = true, features = ["signal", "socket", "user"] }
 pcap = { version = "2.1", features = ["capture-stream"] }
 pfctl = "0.7.0"
