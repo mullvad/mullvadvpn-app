@@ -7750,6 +7750,9 @@
         }
       }
     },
+    "Attempts both IPv4 and IPv6 but connects via prefered method unless it's not available. " : {
+
+    },
     "Attention: In this mode, filters are ignored for the additional server." : {
       "localizations" : {
         "da" : {
@@ -16345,6 +16348,9 @@
           }
         }
       }
+    },
+    "Connection protocol" : {
+
     },
     "Continue" : {
       "comment" : "Title of an action button in an alert that lets the user continue with a multihop configuration.",
@@ -52340,6 +52346,15 @@
         }
       }
     },
+    "Prefer IPv4" : {
+
+    },
+    "Prefer IPv6" : {
+
+    },
+    "Preference" : {
+
+    },
     "Previous" : {
       "localizations" : {
         "da" : {
@@ -68789,6 +68804,9 @@
           }
         }
       }
+    },
+    "This setting controls whether the app connects to VPN servers using IPv4 or IPv6. Automatic setting allows app to choose between both." : {
+
     },
     "This setting controls whether the app connects to VPN servers using IPv4 or IPv6.Automatic setting allows app to choose between both, but currently app will only use IPv4." : {
       "comment" : "Description of a setting in the VPN settings screen that allows the user to choose between IPv4 and IPv6 connections.",

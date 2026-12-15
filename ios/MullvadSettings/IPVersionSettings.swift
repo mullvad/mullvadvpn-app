@@ -11,8 +11,15 @@
 import Foundation
 
 /// IP version preference for relay connections
-public enum IPVersion: Codable, Sendable, CaseIterable {
-    case automatic
+public enum IPVersion: Codable, Sendable, CaseIterable, Equatable, Hashable {
+    public static let allCases: [IPVersion] = [
+        .automatic(.preferIPv4),
+        .automatic(.preferIPv6),
+        .ipv4,
+        .ipv6,
+    ]
+
+    case automatic(IPPreference)
     case ipv4
     case ipv6
 }
@@ -27,9 +34,9 @@ public extension IPVersion {
     var isIPv4: Bool {
         self == .ipv4
     }
+}
 
-    /// Returns true if the version should be automatically selected
-    var isAutomatic: Bool {
-        self == .automatic
-    }
+public enum IPPreference: Codable, Sendable, CaseIterable, Equatable, Hashable {
+    case preferIPv4
+    case preferIPv6
 }
