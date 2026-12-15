@@ -18,14 +18,14 @@ vec1 = { workspace = true, features = ["serde"] }
 x25519-dalek = { workspace = true, features = ["getrandom", "static_secrets", "zeroize"] }
 zeroize = { workspace = true, features = ["derive"] }
 
-[target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32"] }
-
 [dev-dependencies]
 insta = { workspace = true }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jnix = { version = "0.5.1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32"] }
 
 [features]
 custom-vpn = []
