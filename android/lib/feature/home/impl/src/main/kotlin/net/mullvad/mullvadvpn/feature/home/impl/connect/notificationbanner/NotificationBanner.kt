@@ -23,7 +23,7 @@ import net.mullvad.mullvadvpn.lib.ui.component.AnimatedNotificationBanner
 import net.mullvad.mullvadvpn.lib.ui.component.MullvadTopBar
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 
-@Preview
+@Preview(heightDp = 1200)
 @Composable
 private fun PreviewNotificationBanner() {
     AppTheme {
@@ -40,6 +40,7 @@ private fun PreviewNotificationBanner() {
                         error = ErrorState(ErrorStateCause.FirewallPolicyError.Generic, true),
                     ),
                     InAppNotification.NewVersionChangelog,
+                    InAppNotification.OnboardingAllSet,
                 )
 
             bannerDataList.forEach {
@@ -62,6 +63,8 @@ private fun PreviewNotificationBanner() {
                     onClickDismissAndroid16UpgradeWarning = {},
                     onClickShowMultihopMigrationWizard = {},
                     onClickDismissMigrateMultihopWarning = {},
+                    onClickLearnMoreAboutPrivacy = {},
+                    onClickDismissOnboardingComplete = {},
                 )
                 Spacer(modifier = Modifier.size(16.dp))
             }
@@ -85,6 +88,8 @@ fun NotificationBanner(
     onClickDismissAndroid16UpgradeWarning: () -> Unit,
     onClickShowMultihopMigrationWizard: (MultihopMigrationData) -> Unit,
     onClickDismissMigrateMultihopWarning: () -> Unit,
+    onClickLearnMoreAboutPrivacy: () -> Unit,
+    onClickDismissOnboardingComplete: () -> Unit,
 ) {
     if (isTv()) {
         NotificationBannerTv(
@@ -102,6 +107,8 @@ fun NotificationBanner(
             onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
             onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
             onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+            onClickLearnMoreAboutPrivacy = onClickLearnMoreAboutPrivacy,
+            onClickDismissOnboardingComplete = onClickDismissOnboardingComplete,
         )
     } else {
         AnimatedNotificationBanner(
@@ -120,6 +127,8 @@ fun NotificationBanner(
             onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
             onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
             onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+            onClickLearnMoreAboutPrivacy = onClickLearnMoreAboutPrivacy,
+            onClickDismissOnboardingComplete = onClickDismissOnboardingComplete,
         )
     }
 }

@@ -60,6 +60,8 @@ fun AnimatedNotificationBanner(
     onClickDismissAndroid16UpgradeWarning: () -> Unit,
     onClickShowMultihopMigrationWizard: (MultihopMigrationData) -> Unit,
     onClickDismissMigrateMultihopWarning: () -> Unit,
+    onClickLearnMoreAboutPrivacy: () -> Unit,
+    onClickDismissOnboardingComplete: () -> Unit,
 ) {
     // Fix for animating to invisible state
     val previous = rememberPrevious(current = notification, shouldUpdate = { _, _ -> true })
@@ -96,6 +98,8 @@ fun AnimatedNotificationBanner(
                     onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
                     onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
                     onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+                    onClickLearnMoreAboutPrivacy = onClickLearnMoreAboutPrivacy,
+                    onClickDismissOnboardingComplete = onClickDismissOnboardingComplete,
                 ),
             )
     }
@@ -147,7 +151,7 @@ private fun Notification(modifier: Modifier = Modifier, notificationBannerData: 
                     }
                     .padding(start = Dimens.smallPadding),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = notificationBannerData.titleColor ?: MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
