@@ -18,7 +18,11 @@ public struct SinglehopPicker: RelayPicking {
     public let tunnelSettings: LatestTunnelSettings
     public let connectionAttemptCount: UInt
 
-    public init(relays: REST.ServerRelaysResponse, tunnelSettings: LatestTunnelSettings, connectionAttemptCount: UInt) {
+    public init(
+        relays: REST.ServerRelaysResponse,
+        tunnelSettings: LatestTunnelSettings,
+        connectionAttemptCount: UInt,
+    ) {
         self.relays = relays
         self.tunnelSettings = tunnelSettings
         self.connectionAttemptCount = connectionAttemptCount
@@ -37,7 +41,8 @@ public struct SinglehopPicker: RelayPicking {
                     relayConstraint: exitConstraint,
                     filterConstraint: exitFilter,
                     daitaEnabled: daitaIsEnabled,
-                    obfuscationState: tunnelSettings.wireGuardObfuscation.state
+                    obfuscationState: tunnelSettings.wireGuardObfuscation.state,
+                    ipVersion: tunnelSettings.ipVersion
                 )
             )
 
@@ -53,7 +58,8 @@ public struct SinglehopPicker: RelayPicking {
                 in: relays,
                 filterConstraint: exitFilter,
                 daitaEnabled: daitaIsEnabled,
-                obfuscation: obfuscation
+                obfuscation: obfuscation,
+                ipVersion: tunnelSettings.ipVersion
             )
 
             let match = try findBestMatch(from: exitCandidates, obfuscation: obfuscation)
