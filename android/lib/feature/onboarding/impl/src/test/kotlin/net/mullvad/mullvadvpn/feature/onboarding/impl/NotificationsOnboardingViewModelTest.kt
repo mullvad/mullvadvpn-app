@@ -2,6 +2,8 @@ package net.mullvad.mullvadvpn.feature.onboarding.impl
 
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboardingViewModel
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
@@ -14,7 +16,13 @@ import org.junit.jupiter.api.extension.ExtendWith
 class NotificationsOnboardingViewModelTest {
 
     private val mockPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
-    private val viewModel = NotificationsOnboardingViewModel(mockPreferencesRepository)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val viewModel =
+        NotificationsOnboardingViewModel(
+            mockPreferencesRepository,
+            ioDispatcher = UnconfinedTestDispatcher(),
+        )
 
     @Test
     fun `when the step is entered should persist the notifications checkpoint`() = runTest {
