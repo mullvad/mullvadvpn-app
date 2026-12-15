@@ -442,7 +442,12 @@ val uiModule = module {
             isPlayBuild = IS_PLAY_BUILD,
         )
     }
-    viewModel { NotificationsOnboardingViewModel(userPreferencesRepository = get()) }
+    viewModel {
+        NotificationsOnboardingViewModel(
+            userPreferencesRepository = get(),
+            dispatcher = Dispatchers.IO,
+        )
+    }
     viewModel { params ->
         GoodToKnowOnboardingViewModel(
             userPreferencesRepository = get(),
