@@ -50,17 +50,30 @@ pub struct GotaTunConfig {
     /// Enable DAITA.
     pub enable_daita: bool,
     /// Transport methods for the ingress relay. Can be direct or obfuscated.
-    pub transports: Vec<GotaTunObfuscation>,
+    pub transports: Vec<GotaTunTransport>,
 }
 
 /// Obfuscation method applied to the ingress relay connection.
 #[derive(uniffi::Enum)]
-pub enum GotaTunObfuscation {
-    Direct { endpoint: String },
-    UdpOverTcp,
-    Shadowsocks,
-    Quic { hostname: String, token: String },
-    Lwo { server_public_key: Vec<u8> },
+pub enum GotaTunTransport {
+    Direct {
+        endpoint: String,
+    },
+    UdpOverTcp {
+        endpoint: String,
+    },
+    Shadowsocks {
+        endpoint: String,
+    },
+    Quic {
+        endpoint: String,
+        hostname: String,
+        token: String,
+    },
+    Lwo {
+        endpoint: String,
+        server_public_key: Vec<u8>,
+    },
 }
 
 /// Error returned when starting a tunnel.
@@ -232,18 +245,32 @@ fn build_peer(
 }
 
 fn build_obfuscation(
-    obfuscation: GotaTunObfuscation,
+    obfuscation: GotaTunTransport,
 ) -> Result<ObfuscationParameters, GotaTunFfiError> {
     Ok(match obfuscation {
-        GotaTunObfuscation::Direct { endpoint } => ObfuscationParameters::Direct {
+        GotaTunTransport::Direct { endpoint } => ObfuscationParameters::Direct {
             endpoint: parse(&endpoint, "peer endpoint")?,
         },
-        GotaTunObfuscation::UdpOverTcp => ObfuscationParameters::UdpOverTcp,
-        GotaTunObfuscation::Shadowsocks => ObfuscationParameters::Shadowsocks,
-        GotaTunObfuscation::Quic { hostname, token } => {
-            ObfuscationParameters::Quic { hostname, token }
-        }
-        GotaTunObfuscation::Lwo { server_public_key } => ObfuscationParameters::Lwo {
+        GotaTunTransport::UdpOverTcp { endpoint } => ObfuscationParameters::UdpOverTcp {
+            endpoint: parse(&endpoint, "peer endpoint")?,
+        },
+        GotaTunTransport::Shadowsocks { endpoint } => ObfuscationParameters::Shadowsocks {
+            endpoint: parse(&endpoint, "peer endpoint")?,
+        },
+        GotaTunTransport::Quic {
+            endpoint,
+            hostname,
+            token,
+        } => ObfuscationParameters::Quic {
+            endpoint: parse(&endpoint, "peer endpoint")?,
+            hostname,
+            token,
+        },
+        GotaTunTransport::Lwo {
+            endpoint,
+            server_public_key,
+        } => ObfuscationParameters::Lwo {
+            endpoint: parse(&endpoint, "peer endpoint")?,
             server_public_key: key32(&server_public_key, "LWO server public key")?,
         },
     })

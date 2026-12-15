@@ -59,11 +59,24 @@ pub struct PeerParameters {
 /// Obfuscation configuration for the tunnel.
 #[cfg_attr(test, derive(Debug))]
 pub enum ObfuscationParameters {
-    Direct { endpoint: SocketAddr },
-    UdpOverTcp,
-    Shadowsocks,
-    Quic { hostname: String, token: String },
-    Lwo { server_public_key: [u8; 32] },
+    Direct {
+        endpoint: SocketAddr,
+    },
+    UdpOverTcp {
+        endpoint: SocketAddr,
+    },
+    Shadowsocks {
+        endpoint: SocketAddr,
+    },
+    Quic {
+        endpoint: SocketAddr,
+        hostname: String,
+        token: String,
+    },
+    Lwo {
+        endpoint: SocketAddr,
+        server_public_key: [u8; 32],
+    },
 }
 
 #[cfg(test)]
