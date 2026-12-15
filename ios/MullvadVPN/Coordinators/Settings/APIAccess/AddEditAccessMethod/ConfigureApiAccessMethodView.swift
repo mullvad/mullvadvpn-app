@@ -102,6 +102,7 @@ struct ConfigureApiAccessMethodView: View {
                 .buttonStyle(DisabledButtonStyle())
                 .disabled(viewModel.isTesting)
                 .accessibilityLabel(isRootView ? Text("Close") : Text("Back"))
+                .accessibilityIdentifier(isRootView ? nil : .navigationBackButton)
                 .accessibilityHint(Text("Dismisses the current screen"))
             }
             .hideLiquidGlassEffect()
@@ -181,7 +182,9 @@ struct ConfigureApiAccessMethodView: View {
                         viewModel: AccessMethodTypeViewModel(
                             current: $viewModel.accessMethodViewModel.method,
                             list: AccessMethodKind.allUserDefinedKinds
-                        )))
+                        ))
+                )
+                .withCustomBackButton()
             },
             leading: {
                 itemFactory.leading(for: .generic(title: NSLocalizedString("Type", comment: "")))
