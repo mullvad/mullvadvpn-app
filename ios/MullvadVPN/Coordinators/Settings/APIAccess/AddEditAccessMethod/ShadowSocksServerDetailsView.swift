@@ -161,6 +161,7 @@ struct ShadowSocksServerDetailsView: View {
                     ShadowsocksCipherPickerView(
                         viewModel: ShadowsocksCipherPickerViewModel(ciphers: viewModel.ciphers, current: cipherBinding))
                 )
+                .withCustomBackButton()
             },
             leading: {
                 itemFactory.leading(for: .generic(title: NSLocalizedString("Cipher", comment: "")))
