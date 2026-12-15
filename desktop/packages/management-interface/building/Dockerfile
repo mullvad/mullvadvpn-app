@@ -132,7 +132,7 @@ RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
     cp "grpc_node_plugin" "/node-grpc-bindings/bindings-dependencies/grpc_node_plugin" && \
     # 2. Gather all google protobuf files in the bin folder in the
     # grpc-tools package.
-    node "copy_well_known_protos.js" && \
+    bash -c 'node "copy_well_known_protos.js"' && \
     # 3. Copy the "bin" files defined in grpc-tools package.json
     # (grpc-node/packages/node-grpc-bindings/package.json)
     #
