@@ -178,7 +178,7 @@ fn create_or_get_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, dacl: &Acl
 
     // We explicitly deny inherited DACLs. If this SD does not, it's not ours.
     if !control.contains(SecurityDescriptorControl::DaclProtected) {
-        return err("without SE_DACL_PROTECED");
+        return err("without SE_DACL_PROTECTED");
     }
 
     if let Some(actual_dacl) = sd.dacl()
