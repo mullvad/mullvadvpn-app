@@ -28,7 +28,7 @@ fun InformationView(
     content: String,
     modifier: Modifier = Modifier,
     whenMissing: MissingPolicy = MissingPolicy.SHOW_VIEW,
-    maxLines: Int = Int.MAX_VALUE,
+    maxLines: Int = 1,
     fontFamily: FontFamily? = null,
 ) {
     return if (content.isNotEmpty()) {
