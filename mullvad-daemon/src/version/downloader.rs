@@ -150,7 +150,7 @@ pub async fn clear_download_dir() -> Result<()> {
     match fs::remove_dir_all(&download_dir).await {
         Ok(()) => Ok(()),
         Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
-        Err(err) => Err(Error::CreateDownloadDir(err)),
+        Err(err) => Err(Error::RemoveDownloadDir(err)),
     }
 }
 
