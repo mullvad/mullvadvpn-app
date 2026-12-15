@@ -27,5 +27,10 @@
   },
   "scripts": {
     "build": "bash ./scripts/container-run-generate-bindings.sh"
+  },
+  "overrides": {
+    "grpc_tools_node_protoc_ts": {
+      "handlebars": "^4.7.10"
+    }
   }
 }
