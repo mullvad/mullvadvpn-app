@@ -143,11 +143,11 @@ class MockApiRouter {
     private suspend fun handleDeviceListRequest(call: RoutingCall) {
         return cachedPubKeyFromAppUnderTest?.let { cachedKey ->
             val body = JSONArray()
-            devices?.toList()?.forEachIndexed { index, [key, value] ->
+            devices?.toList()?.forEachIndexed { index, (key, value) ->
                 body.put(
                     deviceJson(
-                        id = entry.key,
-                        name = entry.value,
+                        id = key,
+                        name = value,
                         publicKey = cachedKey,
                         creationDate = ZonedDateTime.now().minusDays((index + 1).toLong()),
                     ),
