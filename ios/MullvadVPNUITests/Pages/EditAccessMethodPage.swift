@@ -27,16 +27,6 @@ class EditAccessMethodPage: Page {
         return self
     }
 
-    @discardableResult func tapEnableMethodSwitchIfOff() -> Self {
-        let enableMethodSwitch = app.switches[AccessibilityIdentifier.accessMethodEnableSwitch]
-
-        if enableMethodSwitch.value as? String == "0" {
-            tapEnableMethodSwitch()
-        }
-
-        return self
-    }
-
     @discardableResult func verifyTestStatus(_ status: TestStatus) -> Self {
         switch status {
         case .reachable:
