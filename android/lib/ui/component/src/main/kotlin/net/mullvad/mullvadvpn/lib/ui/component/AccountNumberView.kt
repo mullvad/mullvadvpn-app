@@ -19,5 +19,6 @@ fun AccountNumberView(
         modifier = modifier,
         fontFamily = FontFamily.Monospace,
         whenMissing = MissingPolicy.SHOW_SPINNER,
+        maxLines = Int.MAX_VALUE,
     )
 }
