@@ -95,7 +95,11 @@ import net.mullvad.mullvadvpn.feature.location.api.SelectLocationNavKey
 import net.mullvad.mullvadvpn.feature.location.api.SelectLocationNavResult
 import net.mullvad.mullvadvpn.feature.multihop.api.MultihopNavKey
 import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavKey
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavResult
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCompletePart2NavResult
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingConnectNavResult
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingPart2NavKey
 import net.mullvad.mullvadvpn.feature.serveripoverride.api.ServerIpOverrideNavKey
 import net.mullvad.mullvadvpn.feature.settings.api.SettingsNavKey
 import net.mullvad.mullvadvpn.feature.splittunneling.api.SplitTunnelingNavKey
@@ -174,6 +178,8 @@ private fun PreviewAccountScreen(
             onManageAccountClick = {},
             onChangelogClick = {},
             onDismissChangelogClick = {},
+            onLearnMoreAboutPrivacyClick = {},
+            onDismissOnboardingCompleteClick = {},
             onSettingsClick = {},
             onAccountClick = {},
             onDismissNewDeviceClick = {},
@@ -192,12 +198,8 @@ private fun PreviewAccountScreen(
 @Composable
 fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilityScope) {
     val connectViewModel: ConnectViewModel = koinViewModel()
-
     val state by connectViewModel.uiState.collectAsStateWithLifecycle()
-
     val context = LocalContext.current
-
-    val snackbarHostState = remember { SnackbarHostState() }
 
     val createVpnProfile =
         rememberLauncherForActivityResult(CreateVpnProfile()) {
@@ -214,6 +216,9 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
     val openAccountPage = LocalUriHandler.current.createOpenAccountPageHook()
     val uriHandler = LocalUriHandler.current
     val resources = LocalResources.current
+    val resultStore = LocalResultStore.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
     CollectSideEffectWithLifecycle(
         connectViewModel.uiSideEffect,
         minActiveState = Lifecycle.State.RESUMED,
@@ -300,6 +305,13 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
                     snackbarHostState.showSnackbarImmediately(message = sideEffect.errorMessage)
                 }
 
+            is ConnectViewModel.UiSideEffect.OpenStringResourceUri ->
+                uriHandler.safeOpenUri(resources.getString(sideEffect.uri)).onLeft {
+                    snackbarHostState.showSnackbarImmediately(
+                        message = resources.getString(sideEffect.errorMessage),
+                    )
+                }
+
             ConnectViewModel.UiSideEffect.ShowNotificationPermissionPrompt -> {
                 if (
                     notificationPermissionState != null &&
@@ -309,17 +321,33 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
                     connectViewModel.setHasShownNotificationPrompt()
                 }
             }
+
+            ConnectViewModel.UiSideEffect.CheckShouldStartOnboardingPart2 -> {
+                navigator.navigate(OnboardingCheckShouldStartPart2NavKey)
+            }
+
+            ConnectViewModel.UiSideEffect.StartOnboardingPart2 -> {
+                navigator.navigate(OnboardingPart2NavKey)
+            }
         }
     }
 
-    LocalResultStore.current.consumeResult<SelectLocationNavResult> { result ->
+    resultStore.consumeResult<SelectLocationNavResult> { result ->
         if (result.connect) {
             connectViewModel.onConnectClick()
         }
     }
 
-    LocalResultStore.current.consumeResult<OnboardingConnectNavResult> {
+    resultStore.consumeResult<OnboardingConnectNavResult> {
         connectViewModel.onConnectClick()
+    }
+
+    resultStore.consumeResult<OnboardingCheckShouldStartPart2NavResult> { result ->
+        connectViewModel.setShouldStartOnboardingPart2(result.startOnboarding)
+    }
+
+    resultStore.consumeResult<OnboardingCompletePart2NavResult> {
+        connectViewModel.showOnboardingCompleteNotification()
     }
 
     CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides animatedVisibilityScope) {
@@ -336,6 +364,9 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
             onChangelogClick =
                 dropUnlessResumed { navigator.navigate(ChangelogNavKey(isModal = true)) },
             onDismissChangelogClick = connectViewModel::dismissNewChangelogNotification,
+            onLearnMoreAboutPrivacyClick = connectViewModel::onLearnMoreAboutPrivacyClick,
+            onDismissOnboardingCompleteClick =
+                connectViewModel::dismissOnboardingCompleteNotification,
             onSettingsClick =
                 dropUnlessResumed {
                     if (navigator.screenIsListDetailTargetWidth) {
@@ -382,6 +413,8 @@ fun ConnectScreen(
     onManageAccountClick: () -> Unit,
     onChangelogClick: () -> Unit,
     onDismissChangelogClick: () -> Unit,
+    onLearnMoreAboutPrivacyClick: () -> Unit,
+    onDismissOnboardingCompleteClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onAccountClick: () -> Unit,
     onDismissNewDeviceClick: () -> Unit,
@@ -409,6 +442,8 @@ fun ConnectScreen(
                 onManageAccountClick = onManageAccountClick,
                 onChangelogClick = onChangelogClick,
                 onDismissChangelogClick = onDismissChangelogClick,
+                onLearnMoreAboutPrivacyClick = onLearnMoreAboutPrivacyClick,
+                onDismissOnboardingCompleteClick = onDismissOnboardingCompleteClick,
                 onDismissNewDeviceClick = onDismissNewDeviceClick,
                 onNavigateToFeature = onNavigateToFeature,
                 onClickShowWireguardPortSettings = onClickShowWireguardPortSettings,
@@ -471,6 +506,8 @@ private fun Content(
     onManageAccountClick: () -> Unit,
     onChangelogClick: () -> Unit,
     onDismissChangelogClick: () -> Unit,
+    onLearnMoreAboutPrivacyClick: () -> Unit,
+    onDismissOnboardingCompleteClick: () -> Unit,
     onDismissNewDeviceClick: () -> Unit,
     onNavigateToFeature: (FeatureIndicator) -> Unit,
     onClickShowWireguardPortSettings: () -> Unit,
@@ -533,6 +570,8 @@ private fun Content(
                 onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
                 onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
                 onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+                onClickLearnMoreAboutPrivacy = onLearnMoreAboutPrivacyClick,
+                onClickDismissOnboardingComplete = onDismissOnboardingCompleteClick,
             )
             ConnectionCard(
                 state = state,

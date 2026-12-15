@@ -20,6 +20,9 @@ import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingConnectNavResult
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBottomBar
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingScaffold
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingTitleText
 import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryOutlinedButton
 import net.mullvad.mullvadvpn.lib.ui.designsystem.VariantButton
 import net.mullvad.mullvadvpn.lib.ui.resource.R

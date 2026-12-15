@@ -25,6 +25,7 @@ import net.mullvad.mullvadvpn.feature.home.api.OutOfTimeNavKey
 import net.mullvad.mullvadvpn.feature.home.api.WelcomeNavKey
 import net.mullvad.mullvadvpn.feature.login.api.LoginNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingPart2NavKey
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
 import net.mullvad.mullvadvpn.lib.ui.component.ScaffoldWithTopBar
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
@@ -59,8 +60,11 @@ fun Splash(navigator: Navigator) {
                     WelcomeNavKey(showPasswordManager = false),
                     clearBackStack = true,
                 )
-            is SplashUiSideEffect.NavigateToOnboarding -> {
+            is SplashUiSideEffect.NavigateToOnboardingPart1 -> {
                 navigator.navigate(OnboardingNavKey(it.step), clearBackStack = true)
+            }
+            SplashUiSideEffect.NavigateToOnboardingPart2 -> {
+                navigator.navigate(ConnectNavKey, OnboardingPart2NavKey, clearBackStack = true)
             }
         }
     }

@@ -110,7 +110,7 @@ class SplashViewModelTest {
         // Act, Assert
         splashViewModel.uiSideEffect.test {
             assertEquals(
-                SplashUiSideEffect.NavigateToOnboarding(OnboardingStep.Notifications),
+                SplashUiSideEffect.NavigateToOnboardingPart1(OnboardingStep.Notifications),
                 awaitItem(),
             )
             awaitComplete()
@@ -127,9 +127,23 @@ class SplashViewModelTest {
         // Act, Assert
         splashViewModel.uiSideEffect.test {
             assertEquals(
-                SplashUiSideEffect.NavigateToOnboarding(GoodToKnowStep.GoodToKnow1),
+                SplashUiSideEffect.NavigateToOnboardingPart1(GoodToKnowStep.GoodToKnow1),
                 awaitItem(),
             )
+            awaitComplete()
+        }
+    }
+
+    @Test
+    fun `when onboarding part 2 has started should resume onboarding part 2`() = runTest {
+        // Arrange
+        deviceStateFlow.update { DeviceState.LoggedIn(AccountNumber("11"), mockk()) }
+        every { mockPreferencesRepository.onboardingCheckpoint() } returns
+            flowOf(OnboardingCheckpoint.PART_2_STARTED)
+
+        // Act, Assert
+        splashViewModel.uiSideEffect.test {
+            assertEquals(SplashUiSideEffect.NavigateToOnboardingPart2, awaitItem())
             awaitComplete()
         }
     }

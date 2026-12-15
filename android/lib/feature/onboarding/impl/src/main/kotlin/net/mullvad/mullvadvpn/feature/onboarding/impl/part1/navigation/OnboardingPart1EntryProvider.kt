@@ -13,7 +13,7 @@ import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboarding
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboarding
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectOnboarding
 
-fun EntryProviderScope<NavKey2>.onboardingEntry(navigator: Navigator) {
+fun EntryProviderScope<NavKey2>.onboardingPart1Entry(navigator: Navigator) {
     entry<OnboardingNavKey>(
         metadata = slideInHorizontalTransition(),
     ) { navKey ->

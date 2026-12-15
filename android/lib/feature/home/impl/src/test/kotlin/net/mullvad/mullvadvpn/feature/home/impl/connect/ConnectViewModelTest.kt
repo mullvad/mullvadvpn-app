@@ -14,11 +14,15 @@ import kotlin.collections.emptyList
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.feature.home.impl.connect.notificationbanner.InAppNotificationController
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
@@ -37,6 +41,7 @@ import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.ChangelogRepository
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 import net.mullvad.mullvadvpn.lib.usecase.ConnectionPathUseCase
@@ -45,6 +50,7 @@ import net.mullvad.mullvadvpn.lib.usecase.MultihopGuideMigrationHintUseCase
 import net.mullvad.mullvadvpn.lib.usecase.OutOfTimeUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SelectedLocationTitleUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SystemVpnSettingsAvailableUseCase
+import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -52,6 +58,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
 @ExtendWith(TestCoroutineRule::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class ConnectViewModelTest {
     private lateinit var viewModel: ConnectViewModel
 
@@ -103,6 +110,8 @@ class ConnectViewModelTest {
 
     private val mockMultihopGuideMigrationHintUseCase: MultihopGuideMigrationHintUseCase = mockk()
 
+    private val mockOnboardingCompleteRepository: OnboardingCompleteRepository = mockk()
+
     @BeforeEach
     fun setup() {
         every { mockAccountRepository.accountData } returns accountExpiryState
@@ -131,6 +140,10 @@ class ConnectViewModelTest {
 
         every { mockUserPreferencesRepository.notificationPermissionAsked() } returns flowOf(true)
         coEvery { mockUserPreferencesRepository.setNotificationPermissionAsked() } just Runs
+        coEvery { mockUserPreferencesRepository.setOnboardingCheckpoint(any()) } just Runs
+        // Onboarding part 2 should not be initiated by these tests
+        every { mockUserPreferencesRepository.onboardingCheckpoint() } returns
+            flowOf(OnboardingCheckpoint.COMPLETED)
 
         viewModel =
             ConnectViewModel(
@@ -151,6 +164,7 @@ class ConnectViewModelTest {
                 relayListRepository = mockRelayListRepository,
                 connectionPath = mockConnectionPathUseCase,
                 multihopGuideMigrationHintUseCase = mockMultihopGuideMigrationHintUseCase,
+                onboardingCompleteRepository = mockOnboardingCompleteRepository,
             )
     }
 
@@ -405,5 +419,117 @@ class ConnectViewModelTest {
 
             // Assert
             viewModel.uiSideEffect.test { assertEquals(expectedSideEffect, awaitItem()) }
+        }
+
+    @Test
+    fun `given connected and onboarding part 1 completed uiSideEffect should emit onboarding check after delay`() =
+        runTest {
+            // Arrange
+            every { mockUserPreferencesRepository.onboardingCheckpoint() } returns
+                flowOf(OnboardingCheckpoint.PART_1_COMPLETED)
+            val expectedSideEffect = ConnectViewModel.UiSideEffect.CheckShouldStartOnboardingPart2
+            val sideEffect = async { viewModel.uiSideEffect.first() }
+
+            // Act
+            viewModel.uiState.test {
+                assertEquals(ConnectUiState.INITIAL, awaitItem())
+                tunnelState.value = TunnelState.Connected(mockk(relaxed = true), null, emptyList())
+                cancelAndIgnoreRemainingEvents()
+            }
+            advanceTimeBy(1.seconds)
+            runCurrent()
+
+            // Assert
+            assertEquals(expectedSideEffect, sideEffect.await())
+            coVerify(exactly = 0) { mockUserPreferencesRepository.setOnboardingCheckpoint(any()) }
+        }
+
+    @Test
+    fun `given connected and onboarding already completed uiSideEffect should not emit onboarding check`() =
+        runTest {
+            // Arrange (onboarding checkpoint is COMPLETED by default)
+            viewModel.uiSideEffect.test {
+                viewModel.uiState.test {
+                    assertEquals(ConnectUiState.INITIAL, awaitItem())
+                    tunnelState.value =
+                        TunnelState.Connected(mockk(relaxed = true), null, emptyList())
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                // Act
+                advanceTimeBy(1.seconds)
+                runCurrent()
+
+                // Assert
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `given not connected and onboarding part 1 completed uiSideEffect should not emit onboarding check`() =
+        runTest {
+            // Arrange
+            every { mockUserPreferencesRepository.onboardingCheckpoint() } returns
+                flowOf(OnboardingCheckpoint.PART_1_COMPLETED)
+
+            // Act, Assert
+            viewModel.uiSideEffect.test {
+                viewModel.uiState.test {
+                    assertEquals(ConnectUiState.INITIAL, awaitItem())
+                    cancelAndIgnoreRemainingEvents()
+                }
+
+                advanceTimeBy(1.seconds)
+                runCurrent()
+
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+    @Test
+    fun `when start onboarding part 2 is true should mark part 2 started and emit start onboarding`() =
+        runTest {
+            // Act, Assert
+            viewModel.uiSideEffect.test {
+                viewModel.setShouldStartOnboardingPart2(startOnboarding = true)
+
+                assertIs<ConnectViewModel.UiSideEffect.StartOnboardingPart2>(awaitItem())
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+            coVerify(exactly = 1) {
+                mockUserPreferencesRepository.setOnboardingCheckpoint(
+                    OnboardingCheckpoint.PART_2_STARTED,
+                )
+            }
+            coVerify(exactly = 0) {
+                mockUserPreferencesRepository.setOnboardingCheckpoint(
+                    OnboardingCheckpoint.COMPLETED,
+                )
+            }
+        }
+
+    @Test
+    fun `when start onboarding part 2 is false should complete onboarding without side effect`() =
+        runTest {
+            // Act, Assert
+            viewModel.uiSideEffect.test {
+                viewModel.setShouldStartOnboardingPart2(startOnboarding = false)
+
+                expectNoEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+            coVerify(exactly = 1) {
+                mockUserPreferencesRepository.setOnboardingCheckpoint(
+                    OnboardingCheckpoint.COMPLETED,
+                )
+            }
+            coVerify(exactly = 0) {
+                mockUserPreferencesRepository.setOnboardingCheckpoint(
+                    OnboardingCheckpoint.PART_2_STARTED,
+                )
+            }
         }
 }

@@ -77,6 +77,8 @@ class ConnectScreenTest {
         onClickDismissAndroid16UpgradeWarning: () -> Unit = {},
         onClickShowMultihopMigrationWizard: (MultihopMigrationData) -> Unit = {},
         onClickDismissMigrateMultihopWarning: () -> Unit = {},
+        onLearnMoreAboutPrivacyClick: () -> Unit = {},
+        onDismissOnboardingCompleteClick: () -> Unit = {},
     ) {
         setContentWithTheme {
             ConnectScreen(
@@ -99,6 +101,8 @@ class ConnectScreenTest {
                 onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
                 onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
                 onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+                onLearnMoreAboutPrivacyClick = onLearnMoreAboutPrivacyClick,
+                onDismissOnboardingCompleteClick = onDismissOnboardingCompleteClick,
             )
         }
     }

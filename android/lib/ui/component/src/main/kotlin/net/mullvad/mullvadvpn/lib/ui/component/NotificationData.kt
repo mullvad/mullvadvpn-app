@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -28,12 +29,14 @@ import net.mullvad.mullvadvpn.lib.model.ParameterGenerationError
 import net.mullvad.mullvadvpn.lib.model.StatusLevel
 import net.mullvad.mullvadvpn.lib.ui.component.NotificationMessage.ClickableText
 import net.mullvad.mullvadvpn.lib.ui.component.NotificationMessage.Text
+import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
 
 data class NotificationData(
     val title: AnnotatedString,
     val message: NotificationMessage? = null,
     val statusLevel: StatusLevel,
     val action: NotificationAction? = null,
+    val titleColor: Color? = null,
 ) {
     constructor(
         title: String,
@@ -87,6 +90,8 @@ fun InAppNotification.toNotificationData(
     onClickDismissAndroid16UpgradeWarning: () -> Unit,
     onClickShowMultihopMigrationWizard: (MultihopMigrationData) -> Unit,
     onClickDismissMigrateMultihopWarning: () -> Unit,
+    onClickLearnMoreAboutPrivacy: () -> Unit,
+    onClickDismissOnboardingComplete: () -> Unit,
 ) =
     when (this) {
         is InAppNotification.NewDevice ->
@@ -279,6 +284,43 @@ fun InAppNotification.toNotificationData(
                 statusLevel = statusLevel,
             )
         }
+        InAppNotification.OnboardingAllSet ->
+            NotificationData(
+                title =
+                    AnnotatedString(
+                        stringResource(R.string.onboarding_complete_notification_title),
+                    ),
+                message =
+                    ClickableText(
+                        text =
+                            buildAnnotatedString {
+                                appendLine(
+                                    stringResource(
+                                        id = R.string.onboarding_complete_notification_message,
+                                    ),
+                                )
+                                withStyle(
+                                    SpanStyle(
+                                        textDecoration = TextDecoration.Underline,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold,
+                                    ),
+                                ) {
+                                    append(stringResource(R.string.learn_more_about_privacy))
+                                }
+                            },
+                        onClick = onClickLearnMoreAboutPrivacy,
+                        contentDescription = stringResource(id = R.string.learn_more_about_privacy),
+                    ),
+                statusLevel = statusLevel,
+                titleColor = MaterialTheme.colorScheme.positive,
+                action =
+                    NotificationAction(
+                        Icons.Rounded.Clear,
+                        onClickDismissOnboardingComplete,
+                        stringResource(id = R.string.dismiss),
+                    ),
+            )
     }
 
 @Composable
