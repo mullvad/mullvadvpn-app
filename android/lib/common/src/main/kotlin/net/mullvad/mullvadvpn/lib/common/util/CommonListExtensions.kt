@@ -21,3 +21,5 @@ inline fun <E1, E2, E3, E4, A, B, C, D, E, Z> zipFold(
     } else {
         transformError(a.leftOrNull(), b.leftOrNull(), c.leftOrNull(), d.leftOrNull()).left()
     }
+
+fun <T> Set<T>.toggle(item: T): Set<T> = if (item in this) this - item else this + item

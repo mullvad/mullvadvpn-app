@@ -16,6 +16,12 @@ import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingStep
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBodyText
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBottomBar
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingIllustration
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingInfoIcon
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingScaffold
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingTitleText
 import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_NEXT_BUTTON_TEST_TAG
