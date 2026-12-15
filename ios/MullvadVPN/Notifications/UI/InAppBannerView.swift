@@ -16,13 +16,20 @@ import SwiftUI
 struct InAppBannerView: View {
     
     enum TrailingItem {
-        case close
+        case close((() -> Void)?)
     }
     
     var title: String
     var message: AttributedString
     var style: NotificationBannerStyle = .error
     var trailingItem: TrailingItem?
+    var onTap: (()->Void)?
+    
+    private var tap: some Gesture {
+        TapGesture(count:1).onEnded { _ in
+            self.onTap?()
+        }
+    }
 
     var body: some View {
         HStack {
@@ -33,6 +40,7 @@ struct InAppBannerView: View {
         }
         .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .background(BlurView(style: .dark))
+        .gesture(tap)
     }
     
     @ViewBuilder
@@ -65,12 +73,28 @@ struct InAppBannerView: View {
     
     func trailingView(for item: TrailingItem) -> some View {
         switch item {
-        case .close:
+        case .close(let handler):
             VStack {
-                ResizableImageView(image: Image.mullvadIconClose)
-                    .frame(width: 18, height: 18)
+                Button {
+                    handler?()
+                } label: {
+                    ResizableImageView(image: Image.mullvadIconClose)
+                        .frame(width: 18, height: 18)
+                }
             }
         }
+    }
+    
+    static func fromNotification(_ notification: InAppNotificationDescriptor) -> InAppBannerView {
+        InAppBannerView(
+            title: notification.title,
+            message: AttributedString(notification.body),
+            style: notification.style,
+            // assumption: all actions are a close button with a handler.
+            // If other buttons are brought in, this will need to be extended.
+            trailingItem: notification.button.map { .close($0.handler) },
+            onTap: notification.tapAction.flatMap { $0.handler }
+        )
     }
 }
 
@@ -93,6 +117,7 @@ private extension NotificationBannerStyle {
         title: "TITLE",
         message: "Some kind of error occurred, please proceed to fix this.",
         style: .error,
-        trailingItem: .close
+        trailingItem: .close({ print("Close!") }),
+        onTap: { print("Tap!") }
     )
 }
