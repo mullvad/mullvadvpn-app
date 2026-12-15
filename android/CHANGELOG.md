@@ -21,6 +21,13 @@ Line wrap the file at 100 chars.                                              Th
 * **Fixed**: for any bug fixes.
 * **Security**: in case of vulnerabilities.
 
+## [android/2026.14] - 2026-12-15
+### Fixed
+- Fix a regression where rate-limited login attempts incorrectly showed the “Too many devices”
+  screen instead of the rate-limit message.
+- Fix an issue where the account number could get cut off on small screens.
+
+
 ## [android/2026.13] - 2026-12-03
 ### Fixed
 - Fix list sorting by only respecting locale for languages with existing translations.
