@@ -105,7 +105,9 @@ struct ListAccessMethodView: View {
                         viewModel: factory.makeEditMethodViewModel(for: item.persistentMethod),
                         editAccessMethodViewModel: factory.makeConfigureAccessMethodViewModel(
                             for: item.persistentMethod, defaultCipher: viewModel.defaultCipher)
-                    ))
+                    )
+                )
+                .withCustomBackButton()
             },
             leading: {
                 if let detail = item.detail, !detail.isEmpty {
