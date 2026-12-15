@@ -200,14 +200,4 @@ class ConnectivityTests: LoggedOutUITestCase {
                 .tapBackButton()
         }
     }
-
-    /// Toggle enabled switch for all existing access methods if the switch is in off state. It is a precondition that the app is currently showing API access view.
-    private func toggleAllAccessMethodsEnabledSwitchesIfOff() {
-        for cell in APIAccessPage(app).getAccessMethodCells() {
-            cell.tap()
-            EditAccessMethodPage(app)
-                .tapEnableMethodSwitchIfOff()
-                .tapBackButton()
-        }
-    }
 }
