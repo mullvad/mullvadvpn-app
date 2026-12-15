@@ -1,17 +1,23 @@
 package net.mullvad.mullvadvpn.feature.home.impl.connect
 
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,14 +41,17 @@ import net.mullvad.mullvadvpn.lib.repository.ChangelogRepository
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 import net.mullvad.mullvadvpn.lib.repository.NewDeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
+import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.usecase.ConnectionPathUseCase
 import net.mullvad.mullvadvpn.lib.usecase.LastKnownLocationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.MultihopGuideMigrationHintUseCase
 import net.mullvad.mullvadvpn.lib.usecase.OutOfTimeUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SelectedLocationTitleUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SystemVpnSettingsAvailableUseCase
+import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 @Suppress("LongParameterList", "TooManyFunctions")
@@ -64,8 +73,10 @@ class ConnectViewModel(
     isPlayBuild: Boolean,
     private val resolveAppListing: ResolveAppListingUseCase,
     multihopGuideMigrationHintUseCase: MultihopGuideMigrationHintUseCase,
+    private val onboardingCompleteRepository: OnboardingCompleteRepository,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<UiSideEffect>()
+    private var initiateOnboardingJob: Job? = null
 
     val uiSideEffect =
         merge(
@@ -81,7 +92,7 @@ class ConnectViewModel(
                 relayListRepository.relayList,
                 selectedLocationTitleUseCase(),
                 inAppNotificationController.notifications,
-                connectionProxy.tunnelState.withPrev(),
+                connectionProxy.tunnelState.onEach(::checkInitiateOnboarding).withPrev(),
                 lastKnownLocationUseCase.lastKnownDisconnectedLocation,
                 accountRepository.accountData,
                 deviceRepository.deviceState.map { it?.displayName() },
@@ -144,6 +155,24 @@ class ConnectViewModel(
         viewModelScope.launch {
             if (paymentUseCase.verifyPurchases().getOrNull() is VerificationResult.Success) {
                 accountRepository.fetchAccountData()
+            }
+        }
+    }
+
+    suspend fun checkInitiateOnboarding(tunnelState: TunnelState) {
+        if (initiateOnboardingJob?.isActive == true) return
+
+        if (
+            tunnelState is TunnelState.Connected &&
+                userPreferencesRepository.onboardingCheckpoint().first() ==
+                    OnboardingCheckpoint.PART_1_COMPLETED
+        ) {
+            initiateOnboardingJob = viewModelScope.launch {
+                delay(1.seconds)
+                _uiSideEffect.send(UiSideEffect.StartOnboardingPart2)
+                userPreferencesRepository.setOnboardingCheckpoint(
+                    OnboardingCheckpoint.PART_2_STARTED,
+                )
             }
         }
     }
@@ -233,6 +262,23 @@ class ConnectViewModel(
         userPreferencesRepository.setHasDismissedMultihopMigrationGuideBanner()
     }
 
+    fun showOnboardingCompleteNotification() {
+        onboardingCompleteRepository.showOnboardingAllSetNotification()
+    }
+
+    fun dismissOnboardingCompleteNotification() {
+        onboardingCompleteRepository.dismissOnboardingAllSetNotification()
+    }
+
+    fun onLearnMoreAboutPrivacyClick() = viewModelScope.launch {
+        _uiSideEffect.send(
+            UiSideEffect.OpenStringResourceUri(
+                uri = R.string.learn_more_about_privacy_url,
+                errorMessage = R.string.error_occurred,
+            ),
+        )
+    }
+
     fun setHasShownNotificationPrompt() = viewModelScope.launch {
         userPreferencesRepository.setNotificationPermissionAsked()
     }
@@ -258,6 +304,11 @@ class ConnectViewModel(
 
         data class OpenUri(val uri: Uri, val errorMessage: String) : UiSideEffect
 
+        data class OpenStringResourceUri(
+            @StringRes val uri: Int,
+            @StringRes val errorMessage: Int,
+        ) : UiSideEffect
+
         data object RevokedDevice : UiSideEffect
 
         data class NotPrepared(val prepareError: PrepareError) : UiSideEffect
@@ -269,5 +320,7 @@ class ConnectViewModel(
         }
 
         data object ShowNotificationPermissionPrompt : UiSideEffect
+
+        data object StartOnboardingPart2 : UiSideEffect
     }
 }

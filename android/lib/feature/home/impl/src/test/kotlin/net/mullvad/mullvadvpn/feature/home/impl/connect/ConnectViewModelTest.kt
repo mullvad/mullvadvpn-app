@@ -37,6 +37,7 @@ import net.mullvad.mullvadvpn.lib.repository.AccountRepository
 import net.mullvad.mullvadvpn.lib.repository.ChangelogRepository
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 import net.mullvad.mullvadvpn.lib.usecase.ConnectionPathUseCase
@@ -45,6 +46,7 @@ import net.mullvad.mullvadvpn.lib.usecase.MultihopGuideMigrationHintUseCase
 import net.mullvad.mullvadvpn.lib.usecase.OutOfTimeUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SelectedLocationTitleUseCase
 import net.mullvad.mullvadvpn.lib.usecase.SystemVpnSettingsAvailableUseCase
+import net.mullvad.mullvadvpn.lib.userpreferences.OnboardingCheckpoint
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -103,6 +105,8 @@ class ConnectViewModelTest {
 
     private val mockMultihopGuideMigrationHintUseCase: MultihopGuideMigrationHintUseCase = mockk()
 
+    private val mockOnboardingCompleteRepository: OnboardingCompleteRepository = mockk()
+
     @BeforeEach
     fun setup() {
         every { mockAccountRepository.accountData } returns accountExpiryState
@@ -131,6 +135,9 @@ class ConnectViewModelTest {
 
         every { mockUserPreferencesRepository.notificationPermissionAsked() } returns flowOf(true)
         coEvery { mockUserPreferencesRepository.setNotificationPermissionAsked() } just Runs
+        // Onboarding part 2 should not be initiated by these tests
+        every { mockUserPreferencesRepository.onboardingCheckpoint() } returns
+            flowOf(OnboardingCheckpoint.COMPLETED)
 
         viewModel =
             ConnectViewModel(
@@ -151,6 +158,7 @@ class ConnectViewModelTest {
                 relayListRepository = mockRelayListRepository,
                 connectionPath = mockConnectionPathUseCase,
                 multihopGuideMigrationHintUseCase = mockMultihopGuideMigrationHintUseCase,
+                onboardingCompleteRepository = mockOnboardingCompleteRepository,
             )
     }
 

@@ -13,6 +13,11 @@ sealed interface InAppNotification {
     val statusLevel: StatusLevel
     val priority: Long
 
+    data object OnboardingAllSet : InAppNotification {
+        override val statusLevel = StatusLevel.Info
+        override val priority: Long = 1008
+    }
+
     data class MultihopMigrationBlocked(val splitFilterMigration: SplitFilterMigration) :
         InAppNotification {
         override val statusLevel = StatusLevel.Error

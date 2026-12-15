@@ -26,6 +26,12 @@ import com.google.accompanist.permissions.rememberPermissionState
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBodyText
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBottomBar
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingIllustration
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingInfoIcon
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingScaffold
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingTitleText
 import net.mullvad.mullvadvpn.lib.common.util.openAppInfoNotificationSettings
 import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryOutlinedButton

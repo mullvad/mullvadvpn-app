@@ -17,6 +17,7 @@
     <string name="local_network_sharing_ip_ranges" translatable="false">10.0.0.0/8\n172.16.0.0/12\n192.168.0.0/16\n169.254.0.0/16\nfe80::/10\nfc00::/7</string>
     <string name="daita" translatable="false">DAITA</string>
     <string name="daita_full" translatable="false">Defence against AI-guided Traffic Analysis</string>
+    <string name="daita_full_parens" translatable="false">Defence against AI-guided Traffic Analysis (DAITA)</string>
     <string name="support_email" translatable="false">support@mullvadvpn.net</string>
     <string name="support_email_subject" translatable="false">Mullvad VPN App %s Android %s (%d) - %s %s</string>
     <string name="app_name_game" translatable="false">Whack-a-mole</string>
@@ -27,4 +28,6 @@
     <string name="formatted_size_mb" translatable="false">%.1fMB</string>
     <string name="formatted_size_kb" translatable="false">%.1fKB</string>
     <string name="formatted_size_b" translatable="false">%.1fB</string>
+    <string name="learn_more_about_privacy_url" translatable="false">https://mullvad.net/en/why-privacy-matters</string>
+    <string name="onboarding_info_daita_blog_post_url" translatable="false">https://mullvad.net/en/blog/introducing-defense-against-ai-guided-traffic-analysis-daita</string>
 </resources>

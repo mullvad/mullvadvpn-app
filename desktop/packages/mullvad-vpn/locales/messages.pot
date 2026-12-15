@@ -3602,6 +3602,9 @@ msgstr ""
 msgid "<b>You will lose access to this account on all devices.</b>"
 msgstr ""
 
+msgid "A balance between privacy and performance."
+msgstr ""
+
 msgid "API reachable, adding method..."
 msgstr ""
 
@@ -3659,7 +3662,13 @@ msgstr ""
 msgid "Adding method..."
 msgstr ""
 
+msgid "Additional privacy measures that negatively impacts power usage, data usage and connection speed."
+msgstr ""
+
 msgid "Address"
+msgstr ""
+
+msgid "Ads on websites and in apps will be blocked from loading. This might leave empty spaces or cause layout issues where ads normally appear."
 msgstr ""
 
 msgid "Advanced feature"
@@ -3690,6 +3699,9 @@ msgid "Always-on VPN assigned to other VPN"
 msgstr ""
 
 msgid "An entry server is currently selected automatically when needed to ensure a working connection. To manually select an entry server, please switch multihop mode to “Always”."
+msgstr ""
+
+msgid "An error occurred while saving your settings. Please try again."
 msgstr ""
 
 msgid "Android 16 has a known issue. Please restart your device and try again. To learn more,"
@@ -3734,10 +3746,31 @@ msgstr ""
 msgid "Automatically connect on device start-up."
 msgstr ""
 
+msgid "Better performance"
+msgstr ""
+
+msgid "Better privacy"
+msgstr ""
+
+msgid "Better privacy,\\nlower performance"
+msgstr ""
+
 msgid "Blocking internet (device offline)"
 msgstr ""
 
 msgid "Blocking..."
+msgstr ""
+
+msgid "Blocks access to adult sites and apps. When trying to access them, you might get an error instead."
+msgstr ""
+
+msgid "Blocks access to gambling sites and apps. When trying to access them, you might get an error instead."
+msgstr ""
+
+msgid "Blocks access to social media sites and apps. When trying to access them, you might get an error instead."
+msgstr ""
+
+msgid "Blocks different categories of content from being reachable or shown on your device using DNS."
 msgstr ""
 
 msgid "Browser"
@@ -3747,6 +3780,9 @@ msgid "By attaching your account token it links this report to your account, whi
 msgstr ""
 
 msgid "By checking this box I agree to the risks involved with deleting my account"
+msgstr ""
+
+msgid "Can cause issues on certain websites, services and apps."
 msgstr ""
 
 msgid "Can’t connect?"
@@ -3780,6 +3816,9 @@ msgid "Connect to a different network"
 msgstr ""
 
 msgid "Connected server"
+msgstr ""
+
+msgid "Connected successfully!"
 msgstr ""
 
 msgid "Connecting..."
@@ -3857,6 +3896,9 @@ msgstr ""
 msgid "Disable multihop"
 msgstr ""
 
+msgid "Disabled"
+msgstr ""
+
 msgid "Discard"
 msgstr ""
 
@@ -3870,6 +3912,9 @@ msgid "Disconnecting..."
 msgstr ""
 
 msgid "Dismiss"
+msgstr ""
+
+msgid "Domains known to distribute malware will be blocked from contacting your device.\\n\\nWarning: The malware blocker is not an anti-virus and should not be treated as such, it’s just an extra layer of protection."
 msgstr ""
 
 msgid "Edit %s"
@@ -3903,6 +3948,9 @@ msgid "Enable notifications"
 msgstr ""
 
 msgid "Enable this for services such as file sharing, printing, media streaming, and device discovery to work while connected to the VPN."
+msgstr ""
+
+msgid "Enabled"
 msgstr ""
 
 msgid "Endpoint"
@@ -3962,6 +4010,9 @@ msgstr ""
 msgid "For details, please see our %s."
 msgstr ""
 
+msgid "For details, please see our blog post"
+msgstr ""
+
 msgid "For the VPN to connect automatically on device startup, the app must have VPN permissions. You can grant these by clicking “Connect” in the map view and selecting “OK” if prompted. Additionally, ensure the app is installed on the internal storage by checking the storage information in the app details in system settings."
 msgstr ""
 
@@ -3978,6 +4029,9 @@ msgid "Go to VPN settings"
 msgstr ""
 
 msgid "Going to login will unblock the internet on this device."
+msgstr ""
+
+msgid "Good privacy,\\ngood performance"
 msgstr ""
 
 msgid "Good to know:\\nBlocked content"
@@ -4001,6 +4055,9 @@ msgstr ""
 msgid "Hide text"
 msgstr ""
 
+msgid "Hides patterns in your encrypted VPN traffic to protect against sophisticated AI-guided traffic analysis."
+msgstr ""
+
 msgid "How it works"
 msgstr ""
 
@@ -4017,6 +4074,9 @@ msgid "If the icon and title is still not changed after the app has closed, plea
 msgstr ""
 
 msgid "If these steps don’t work, please send an email to support using the button below. It will automatically attach the logs which have been anonymized."
+msgstr ""
+
+msgid "If you enable this setting, you’ll be able to do those things again."
 msgstr ""
 
 msgid "If you have any issues"
@@ -4073,6 +4133,12 @@ msgstr ""
 msgid "Later"
 msgstr ""
 
+msgid "Learn more about DAITA"
+msgstr ""
+
+msgid "Learn more about privacy"
+msgstr ""
+
 msgid "Less than a day left on this account"
 msgstr ""
 
@@ -4119,6 +4185,9 @@ msgid "Multihop routes your traffic into one WireGuard server and out another, m
 msgstr ""
 
 msgid "Multihop when needed"
+msgstr ""
+
+msgid "Multihopping reduces connection speed."
 msgstr ""
 
 msgid "Name cannot be empty"
@@ -4193,6 +4262,9 @@ msgstr ""
 msgid "Open app details"
 msgstr ""
 
+msgid "Our recommended settings for most people.\\n\\nIncludes local network sharing, content blocking, multihop, and startup options."
+msgstr ""
+
 msgid "Overrides active"
 msgstr ""
 
@@ -4259,6 +4331,9 @@ msgstr ""
 msgid "Prevents the device from contacting certain domains or websites known for distributing ads, malware, trackers and more."
 msgstr ""
 
+msgid "Previous"
+msgstr ""
+
 msgid "Privacy policy"
 msgstr ""
 
@@ -4275,6 +4350,9 @@ msgid "Ready to connect?"
 msgstr ""
 
 msgid "Recents disabled and history cleared"
+msgstr ""
+
+msgid "Recommended"
 msgstr ""
 
 msgid "Recursion limit"
@@ -4305,6 +4383,9 @@ msgid "Resolve connection issues"
 msgstr ""
 
 msgid "Restart your device"
+msgstr ""
+
+msgid "Routes your traffic through two servers to make it harder to track."
 msgstr ""
 
 msgid "Routing traffic incorrectly might expose your data, or stop the VPN from working. Proceed with caution."
@@ -4346,6 +4427,9 @@ msgstr ""
 msgid "Settings Migrated"
 msgstr ""
 
+msgid "Settings for people who, for example, spend time in authoritarian countries, engage in human rights issues, journalism, activism or are targeted by surveillance.\\n\\nIncludes local network sharing, multihop, content blocking, startup options and protection against: traffic analysis, accidental data leaks and online tracking."
+msgstr ""
+
 msgid "Share…"
 msgstr ""
 
@@ -4367,13 +4451,25 @@ msgstr ""
 msgid "Shows reminders when the account time is about to expire"
 msgstr ""
 
+msgid "Significantly increases energy and data usage.\\nCan slow connection."
+msgstr ""
+
 msgid "Skip"
+msgstr ""
+
+msgid "Skip setup"
+msgstr ""
+
+msgid "Skipping setup will discard all your selected settings and use default settings instead."
 msgstr ""
 
 msgid "Some apps, including many banking apps, block VPN traffic. You can use the Split tunneling feature to have these apps connect outside the VPN. This way you don’t have to disconnect the VPN."
 msgstr ""
 
 msgid "Something went wrong while verifying your purchase. Please contact support."
+msgstr ""
+
+msgid "Start"
 msgstr ""
 
 msgid "Submit"
@@ -4451,6 +4547,9 @@ msgstr ""
 msgid "This device’s name: <b>%1s</b>"
 msgstr ""
 
+msgid "This disables VPN protection on your Wi-Fi/local network. Avoid using it on public or untrusted networks."
+msgstr ""
+
 msgid "This field is required"
 msgstr ""
 
@@ -4497,6 +4596,9 @@ msgid "Toggle VPN"
 msgstr ""
 
 msgid "Too many attempts, please try again later"
+msgstr ""
+
+msgid "Trackers will be blocked from contacting your device. Trackers collect data about your online activities and build profiles of you; what websites and apps you use, how you interact with them and what products you look at."
 msgstr ""
 
 msgid "Turn off Private DNS in %s as it might interfere with Mullvad’s DNS settings."
@@ -4562,6 +4664,9 @@ msgstr ""
 msgid "Using Multihop with a custom WireGuard tunnel might result in connection instability"
 msgstr ""
 
+msgid "Using a VPN will prevent your device from connecting to other devices on your Wi-Fi/local network. This means you won’t be able to do things like cast your phone to the TV, print, stream media between devices, or use Quick Share."
+msgstr ""
+
 msgid "VPN Settings not available on device"
 msgstr ""
 
@@ -4596,6 +4701,9 @@ msgid "Verifying purchase..."
 msgstr ""
 
 msgid "Verifying voucher…"
+msgstr ""
+
+msgid "Visit our website to pick up other privacy-friendly habits and tools."
 msgstr ""
 
 msgid "Voucher code is too short"
@@ -4634,13 +4742,22 @@ msgstr ""
 msgid "We’ll never send you any ads or tips."
 msgstr ""
 
+msgid "What settings do you prefer?"
+msgstr ""
+
 msgid "When multihop is set to “Always” or “Never” you must manually select a DAITA server."
 msgstr ""
 
 msgid "When multihop is set to “When needed” the app might use an additional server to make sure you connect to your selected location using DAITA."
 msgstr ""
 
+msgid "When you connect to the internet through a VPN your IP address is masked, and your traffic is encrypted and hidden from your internet service provider.\\n\\nWhen you visit a website your device and the site exchanges network packets. This means any malicious observer having access to your internet service provider can attempt to track the sites you visit or identify whom you communicate with.\\n\\nDAITA uses extra cover traffic to resist traffic analysis, resulting in increased data and energy usage."
+msgstr ""
+
 msgid "WireGuard port"
+msgstr ""
+
+msgid "Would you like to set up your device settings?"
 msgstr ""
 
 msgid "Yes, log out device"
@@ -4689,6 +4806,9 @@ msgid "Your multihop setting was migrated from “Off” to “When needed”"
 msgstr ""
 
 msgid "Your multihop setting was migrated from “On” to “Always”"
+msgstr ""
+
+msgid "You’re all set"
 msgstr ""
 
 msgid "\"%s\" was created"
