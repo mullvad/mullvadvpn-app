@@ -12,7 +12,7 @@ use std::{
     net::{IpAddr, SocketAddr},
     str::FromStr,
 };
-use vec1::Vec1;
+use vec1::{Vec1, vec1};
 
 pub mod ipnetwork_sub;
 pub mod obfuscation;
@@ -84,23 +84,23 @@ impl fmt::Display for ObfuscationType {
 }
 
 pub trait ObfuscationInfo {
-    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint>;
+    fn get_endpoints(&self) -> Vec1<ObfuscationEndpoint>;
 }
 
 impl ObfuscationInfo for ObfuscationMultiplexer {
-    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint> {
-        self.0.clone().into()
+    fn get_endpoints(&self) -> Vec1<ObfuscationEndpoint> {
+        self.0.clone()
     }
 }
 
 impl ObfuscationInfo for ObfuscationEndpoint {
-    fn get_endpoints(&self) -> Vec<ObfuscationEndpoint> {
-        vec![self.clone()]
+    fn get_endpoints(&self) -> Vec1<ObfuscationEndpoint> {
+        vec1![self.clone()]
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename = "obfuscation_info")]
+#[serde(rename = "obfuscation_multiplexer")]
 pub struct ObfuscationMultiplexer(pub Vec1<ObfuscationEndpoint>);
 
 impl ObfuscationMultiplexer {

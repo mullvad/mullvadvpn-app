@@ -62,7 +62,7 @@ impl Keys {
 
 impl Settings {
     /// The overhead (in bytes) that this transport adds on top the WireGuard packet.
-    /// For LWO, this is just the size of the IP and UDP/TCP headers.
+    /// For LWO, this is just the size of the IP and UDP headers.
     pub fn packet_overhead(&self) -> u16 {
         ip_udp_overhead(self.server_addr.ip())
     }

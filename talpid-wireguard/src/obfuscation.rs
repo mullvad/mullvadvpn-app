@@ -25,7 +25,7 @@ use tunnel_obfuscation::{
 pub use tunnel_obfuscation::gotatun_transport::RunningObfuscation;
 use vec1::Vec1;
 
-/// Settings for the local socket obfuscator to run: either a single obfuscator or a multiplexer.
+/// Settings for the obfuscation transports used in the connecting state.
 #[derive(Debug, Clone)]
 pub struct ObfuscationSettings {
     transports: Vec1<tunnel_obfuscation::multiplexer::Transport>,

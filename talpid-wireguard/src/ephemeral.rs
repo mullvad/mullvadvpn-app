@@ -141,7 +141,10 @@ pub fn negotiation_config(
         config_service_ip: connection.ipv4_gateway,
         relays: relays(connection),
         // Return LWO v2 timer params, if it's the _only_ transport.
-        ingress_timer_params: obfuscation.iter().find_map(timer_params_if_lwo_v2),
+        ingress_timer_params: match obfuscation.as_slice() {
+            [config] => timer_params_if_lwo_v2(config),
+            _ => None,
+        },
         // A stalled exchange is caught by the TCP timeout.
         timeout: None,
         handshake_timeout,

@@ -1066,10 +1066,6 @@ async fn connect_to_ingress(
         &params.obfuscation,
         route_mtu,
     );
-    let negotiables = Negotiables {
-        post_quantum: params.options.quantum_resistant,
-        daita: params.options.daita,
-    };
 
     let (mut obfuscation, session) = match settings.transports() {
         // Plain WireGuard without obfuscation, don't invoke multiplexer
@@ -1082,6 +1078,7 @@ async fn connect_to_ingress(
             (obfuscation, None)
         }
         // Multiplex over multiple transports. Note: is guaranteed to be two or more as transports is a `Vec1`
+        // and the previous two match arms handle the single transport case.
         transports => {
             let (selected_obf, session) = obfuscation::run_multiplexer(
                 &negotiation_config,
@@ -1099,6 +1096,10 @@ async fn connect_to_ingress(
         }
     };
 
+    let negotiables = Negotiables {
+        post_quantum: params.options.quantum_resistant,
+        daita: params.options.daita,
+    };
     let negotiated_peers = if negotiables.should_negotiate() {
         let session = match session {
             Some(session) => session,
@@ -1288,9 +1289,9 @@ async fn get_route_mtu(
     params: &TunnelParameters,
     route_manager: &talpid_routing::RouteManagerHandle,
 ) -> u16 {
-    // NOTE: The IP chosen here is not really important, it's only used to find the physical
-    // interface that the route to the peer goes through. This interface should be the same for
-    // every IP in the multiplexer, so the MTU should be appropriate for all of them.
+    // NOTE: The IP chosen here is only used to find the physical interface that the
+    // route to the peer goes through. The resulting MTU should be appropriate for the
+    // multiplexer, assuming all of its public IP addresses use the same default route/interface".
     route_manager
         .get_mtu_for_route(params.obfuscation.first().endpoint().address.ip())
         .await
