@@ -126,48 +126,53 @@ fn obfuscation_type(settings: &tunnel_obfuscation::Settings) -> ObfuscationType 
 pub fn transport_settings(
     params: &TunnelParameters,
 ) -> Result<Vec<Transport>, ObfuscationProxyError> {
-    let ingress_endpoint = params.ingress_peer().endpoint;
-
     let mut transports = Vec::new();
     for obfuscation in &params.transports {
         let settings = match &obfuscation {
             ObfuscationParameters::Direct { endpoint } => Transport::Direct(*endpoint),
-            ObfuscationParameters::UdpOverTcp => Transport::Obfuscated(
-                tunnel_obfuscation::Settings::Udp2Tcp(tunnel_obfuscation::udp2tcp::Settings {
-                    peer: ingress_endpoint,
-                }),
-            ),
-            ObfuscationParameters::Shadowsocks => {
-                let wg_ep = localhost_wg_endpoint(ingress_endpoint);
+            ObfuscationParameters::UdpOverTcp { endpoint } => {
+                Transport::Obfuscated(tunnel_obfuscation::Settings::Udp2Tcp(
+                    tunnel_obfuscation::udp2tcp::Settings { peer: *endpoint },
+                ))
+            }
+            ObfuscationParameters::Shadowsocks { endpoint } => {
+                let wg_ep = localhost_wg_endpoint(*endpoint);
                 Transport::Obfuscated(tunnel_obfuscation::Settings::Shadowsocks(
                     tunnel_obfuscation::shadowsocks::Settings {
-                        shadowsocks_endpoint: ingress_endpoint,
+                        shadowsocks_endpoint: *endpoint,
                         wireguard_endpoint: wg_ep,
                     },
                 ))
             }
-            ObfuscationParameters::Quic { hostname, token } => {
-                let wg_ep = localhost_wg_endpoint(ingress_endpoint);
+            ObfuscationParameters::Quic {
+                endpoint,
+                hostname,
+                token,
+            } => {
+                let wg_ep = localhost_wg_endpoint(*endpoint);
                 let token = token
                     .parse::<tunnel_obfuscation::quic::AuthToken>()
                     .map_err(ObfuscationProxyError::InvalidQuicToken)?;
                 Transport::Obfuscated(tunnel_obfuscation::Settings::Quic(
                     tunnel_obfuscation::quic::Settings::new(
-                        ingress_endpoint,
+                        *endpoint,
                         hostname.clone(),
                         token,
                         wg_ep,
                     ),
                 ))
             }
-            ObfuscationParameters::Lwo { server_public_key } => {
+            ObfuscationParameters::Lwo {
+                endpoint,
+                server_public_key,
+            } => {
                 // Placeholder client key: every user of these settings overrides it with the key
                 // of the device the obfuscation is for, via `with_client_public_key`.
                 let device_public_key =
                     gotatun::x25519::PublicKey::from(&StaticSecret::from(params.private_key));
                 Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(
                     tunnel_obfuscation::lwo::Settings {
-                        server_addr: ingress_endpoint,
+                        server_addr: *endpoint,
                         client_public_key: talpid_types::net::wireguard::PublicKey::from(
                             device_public_key.to_bytes(),
                         )
