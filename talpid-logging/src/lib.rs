@@ -87,11 +87,12 @@ impl LogFile {
         )
     }
 
-    fn new_file_name(basename: PathBuf, index: i32) -> PathBuf {
+    fn new_file_name(mut basename: PathBuf, index: i32) -> PathBuf {
         if index == { 0 } {
             basename
         } else {
-            basename.with_extension(index.to_string())
+            basename.add_extension(index.to_string());
+            basename
         }
     }
 }
