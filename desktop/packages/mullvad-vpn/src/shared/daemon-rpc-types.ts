@@ -17,7 +17,12 @@ export interface IAccountData {
 
 export type AccountDataError = {
   type: 'error';
-  error: 'invalid-account' | 'too-many-devices' | 'list-devices' | 'communication';
+  error:
+    | 'invalid-account'
+    | 'too-many-devices'
+    | 'too-many-requests'
+    | 'list-devices'
+    | 'communication';
 };
 
 export type AccountDataResponse = ({ type: 'success' } & IAccountData) | AccountDataError;
