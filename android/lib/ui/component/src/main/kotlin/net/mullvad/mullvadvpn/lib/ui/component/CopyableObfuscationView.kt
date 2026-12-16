@@ -1,8 +1,6 @@
 package net.mullvad.mullvadvpn.lib.ui.component
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Visibility
@@ -11,7 +9,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,10 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.tooling.preview.Preview
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
 
 @Preview
@@ -32,28 +27,6 @@ private fun PreviewCopyableObfuscationView() {
     AppTheme {
         Surface {
             CopyableObfuscationView("1111222233334444", {}, modifier = Modifier.fillMaxWidth())
-        }
-    }
-}
-
-@Preview
-@Composable
-private fun PreviewCopyAnimatedIconButtonWithLeadingContent() {
-    AppTheme {
-        Surface {
-            CopyAnimatedIconButton(
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = Dimens.smallPadding),
-                onClick = {},
-            ) {
-                Text(
-                    modifier = Modifier.weight(1f),
-                    text = "1234 1234 1234 1234",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-            }
         }
     }
 }
@@ -91,9 +64,7 @@ fun CopyableObfuscationView(
 @Composable
 fun CopyAnimatedIconButton(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues? = null,
     onClick: () -> Unit,
-    content: (@Composable RowScope.() -> Unit)? = null,
 ) {
     AnimatedIconButton(
         modifier = modifier,
@@ -103,8 +74,22 @@ fun CopyAnimatedIconButton(
         secondaryIconTint = MaterialTheme.colorScheme.positive,
         isToggleButton = false,
         contentDescription = stringResource(id = R.string.copy_account_number),
-        contentPadding = contentPadding,
         onClick = onClick,
-        content = content,
+    )
+}
+
+@Composable
+fun CopyAnimatedIcon(
+    modifier: Modifier = Modifier,
+    state: AnimatedIconState,
+) {
+    AnimatedIcon(
+        modifier = modifier,
+        state = state,
+        defaultIcon = Icons.Rounded.ContentCopy,
+        secondaryIcon = Icons.Rounded.Check,
+        defaultIconTint = MaterialTheme.colorScheme.onSurface,
+        secondaryIconTint = MaterialTheme.colorScheme.positive,
+        contentDescription = stringResource(id = R.string.copy_account_number),
     )
 }

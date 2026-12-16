@@ -1,8 +1,9 @@
 package net.mullvad.mullvadvpn.feature.home.impl.welcome
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +17,12 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -39,6 +44,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import co.touchlab.kermit.Logger
+import kotlinx.coroutines.delay
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.account.api.AccountNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
@@ -50,7 +56,9 @@ import net.mullvad.mullvadvpn.lib.common.compose.createCopyToClipboardHandle
 import net.mullvad.mullvadvpn.lib.common.compose.createOpenAccountPageHook
 import net.mullvad.mullvadvpn.lib.common.compose.showSnackbarImmediately
 import net.mullvad.mullvadvpn.lib.common.util.groupWithSpaces
-import net.mullvad.mullvadvpn.lib.ui.component.CopyAnimatedIconButton
+import net.mullvad.mullvadvpn.lib.ui.component.AnimatedIconButtonDefaults
+import net.mullvad.mullvadvpn.lib.ui.component.AnimatedIconState
+import net.mullvad.mullvadvpn.lib.ui.component.CopyAnimatedIcon
 import net.mullvad.mullvadvpn.lib.ui.component.ScaffoldWithTopBar
 import net.mullvad.mullvadvpn.lib.ui.component.drawVerticalScrollbar
 import net.mullvad.mullvadvpn.lib.ui.designsystem.MullvadCircularProgressIndicatorMedium
@@ -65,6 +73,11 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Content|TunnelConnected")
+@Preview(
+    widthDp = 320,
+    heightDp = 640,
+    fontScale = 2.0f,
+)
 @Composable
 private fun PreviewWelcomeScreen(
     @PreviewParameter(WelcomeScreenUiStatePreviewParameterProvider::class)
@@ -237,22 +250,42 @@ private fun AccountNumberRow(snackbarHostState: SnackbarHostState, state: Welcom
     val onCopyToClipboard = {
         copyToClipboard(state.accountNumber?.value.orEmpty(), copiedAccountNumberMessage)
     }
-    CopyAnimatedIconButton(
+
+    var iconState by remember { mutableStateOf(AnimatedIconState.DEFAULT) }
+    if (iconState == AnimatedIconState.SECONDARY) {
+        LaunchedEffect(Unit) {
+            delay(AnimatedIconButtonDefaults.pressEffectDuration)
+            iconState = AnimatedIconState.DEFAULT
+        }
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier =
             Modifier.fillMaxWidth()
+                .clickable(
+                    onClick = {
+                        iconState = AnimatedIconState.SECONDARY
+                        onCopyToClipboard()
+                    },
+                )
                 .padding(
-                    top = Dimens.mediumSpacer,
+                    start = Dimens.sideMarginNew,
+                    end = Dimens.sideMarginNew,
+                    top = Dimens.cellVerticalSpacing,
+                    bottom = Dimens.mediumPadding,
                 ),
-        contentPadding = PaddingValues(horizontal = Dimens.sideMarginNew),
-        onClick = onCopyToClipboard,
     ) {
         Text(
+            modifier = Modifier.weight(1f, fill = false),
             text = state.accountNumber?.value?.groupWithSpaces().orEmpty(),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        Spacer(Modifier.width(Dimens.mediumPadding))
+
+        Spacer(modifier = Modifier.width(Dimens.smallSpacer))
+        CopyAnimatedIcon(state = iconState)
     }
 }
 
