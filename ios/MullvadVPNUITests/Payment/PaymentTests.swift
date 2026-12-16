@@ -12,12 +12,20 @@ import XCTest
 
 @available(iOS 26.0, *)
 class PaymentTests: LoggedOutUITestCase {
-    func testMakeInAppPurchaseOnAccountScreen() async throws {
-        let accountNumberWithTime = await getAccountWithTime()
+
+    nonisolated override func tearDownWithError() throws {
+        continuingAfterFailure {
+            FirewallClient().removeRules()
+        }
+        try super.tearDownWithError()
+    }
+
+    func testMakeInAppPurchaseOnAccountScreen() throws {
+        let accountNumberWithTime = getAccountWithTime()
         let accountExpiry = try mullvadAPIWrapper.getAccountExpiry(accountNumberWithTime)
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: accountNumberWithTime)
+            self.deleteTemporaryAccountWithTime(accountNumber: accountNumberWithTime)
         }
 
         login(accountNumber: accountNumberWithTime)
@@ -40,11 +48,11 @@ class PaymentTests: LoggedOutUITestCase {
         try verifyAccountUpdated(accountNumber: accountNumberWithTime, accountExpiry: accountExpiry)
     }
 
-    func testMakeInAppPurchaseOnWelcomeScreen() async throws {
+    func testMakeInAppPurchaseOnWelcomeScreen() throws {
         let accountNumber = createAndLogInToNewAccount()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: accountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: accountNumber)
         }
 
         HeaderBar(app)
@@ -65,15 +73,15 @@ class PaymentTests: LoggedOutUITestCase {
         SetUpAccountCompletedPage(app)
     }
 
-    func testMakeInAppPurchaseOnOutOfTimeScreen() async throws {
+    func testMakeInAppPurchaseOnOutOfTimeScreen() throws {
         let accountNumber = createAndLogInToNewAccount()
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: accountNumber)
+            self.deleteTemporaryAccountWithTime(accountNumber: accountNumber)
         }
 
         // Relaunch to get to out-of-time view.
-        try app.relaunch()
+        try relaunchApp()
 
         HeaderBar(app)
             .tapAccountButton()
@@ -93,18 +101,16 @@ class PaymentTests: LoggedOutUITestCase {
             .verifyDeviceLabelShown()
     }
 
-    func testInAppPurchaseWithRestoreOnFailedReceiptUpload() async throws {
+    func testInAppPurchaseWithRestoreOnFailedReceiptUpload() throws {
         throw XCTSkip(
             "This test is not working properly, check whether the correct API endpoint is blocked when debugging it")
         let firewallAPIClient = FirewallClient()
-        firewallAPIClient.removeRules()
 
-        let accountNumberWithTime = await getAccountWithTime()
+        let accountNumberWithTime = getAccountWithTime()
         let accountExpiry = try mullvadAPIWrapper.getAccountExpiry(accountNumberWithTime)
 
         addTeardownBlock {
-            await self.deleteTemporaryAccountWithTime(accountNumber: accountNumberWithTime)
-            firewallAPIClient.removeRules()
+            self.deleteTemporaryAccountWithTime(accountNumber: accountNumberWithTime)
         }
 
         disableAccessMethods([.accessMethodBridgesCell, .accessMethodEncryptedDNSCell, .accessMethodDomainFrontingCell])
@@ -151,6 +157,7 @@ extension PaymentTests {
         LoginPage(app)
             .tapCreateAccountButton()
             .tryConfirmAccountCreation()
+            .waitForAccountCreation()
 
         let welcomePage = WelcomePage(app)
         let accountNumber = welcomePage.getAccountNumber()

@@ -13,7 +13,7 @@ import SystemConfiguration
 import UIKit
 import XCTest
 
-class FirewallClient: TestRouterAPIClient {
+class FirewallClient: TestRouterAPIClient, @unchecked Sendable {
     let testDeviceIdentifier = Bundle(for: FirewallClient.self).infoDictionary?["TestDeviceIdentifier"] as! String
 
     lazy var sessionIdentifier = {

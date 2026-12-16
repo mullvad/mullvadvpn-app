@@ -19,7 +19,6 @@ private struct RelayInfo {
 }
 
 class RelayTests: LoggedInWithTimeUITestCase {
-    var removeFirewallRulesInTearDown = false
     let previousSnapshot = OSAllocatedUnfairLock<NetworkPathSnapshot?>(initialState: nil)
 
     lazy var monitor = PathMonitor(onPathChange: { [previousSnapshot] snap in
@@ -58,43 +57,53 @@ class RelayTests: LoggedInWithTimeUITestCase {
     override class var settingsResetPolicy: UITestSettingsResetPolicy { .only([.settings]) }
     override class var appPreferencesPolicy: UITestAppPreferencesPolicy { .only([.includeAllNetworksConsent]) }
 
-    override func setUp() async throws {
-        try await super.setUp()
+    nonisolated override func setUpWithError() throws {
+        try super.setUpWithError()
 
-        monitor.start()
-        removeFirewallRulesInTearDown = false
+        MainActor.assumeIsolated {
+            monitor.start()
+        }
     }
 
-    override func tearDown() async throws {
-        if removeFirewallRulesInTearDown {
-            FirewallClient().removeRules()
-        }
-
-        let snapshots = monitor.snapshots
-        if !snapshots.isEmpty {
-            let payload = snapshots.map { snap -> [String: Any] in
-                [
-                    "status": snap.status.rawValue,
-                    "interfaces": snap.interfaces.map(\.description),
-                    "gateways": snap.gateways,
-                    "isExpensive": snap.isExpensive,
-                    "isConstrained": snap.isConstrained,
-                ]
+    nonisolated override func tearDownWithError() throws {
+        try MainActor.assumeIsolated {
+            /// The `AppResetManager` will kill the tunnel on resetting the app
+            /// The firewall rules cannot be removed if a VPN connection is active
+            continuingAfterFailure {
+                try resetApp()
+            }
+            continuingAfterFailure {
+                FirewallClient().removeRules()
             }
 
-            let data = try JSONSerialization.data(
-                withJSONObject: payload,
-                options: [.prettyPrinted, .sortedKeys]
-            )
+            let snapshots = monitor.snapshots
+            if !snapshots.isEmpty {
+                let payload = snapshots.map { snap -> [String: Any] in
+                    [
+                        "status": snap.status.rawValue,
+                        "interfaces": snap.interfaces.map(\.description),
+                        "gateways": snap.gateways,
+                        "isExpensive": snap.isExpensive,
+                        "isConstrained": snap.isConstrained,
+                    ]
+                }
 
-            let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
-            attachment.name = "Path Snapshots"
-            attachment.lifetime = .keepAlways
-            add(attachment)
+                let data = try JSONSerialization.data(
+                    withJSONObject: payload,
+                    options: [.prettyPrinted, .sortedKeys]
+                )
+
+                let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
+                attachment.name = "Path Snapshots"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
         }
 
-        try await super.tearDown()
-        monitor.cancel()
+        try super.tearDownWithError()
+        MainActor.assumeIsolated {
+            monitor.cancel()
+        }
     }
 
     func testAdBlockingViaDNS() throws {
@@ -140,9 +149,6 @@ class RelayTests: LoggedInWithTimeUITestCase {
     }
 
     func testConnectionRetryLogic() throws {
-        FirewallClient().removeRules()
-        removeFirewallRulesInTearDown = true
-
         // Run actual test
         try FirewallClient().createRule(
             // Block all traffic not going to the router.

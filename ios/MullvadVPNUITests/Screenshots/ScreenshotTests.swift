@@ -17,16 +17,18 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
     }
     override class var settingsResetPolicy: UITestSettingsResetPolicy { .only([.customRelayLists, .settings]) }
 
-    override func setUp() async throws {
-        setupSnapshot(app, waitForAnimations: false)
-        try await super.setUp()
+    nonisolated override func setUpWithError() throws {
+        MainActor.assumeIsolated {
+            setupSnapshot(app, waitForAnimations: false)
+        }
+        try super.setUpWithError()
     }
 
-    func testTakeScreenshotOfQuantumSecuredConnection() async throws {
+    func testTakeScreenshotOfQuantumSecuredConnection() throws {
         // We can't close banners in the screenshot tests due to how the NotificationController view
         // is overridden, so we need to restart the app once to make sure the "new device" notification
         // isn't visible.
-        try app.relaunch(Self.executableTarget)
+        try relaunchApp()
 
         TunnelControlPage(app)
             .tapSelectLocationButton()
@@ -42,7 +44,7 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
         snapshot("QuantumConnectionSecured")
     }
 
-    func testTakeScreenshotOfCustomListSelected() async throws {
+    func testTakeScreenshotOfCustomListSelected() throws {
         let customListName = "Low latency locations"
 
         TunnelControlPage(app)
@@ -80,7 +82,7 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
         snapshot("CustomListSelected")
     }
 
-    func testTakeScreenshotOfRelayFilter() async throws {
+    func testTakeScreenshotOfRelayFilter() throws {
         TunnelControlPage(app)
             .tapSelectLocationButton()
 
@@ -90,7 +92,7 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
         snapshot("RelayFilter")
     }
 
-    func testTakeScreenshotOfVPNSettings() async throws {
+    func testTakeScreenshotOfVPNSettings() throws {
         HeaderBar(app)
             .tapSettingsButton()
 
@@ -100,7 +102,7 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
         snapshot("VPNSettings")
     }
 
-    func testTakeScreenshotOfDNSSettings() async throws {
+    func testTakeScreenshotOfDNSSettings() throws {
         HeaderBar(app)
             .tapSettingsButton()
 
@@ -122,7 +124,7 @@ class ScreenshotTests: LoggedInWithTimeUITestCase {
         snapshot("DNSSettings")
     }
 
-    func testTakeScreenshotOfAccount() async throws {
+    func testTakeScreenshotOfAccount() throws {
         HeaderBar(app)
             .tapAccountButton()
 

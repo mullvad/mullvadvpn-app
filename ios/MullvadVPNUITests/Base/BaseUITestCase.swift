@@ -74,55 +74,55 @@ class BaseUITestCase: XCTestCase {
     }
 
     /// Get an account number with time. If an account with time is specified in the configuration file that account will be used, else a temporary account will be created if partner API token has been configured.
-    func getAccountWithTime() async -> String {
+    func getAccountWithTime() -> String {
         if let configuredAccountWithTime = bundleHasTimeAccountNumber, !configuredAccountWithTime.isEmpty {
             return configuredAccountWithTime
         } else {
             let partnerAPIClient = PartnerAPIClient()
-            let accountNumber = await partnerAPIClient.createAccount()
-            _ = await partnerAPIClient.addTime(accountNumber: accountNumber, days: 1)
+            let accountNumber = partnerAPIClient.createAccount()
+            _ = partnerAPIClient.addTime(accountNumber: accountNumber, days: 1)
             return accountNumber
         }
     }
 
-    /// Delete temporary account with time if a temporary account was used
-    func deleteTemporaryAccountWithTime(accountNumber: String) async {
+    /// Delete temporary account with time if a temporary account was used.
+    func deleteTemporaryAccountWithTime(accountNumber: String) {
         if bundleHasTimeAccountNumber?.isEmpty == true {
-            await PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
+            PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
         }
     }
 
     /// Create temporary account without time. Will be created using partner API if token is configured, else falling back to app API
-    func createTemporaryAccountWithoutTime() async -> String {
+    func createTemporaryAccountWithoutTime() -> String {
         if let partnerApiToken, !partnerApiToken.isEmpty {
             let partnerAPIClient = PartnerAPIClient()
-            return await partnerAPIClient.createAccount()
+            return partnerAPIClient.createAccount()
         } else {
             return mullvadAPIWrapper.createAccount()
         }
     }
 
     /// Get an account number without time. If an account without time  is specified in the configuration file that account will be used, else a temporary account will be created.
-    func getAccountWithoutTime() async -> String {
+    func getAccountWithoutTime() -> String {
         if let configuredAccountWithoutTime = bundleNoTimeAccountNumber, !configuredAccountWithoutTime.isEmpty {
             return configuredAccountWithoutTime
         } else {
             let partnerAPIClient = PartnerAPIClient()
-            let accountNumber = await partnerAPIClient.createAccount()
+            let accountNumber = partnerAPIClient.createAccount()
             return accountNumber
         }
     }
 
-    /// Delete temporary account withoiut time if a temporary account was used
-    func deleteTemporaryAccountWithoutTime(accountNumber: String) async {
+    /// Delete temporary account without time if a temporary account was used.
+    func deleteTemporaryAccountWithoutTime(accountNumber: String) {
         if bundleNoTimeAccountNumber?.isEmpty == true {
-            await PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
+            PartnerAPIClient().deleteAccount(accountNumber: accountNumber)
         }
     }
 
-    func addTime(accountNumber: String, days: Int) async {
+    func addTime(accountNumber: String, days: Int) {
         let partnerAPIClient = PartnerAPIClient()
-        _ = await partnerAPIClient.addTime(accountNumber: accountNumber, days: days)
+        _ = partnerAPIClient.addTime(accountNumber: accountNumber, days: days)
     }
 
     /// Start packet capture for this test case
@@ -175,7 +175,45 @@ class BaseUITestCase: XCTestCase {
     class var executableTarget: MullvadExecutableTarget { .uiTests }
 
     /// Test level setup
-    override func setUp() async throws {
+    nonisolated override func setUpWithError() throws {
+        try super.setUpWithError()
+        // XCTestCase is not Sendable, but setup and teardown is done on main thread, so this is safe
+        // if not, MainActor.assumeIsolated will panic
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            testCase.launchApp()
+        }
+    }
+
+    nonisolated override func tearDownWithError() throws {
+        nonisolated(unsafe) let testCase = self
+        MainActor.assumeIsolated {
+            testCase.app.terminate()
+        }
+        try super.tearDownWithError()
+    }
+
+    /// Runs a cleanup step that records its failures, thrown errors included, without stopping,
+    /// so the cleanup after it still runs.
+    /// This relies on the test case being synchronous: after a failure in a test case with an async
+    /// `setUp` or `tearDown`, XCTest ends the test process once teardown finishes.
+    nonisolated func continuingAfterFailure(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ cleanup: () throws -> Void
+    ) {
+        let previous = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = previous }
+        do {
+            try cleanup()
+        } catch {
+            XCTFail("Cleanup failed: \(error)", file: file, line: line)
+        }
+    }
+
+    private func launchApp() {
+        continueAfterFailure = false
         let argumentsJsonString = try? LaunchArguments(
             target: Self.executableTarget,
             areAnimationsDisabled: true,
@@ -186,46 +224,26 @@ class BaseUITestCase: XCTestCase {
         app.launchEnvironment[LaunchArguments.tag] = argumentsJsonString
         app.launch()
 
-        XCTExpectFailure("The firewall should not be always used here", options: .nonStrict()) {
-            FirewallClient().removeRules()
-        }
-        continueAfterFailure = false
         // Wait until the app finishes launching and displays the initial screen.
         agreeToTermsOfServiceIfShown()
         handleRevokedDeviceIfShown()
     }
 
-    override func tearDown() async throws {
-        app.terminate()
-        try await super.tearDown()
-    }
-}
-
-extension XCUIApplication {
-
-    func relaunch(
-        _ target: MullvadExecutableTarget = .uiTests,
-        authenticationState: LaunchArguments.AuthenticationState = .keepLoggedIn,
-        settingsResetPolicy: UITestSettingsResetPolicy = .none,
-        file: StaticString = #filePath,
-        line: UInt = #line
-    ) throws {
-
-        self.terminate()
-        XCTAssertTrue(
-            self.wait(for: .notRunning, timeout: 5),
-            "App did not terminate correctly",
-            file: file,
-            line: line
-        )
-
+    func resetApp() throws {
         let arguments = LaunchArguments(
             target: target,
-            authenticationState: authenticationState,
-            settingsResetPolicy: settingsResetPolicy
+            authenticationState: Self.authenticationState,
+            settingsResetPolicy: Self.settingsResetPolicy
         )
+        try relaunchApp(with: arguments)
+    }
 
-        self.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
-        self.launch()
+    func relaunchApp() throws {
+        try relaunchApp(with: LaunchArguments(target: target))
+    }
+
+    private func relaunchApp(with arguments: LaunchArguments) throws {
+        app.launchEnvironment[LaunchArguments.tag] = try arguments.toJSON()
+        app.launch()
     }
 }
