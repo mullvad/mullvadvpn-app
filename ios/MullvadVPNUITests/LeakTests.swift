@@ -15,7 +15,9 @@ class LeakTests: LoggedInWithTimeUITestCase {
     static let capturedStreamEndTimestamp: Double = 3
 
     override func tearDown() {
-        FirewallClient().removeRules()
+        continuingAfterFailure {
+            FirewallClient().removeRules()
+        }
         super.tearDown()
     }
 

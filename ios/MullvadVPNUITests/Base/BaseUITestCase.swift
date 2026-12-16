@@ -193,6 +193,25 @@ class BaseUITestCase: XCTestCase {
         try super.tearDownWithError()
     }
 
+    /// Runs a cleanup step that records its failures, thrown errors included, without stopping,
+    /// so the cleanup after it still runs.
+    /// This relies on the test case being synchronous: after a failure in a test case with an async
+    /// `setUp` or `tearDown`, XCTest ends the test process once teardown finishes.
+    nonisolated func continuingAfterFailure(
+        file: StaticString = #filePath,
+        line: UInt = #line,
+        _ cleanup: () throws -> Void
+    ) {
+        let previous = continueAfterFailure
+        continueAfterFailure = true
+        defer { continueAfterFailure = previous }
+        do {
+            try cleanup()
+        } catch {
+            XCTFail("Cleanup failed: \(error)", file: file, line: line)
+        }
+    }
+
     private func launchApp() {
         continueAfterFailure = false
         let argumentsJsonString = try? LaunchArguments(
