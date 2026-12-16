@@ -26,15 +26,19 @@ public struct MultihopPicker: RelayPicking {
 
     public func pick() throws -> SelectedRelays {
         let constraints = tunnelSettings.relayConstraints
-        let entryConstraints = tunnelSettings.automaticMultihopIsEnabled ? .any : constraints.entryLocations
+        let entryConstraint = tunnelSettings.automaticMultihopIsEnabled ? .any : constraints.entryLocations
         let entryFilter = tunnelSettings.automaticMultihopIsEnabled ? .any : constraints.entryFilter
+        let daitaIsEnabled = tunnelSettings.daita.isEnabled
 
-        // Guarantee that the entry relay supports selected obfuscation
+        // Guarantee that the entry relay supports selected obfuscation.
         let obfuscationBypass = UnsupportedObfuscationProvider(
-            relayConstraint: entryConstraints,
             relays: relays,
-            filterConstraint: entryFilter,
-            daitaEnabled: tunnelSettings.daita.isEnabled
+            bypassSettings: ObfuscationBypassSettings(
+                relayConstraint: entryConstraint,
+                filterConstraint: entryFilter,
+                daitaEnabled: daitaIsEnabled,
+                obfuscationState: tunnelSettings.wireGuardObfuscation.state
+            )
         )
 
         let obfuscation = try RelayObfuscator(
@@ -45,10 +49,10 @@ public struct MultihopPicker: RelayPicking {
         ).obfuscate()
 
         let entryCandidates = try RelaySelector.WireGuard.findCandidates(
-            by: entryConstraints,
+            by: entryConstraint,
             in: relays,
             filterConstraint: entryFilter,
-            daitaEnabled: tunnelSettings.daita.isEnabled,
+            daitaEnabled: daitaIsEnabled,
             obfuscation: obfuscation
         )
 

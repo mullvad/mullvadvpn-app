@@ -32,37 +32,39 @@ struct RelayObfuscator: RelayObfuscating {
     func obfuscate() throws -> RelayObfuscation {
         let obfuscationMethod = ObfuscationMethodSelector.obfuscationMethodBy(
             connectionAttemptCount: connectionAttemptCount,
-            tunnelSettings: tunnelSettings,
-            obfuscationBypass: obfuscationBypass
+            tunnelSettings: tunnelSettings
         )
 
-        return switch obfuscationMethod {
-        case .udpOverTcp:
-            UdpOverTcpObfuscator(
-                relays: relays,
-                tunnelSettings: tunnelSettings
-            ).obfuscate()
-        case .shadowsocks:
-            ShadowsocksObfuscator(
-                relays: relays,
-                tunnelSettings: tunnelSettings
-            ).obfuscate()
-        case .quic:
-            QuicObfuscator(
-                relays: relays,
-                tunnelSettings: tunnelSettings
-            ).obfuscate()
-        case .lwo:
-            try LwoObfuscator(
-                relays: relays,
-                tunnelSettings: tunnelSettings
-            ).obfuscate()
-        default:
-            RelayObfuscation(
-                relays: relays,
-                port: tunnelSettings.relayConstraints.port,
-                method: obfuscationMethod
-            )
-        }
+        let obfuscation =
+            switch obfuscationMethod {
+            case .udpOverTcp:
+                UdpOverTcpObfuscator(
+                    relays: relays,
+                    tunnelSettings: tunnelSettings
+                ).obfuscate()
+            case .shadowsocks:
+                ShadowsocksObfuscator(
+                    relays: relays,
+                    tunnelSettings: tunnelSettings
+                ).obfuscate()
+            case .quic:
+                QuicObfuscator(
+                    relays: relays,
+                    tunnelSettings: tunnelSettings
+                ).obfuscate()
+            case .lwo:
+                try LwoObfuscator(
+                    relays: relays,
+                    tunnelSettings: tunnelSettings
+                ).obfuscate()
+            default:
+                RelayObfuscation(
+                    relays: relays,
+                    port: tunnelSettings.relayConstraints.port,
+                    method: obfuscationMethod
+                )
+            }
+
+        return obfuscationBypass.bypassUnsupportedObfuscation(obfuscation)
     }
 }
