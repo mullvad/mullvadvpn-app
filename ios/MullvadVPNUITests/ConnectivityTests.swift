@@ -20,10 +20,10 @@ class ConnectivityTests: LoggedOutUITestCase {
 
         addTeardownBlock {
             self.continuingAfterFailure {
-                self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+                firewallAPIClient.removeRules()
             }
             self.continuingAfterFailure {
-                firewallAPIClient.removeRules()
+                self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
             }
         }
 
