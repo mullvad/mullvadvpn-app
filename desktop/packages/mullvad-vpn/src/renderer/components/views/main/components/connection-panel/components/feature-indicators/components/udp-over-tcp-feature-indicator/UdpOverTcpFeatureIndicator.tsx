@@ -5,7 +5,7 @@ import { RoutePath } from '../../../../../../../../../../shared/routes';
 import { FeatureIndicator } from '../../../../../../../../../lib/components';
 import { TransitionType, useHistory } from '../../../../../../../../../lib/history';
 
-export function UdpOverTcpFeatureIndicator() {
+export function UdpOverTcpFeatureIndicator({ status }: { status?: 'loading' }) {
   const history = useHistory();
 
   const gotoAntiCensorship = React.useCallback(() => {
@@ -21,7 +21,11 @@ export function UdpOverTcpFeatureIndicator() {
   }, [history]);
 
   return (
-    <FeatureIndicator data-testid="feature-indicator" onClick={gotoAntiCensorship}>
+    <FeatureIndicator
+      disabled={!status}
+      status={status}
+      data-testid="feature-indicator"
+      onClick={gotoAntiCensorship}>
       <FeatureIndicator.Text>
         {messages.pgettext('wireguard-settings-view', 'UDP-over-TCP')}
       </FeatureIndicator.Text>

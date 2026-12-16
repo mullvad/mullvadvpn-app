@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { sprintf } from 'sprintf-js';
 import styled from 'styled-components';
 
+import { FeatureIndicator } from '../../../../../../../../shared/daemon-rpc-types';
 import { messages } from '../../../../../../../../shared/gettext';
 import { Text } from '../../../../../../../lib/components';
 import { colors, durations } from '../../../../../../../lib/foundations';
@@ -87,7 +88,33 @@ export function FeatureIndicators(props: FeatureIndicatorsProps) {
   const featureIndicatorsVisible =
     tunnelState.state === 'connected' || tunnelState.state === 'connecting';
 
-  const featureIndicators = featureIndicatorsVisible ? (tunnelState.featureIndicators ?? []) : [];
+  // const featureIndicators = featureIndicatorsVisible ? (tunnelState.featureIndicators ?? []) : [];
+  const featureIndicators = [
+    FeatureIndicator.lwo,
+    FeatureIndicator.wireGuardPort,
+    FeatureIndicator.udp2tcp,
+    FeatureIndicator.shadowsocks,
+    FeatureIndicator.quic,
+  ];
+
+  const [index, setIndex] = React.useState(0);
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setIndex((i) => {
+        const nextIndex = i + 1;
+        if (nextIndex < featureIndicators.length) {
+          return nextIndex;
+        }
+
+        return -1;
+      });
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [featureIndicators.length, setIndex]);
 
   const ellipsis = messages.gettext('%(amount)d more...');
 
@@ -160,9 +187,12 @@ export function FeatureIndicators(props: FeatureIndicatorsProps) {
           <StyledFeatureIndicatorsWrapper
             ref={featureIndicatorsContainerRef}
             $expanded={props.expanded}>
-            {sortedIndicators.map((indicator) => {
+            {sortedIndicators.map((indicator, i) => {
               const featureIndicator = featureIndicatorMap[indicator];
-              return <React.Fragment key={indicator.toString()}>{featureIndicator}</React.Fragment>;
+              const status = index >= i ? 'loading' : undefined;
+              console.log('indicator', indicator, index, status);
+              const component = featureIndicator(status);
+              return <React.Fragment key={indicator.toString()}>{component}</React.Fragment>;
             })}
           </StyledFeatureIndicatorsWrapper>
           <StyledEllipsisSpacer

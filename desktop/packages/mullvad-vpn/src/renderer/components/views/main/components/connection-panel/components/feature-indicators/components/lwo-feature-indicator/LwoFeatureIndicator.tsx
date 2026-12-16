@@ -5,7 +5,7 @@ import { RoutePath } from '../../../../../../../../../../shared/routes';
 import { FeatureIndicator } from '../../../../../../../../../lib/components';
 import { TransitionType, useHistory } from '../../../../../../../../../lib/history';
 
-export function LwoFeatureIndicator() {
+export function LwoFeatureIndicator({ status }: { status?: 'loading' }) {
   const history = useHistory();
 
   const gotoAntiCensorship = React.useCallback(() => {
@@ -21,7 +21,11 @@ export function LwoFeatureIndicator() {
   }, [history]);
 
   return (
-    <FeatureIndicator data-testid="feature-indicator" onClick={gotoAntiCensorship}>
+    <FeatureIndicator
+      disabled={!status}
+      status={status}
+      data-testid="feature-indicator"
+      onClick={gotoAntiCensorship}>
       <FeatureIndicator.Text>{strings.lwo}</FeatureIndicator.Text>
     </FeatureIndicator>
   );
