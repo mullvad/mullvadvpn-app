@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: mullvad-app\n"
 "Language-Team: German\n"
 "Language: de_DE\n"
-"PO-Revision-Date: 2026-12-16 07:55\n"
+"PO-Revision-Date: 2026-12-16 09:22\n"
 
 msgid "%(amount)d more..."
 msgstr "%(amount)d mehr …"
@@ -4017,7 +4017,7 @@ msgid "Info"
 msgstr "Info"
 
 msgid "Interface"
-msgstr "Benutzeroberfläche"
+msgstr "Netzwerkschnittstelle"
 
 msgid "Invalid IP address"
 msgstr "Ungültige IP-Adresse"

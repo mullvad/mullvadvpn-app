@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: mullvad-app\n"
 "Language-Team: Finnish\n"
 "Language: fi_FI\n"
-"PO-Revision-Date: 2026-12-16 07:55\n"
+"PO-Revision-Date: 2026-12-16 09:22\n"
 
 msgid "%(amount)d more..."
 msgstr "%(amount)d lisää..."
@@ -4016,7 +4016,7 @@ msgid "Info"
 msgstr "Tietoa"
 
 msgid "Interface"
-msgstr "Käyttöliittymä"
+msgstr "Verkkoliitäntä"
 
 msgid "Invalid IP address"
 msgstr "Virheellinen IP-osoite"

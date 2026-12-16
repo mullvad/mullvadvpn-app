@@ -163,7 +163,7 @@
     <string name="custom_tunnels_description_first_paragraph">Mahdollistaa yhteyden muodostamisen toiseen WireGuard-vertaispäätteeseen, kun käytät Mullvap VPN:ää. Koko yhteys tunneloidaan Mullvad-yhteytesi kautta.</string>
     <string name="custom_tunnels_description_info">Multihopin käyttäminen mukautetun WireGuard-tunnelin kanssa voi johtaa yhteyden epävakauteen</string>
     <string name="custom_tunnels_description_second_paragraph">Tämä piilottaa mukautetun tunnelin IP-osoitteen, ja voit muodostaa siihen yhteyden ilman yhteyden katkaisemista.</string>
-    <string name="custom_tunnels_edit_interface">Käyttöliittymä</string>
+    <string name="custom_tunnels_edit_interface">Verkkoliitäntä</string>
     <string name="custom_tunnels_edit_peers">Vertaispäätteet</string>
     <string name="custom_tunnels_form_contains_errors_message">Määrityksen tallentaminen ei onnistu. Korjaa lomakkeen virheet ja yritä uudelleen.</string>
     <string name="custom_tunnels_form_deleted_success">Määritys poistettiin.</string>

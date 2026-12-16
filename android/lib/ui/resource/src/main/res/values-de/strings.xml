@@ -163,7 +163,7 @@
     <string name="custom_tunnels_description_first_paragraph">Damit können Sie eine Verbindung zu einem anderen WireGuard-Peer herstellen, während Sie Mullvad VPN verwenden. Die gesamte Verbindung wird über Ihre Mullvad-Verbindung getunnelt.</string>
     <string name="custom_tunnels_description_info">Die Verwendung von Multihop in Kombination mit einem individuellen WireGuard-Tunnel kann zu einer instabilen Verbindung führen</string>
     <string name="custom_tunnels_description_second_paragraph">Dadurch wird die IP-Adresse Ihres eigenen Tunnels verborgen und Sie können eine Verbindung herstellen, ohne die Verbindung unterbrechen zu müssen.</string>
-    <string name="custom_tunnels_edit_interface">Benutzeroberfläche</string>
+    <string name="custom_tunnels_edit_interface">Netzwerkschnittstelle</string>
     <string name="custom_tunnels_edit_peers">Peers</string>
     <string name="custom_tunnels_form_contains_errors_message">Die Konfiguration kann nicht gespeichert werden. Korrigieren Sie die Fehler bitte im Formular und versuchen Sie es erneut.</string>
     <string name="custom_tunnels_form_deleted_success">Konfiguration entfernt.</string>
