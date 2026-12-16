@@ -12,10 +12,10 @@ import MullvadRustRuntime
 import MullvadTypes
 
 public struct MullvadApiRequestFactory: Sendable {
-    public let apiContext: ApiContext
+    public let apiContext: ApiContextProtocol
     private let encoder: JSONEncoder
 
-    public init(apiContext: ApiContext, encoder: JSONEncoder) {
+    public init(apiContext: ApiContextProtocol, encoder: JSONEncoder) {
         self.apiContext = apiContext
         self.encoder = encoder
     }

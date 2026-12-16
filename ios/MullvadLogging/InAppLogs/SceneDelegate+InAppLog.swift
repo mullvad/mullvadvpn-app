@@ -9,14 +9,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 #if NEVER_IN_PRODUCTION
-
+    import DependencyContainer
     import UIKit
 
     extension SceneDelegate {
         func setUpLogOverlay() {
             guard let windowScene = window?.windowScene else { return }
 
-            let interactor = InAppLogViewInteractor(observer: appDelegate.inAppLogObserver)
+            let interactor = InAppLogViewInteractor(
+                observer: Container
+                    .main.inAppLogObserver())
             let viewController = InAppLogOverlayViewController(interactor: interactor)
 
             let logWindow = PassthroughWindow(windowScene: windowScene)

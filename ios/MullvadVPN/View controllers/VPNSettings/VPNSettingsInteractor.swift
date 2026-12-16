@@ -15,7 +15,7 @@ import MullvadSettings
 final class VPNSettingsInteractor {
     let tunnelManager: TunnelManager
     private var tunnelObserver: TunnelObserver?
-    private let relayCacheTracker: RelayCacheTracker
+    private let relayCacheTracker: RelayCacheTrackerProtocol
 
     var tunnelSettingsDidChange: ((LatestTunnelSettings) -> Void)?
 
@@ -27,7 +27,10 @@ final class VPNSettingsInteractor {
         try? relayCacheTracker.getCachedRelays()
     }
 
-    init(tunnelManager: TunnelManager, relayCacheTracker: RelayCacheTracker) {
+    init(
+        tunnelManager: TunnelManager,
+        relayCacheTracker: RelayCacheTrackerProtocol
+    ) {
         self.tunnelManager = tunnelManager
         self.relayCacheTracker = relayCacheTracker
 
