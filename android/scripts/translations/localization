@@ -98,6 +98,11 @@ function download_app_translations {
     log_header "Downloading app translations from crowdin"
     crowdin download
 
+    # Crowdin does not handle apostrophes in CDATA, so workaround is needed.
+    escape_cdata_apostrophes \
+        "$ANDROID_ROOT/$RESOURCES_DIR"/values-*/strings.xml \
+        "$ANDROID_ROOT/$RESOURCES_DIR"/values-*/plurals.xml
+
     gradle_args=()
     if [ "$skip_missing_check" = false ]; then
         log "Checking for missing translations"
@@ -142,6 +147,24 @@ function normalize_relay_locations {
     # directories matching Android's locale codes.
     normalize_relay_language "zh-CN" "zh-rCN"
     normalize_relay_language "zh-TW" "zh-rTW"
+}
+
+# Crowdin does not escape apostrophes inside CDATA sections when downloading
+# translations, which makes the Android resource compiler fail on strings
+# containing them.
+# https://community.crowdin.com/t/single-quotes-are-not-being-escaped-in-xml-cdata/146
+function escape_cdata_apostrophes {
+    log "Escaping apostrophes in CDATA sections of downloaded translations"
+
+    local file
+    for file in "$@"; do
+        # Skip globs that did not match any file.
+        [ -f "$file" ] || continue
+        # Only lines within CDATA sections are affected by the Crowdin bug.
+        # Apostrophes that are already escaped are unescaped first so that
+        # everything ends up escaped exactly once.
+        sed -i "/<!\[CDATA\[/,/]]>/ {s/\\\\'/'/g; s/'/\\\\'/g}" "$file"
+    done
 }
 
 function normalize_relay_language {
