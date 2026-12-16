@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: mullvad-app\n"
 "Language-Team: Persian\n"
 "Language: fa_IR\n"
-"PO-Revision-Date: 2026-12-16 07:55\n"
+"PO-Revision-Date: 2026-12-16 08:10\n"
 
 msgid "%(amount)d more..."
 msgstr "‏%(amount)d بیشتر..."
@@ -3770,7 +3770,7 @@ msgid "Connect to a different network"
 msgstr "اتصال به یک شبکهٔ دیگر"
 
 msgid "Connected server"
-msgstr ""
+msgstr "متصل شده به سرور"
 
 msgid "Connecting..."
 msgstr "در حال اتصال..."

@@ -115,7 +115,7 @@
     <string name="connect_panel_active_features">ویژگی‌های فعال</string>
     <string name="connect_panel_connection_details">جزئیات اتصال</string>
     <string name="connected">متصل شد</string>
-    <string name="connected_server"></string>
+    <string name="connected_server">متصل شده به سرور</string>
     <string name="connecting">در حال اتصال...</string>
     <string name="connecting_to_daemon">در حال اتصال به سرویس سیستم Mullvad...</string>
     <string name="connection_details_in">ورودی</string>
