@@ -96,13 +96,17 @@ fun CustomizeSettings(navigator: Navigator) {
 
     resultStore.consumeResult<DiscardChangesConfirmedNavResult> {
         vm.onSkipOnboarding()
-        navigator.goBack()
     }
 
-    CollectSideEffectWithLifecycle(vm.uiSideEffect) {
-        when (it) {
-            CustomizeSettingsSideEffect.CloseScreen ->
-                navigator.goBack(result = OnboardingCompletePart2NavResult)
+    CollectSideEffectWithLifecycle(vm.uiSideEffect) { effect ->
+        when (effect) {
+            is CustomizeSettingsSideEffect.CloseScreen ->
+                if (effect.didCompleteOnboarding) {
+                    navigator.goBack(result = OnboardingCompletePart2NavResult)
+                } else {
+                    navigator.goBack()
+                }
+
             CustomizeSettingsSideEffect.ShowToast.FailedToApplySettings ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(

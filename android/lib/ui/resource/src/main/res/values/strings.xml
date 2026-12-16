@@ -693,7 +693,7 @@
     <string name="good_privacy_description">A balance between privacy and performance.</string>
     <string name="recommended">Recommended</string>
     <string name="better_privacy_lower_performance_header">Better privacy,\nlower performance</string>
-    <string name="better_privacy_description">Additional privacy measures that negatively impacts power usage, data usage and connection speed.</string>
+    <string name="better_privacy_description">Additional privacy measures that negatively impact power usage, data usage and connection speed.</string>
     <string name="onboarding_dns_content_blockers_description">Blocks different categories of content from being reachable or shown on your device using DNS.</string>
     <string name="onboarding_dns_content_blockers_warning">Can cause issues on certain websites, services and apps.</string>
     <string name="onboarding_daita_description">Hides patterns in your encrypted VPN traffic to protect against sophisticated AI-guided traffic analysis.</string>

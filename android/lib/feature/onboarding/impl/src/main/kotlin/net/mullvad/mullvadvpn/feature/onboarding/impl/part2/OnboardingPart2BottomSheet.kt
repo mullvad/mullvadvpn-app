@@ -24,7 +24,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.dropUnlessResumed
 import net.mullvad.mullvadvpn.core.Navigator
-import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingInitiatePart2NavResult
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavResult
 import net.mullvad.mullvadvpn.lib.ui.component.MullvadModalBottomSheet
 import net.mullvad.mullvadvpn.lib.ui.component.annotatedStringResource
 import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
@@ -65,8 +65,17 @@ fun OnboardingPart2BottomSheet(navigator: Navigator) {
     ) {
         BottomSheetContent(
             onStartOnboarding =
-                dropUnlessResumed { navigator.goBack(result = OnboardingInitiatePart2NavResult) },
-            onSkipOnboarding = dropUnlessResumed { navigator.goBack() },
+                dropUnlessResumed {
+                    navigator.goBack(
+                        result = OnboardingCheckShouldStartPart2NavResult(startOnboarding = true),
+                    )
+                },
+            onSkipOnboarding =
+                dropUnlessResumed {
+                    navigator.goBack(
+                        result = OnboardingCheckShouldStartPart2NavResult(startOnboarding = false),
+                    )
+                },
         )
     }
 }

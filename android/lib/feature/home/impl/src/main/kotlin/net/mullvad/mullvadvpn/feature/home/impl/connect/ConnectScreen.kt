@@ -95,10 +95,10 @@ import net.mullvad.mullvadvpn.feature.location.api.SelectLocationNavKey
 import net.mullvad.mullvadvpn.feature.location.api.SelectLocationNavResult
 import net.mullvad.mullvadvpn.feature.multihop.api.MultihopNavKey
 import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavKey
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavResult
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCompletePart2NavResult
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingConnectNavResult
-import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingInitiatePart2NavKey
-import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingInitiatePart2NavResult
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingPart2NavKey
 import net.mullvad.mullvadvpn.feature.serveripoverride.api.ServerIpOverrideNavKey
 import net.mullvad.mullvadvpn.feature.settings.api.SettingsNavKey
@@ -322,8 +322,12 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
                 }
             }
 
+            ConnectViewModel.UiSideEffect.CheckShouldStartOnboardingPart2 -> {
+                navigator.navigate(OnboardingCheckShouldStartPart2NavKey)
+            }
+
             ConnectViewModel.UiSideEffect.StartOnboardingPart2 -> {
-                navigator.navigate(OnboardingInitiatePart2NavKey)
+                navigator.navigate(OnboardingPart2NavKey)
             }
         }
     }
@@ -338,8 +342,8 @@ fun Connect(navigator: Navigator, animatedVisibilityScope: AnimatedVisibilitySco
         connectViewModel.onConnectClick()
     }
 
-    resultStore.consumeResult<OnboardingInitiatePart2NavResult> {
-        navigator.navigate(OnboardingPart2NavKey)
+    resultStore.consumeResult<OnboardingCheckShouldStartPart2NavResult> { result ->
+        connectViewModel.setShouldStartOnboardingPart2(result.startOnboarding)
     }
 
     resultStore.consumeResult<OnboardingCompletePart2NavResult> {
