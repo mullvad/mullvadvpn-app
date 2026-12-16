@@ -18,13 +18,13 @@ struct InAppBannerView: View {
     enum TrailingItem {
         case close((() -> Void)?)
     }
-    
+
     var title: String
     var message: AttributedString
     var style: NotificationBannerStyle = .error
     var trailingItem: TrailingItem?
     var onTap: (()->Void)?
-    
+
     private var tap: some Gesture {
         TapGesture(count:1).onEnded { _ in
             self.onTap?()
@@ -41,8 +41,12 @@ struct InAppBannerView: View {
         .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .background(BlurView(style: .dark))
         .gesture(tap)
+        // accessibilityLabel is a LocalizedStringKey, which would require a translation,
+        // and, in its present form, creates a useless translation of the form "%@\n%@"
+        // Should this be here? If so, should it perhaps just be just the title or message?
+        .accessibilityLabel("\(title)\n\(message)")
     }
-    
+
     @ViewBuilder
     var content: some View {
         VStack {
@@ -70,7 +74,7 @@ struct InAppBannerView: View {
             }
         }
     }
-    
+
     func trailingView(for item: TrailingItem) -> some View {
         switch item {
         case .close(let handler):
@@ -84,7 +88,7 @@ struct InAppBannerView: View {
             }
         }
     }
-    
+
     static func fromNotification(_ notification: InAppNotificationDescriptor) -> InAppBannerView {
         InAppBannerView(
             title: notification.title,
@@ -110,7 +114,6 @@ private extension NotificationBannerStyle {
         }
     }
 }
-
 
 #Preview {
     InAppBannerView(
