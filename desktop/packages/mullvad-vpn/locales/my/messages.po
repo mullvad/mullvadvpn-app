@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: mullvad-app\n"
 "Language-Team: Burmese\n"
 "Language: my_MM\n"
-"PO-Revision-Date: 2026-12-16 07:55\n"
+"PO-Revision-Date: 2026-12-16 08:41\n"
 
 msgid "%(amount)d more..."
 msgstr "နောက်ထပ် %(amount)d လုံး..."
@@ -1808,7 +1808,7 @@ msgstr "စစ်ဆေးမှု မအောင်မြင်ပါ"
 #. %(lockdownModeSettingName)s - The name of the Lockdown mode setting
 msgctxt "kill-switch-view"
 msgid "The %(killSwitchSettingName)s doesn’t protect you if you manually disconnect or quit the app. If that’s something you want, you can enable %(lockdownModeSettingName)s."
-msgstr "ချိတ်ဆက်မှုကို ကိုယ်တိုင်ကိုယ်ကျ ဖြုတ်လိုက်ပါက သို့မဟုတ် အက်ပ်မှ မထွက်ပါက %(killSwitchSettingName)s က မကာကွယ်ပေးပါ။ ထိုသို့ လုပ်ဆောင်ရန် လိုအပ်ပါက %(lockdownModeSettingName)s ကို ဖွင့်နိုင်ပါသည်။"
+msgstr "ချိတ်ဆက်မှုကို ကိုယ်တိုင်ကိုယ်ကျ ဖြုတ်လိုက်ပါက သို့မဟုတ် အက်ပ်မှ ထွက်ပါက %(killSwitchSettingName)s က မကာကွယ်ပေးပါ။ ထိုသို့ လုပ်ဆောင်ရန် လိုအပ်ပါက %(lockdownModeSettingName)s ကို ဖွင့်နိုင်ပါသည်။"
 
 #. Second paragraph of description text in kill switch view.
 #. Available placeholders:
@@ -4208,7 +4208,7 @@ msgid "Port is out of range"
 msgstr "ပေါ့တ် သတ်မှတ်ချက်ထက် ကျော်လွန်နေသည်"
 
 msgid "Port must be a number in the range %1$d-%2$d"
-msgstr "ပို့တ်နံပါတ်သည် %1$d-\\%2$d အတွင်းရှိ ကိန်းဂဏန်း ဖြစ်ရပါမည်"
+msgstr "ပို့တ်နံပါတ်သည် %1$d-%2$d အတွင်းရှိ ကိန်းဂဏန်း ဖြစ်ရပါမည်"
 
 msgid "Prevents the device from contacting certain domains or websites known for distributing ads, malware, trackers and more."
 msgstr "အနှောင့်အယှက်ပေးသော ကြော်ငြာများ၊ မဲလ်ဝဲရ်များ၊ ခြေရာခံစနစ်များ၊ အခြားဆက်စပ်သည်များနှင့် စပ်လျဉ်း၍ သတိပေးဖော်ပြထားသော ဝက်ဘ်ဆိုက် သို့မဟုတ် ဒိုမိန်းများသို့ စက်မှ မဆက်သွယ်မိစေရန် ကာကွယ်ပေးပါသည်။"
