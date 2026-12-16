@@ -65,13 +65,13 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     private static func makeFfiConfig(_ config: PacketTunnelCore.GotaTunConfig) -> MullvadRustRuntime.GotaTunConfig {
         let exitPeer = GotaTunPeer(
             publicKey: config.exitPeerPublicKey,
-            endpoint: config.exitPeerEndpoint
+            endpoints: config.exitPeerEndpoints
         )
 
         let entryPeer: GotaTunPeer? = {
-            guard let key = config.entryPeerPublicKey, let endpoint = config.entryPeerEndpoint
+            guard let key = config.entryPeerPublicKey, let endpoints = config.entryPeerEndpoints
             else { return nil }
-            return GotaTunPeer(publicKey: key, endpoint: endpoint)
+            return GotaTunPeer(publicKey: key, endpoints: endpoints)
         }()
 
         return MullvadRustRuntime.GotaTunConfig(
@@ -85,24 +85,30 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
             establishTimeoutSecs: config.establishTimeout,
             enablePq: config.isPostQuantum,
             enableDaita: config.isDaitaEnabled,
-            obfuscation: makeObfuscation(config)
+            transports: makeTransport(config, entryPeer ?? exitPeer)
         )
     }
 
-    private static func makeObfuscation(_ config: PacketTunnelCore.GotaTunConfig) -> GotaTunObfuscation {
+    private static func makeTransport(
+        _ config: PacketTunnelCore.GotaTunConfig,
+        _ ingressPeer: GotaTunPeer
+    ) -> [GotaTunTransport] {
         switch config.obfuscationMethod {
         case .off:
-            return .off
+            return ingressPeer.endpoints.map { .direct(endpoint: $0) }
         case .udpOverTcp:
-            return .udpOverTcp
+            return ingressPeer.endpoints.map { .udpOverTcp(endpoint: $0) }
         case .shadowsocks:
-            return .shadowsocks
+            return ingressPeer.endpoints.map { .shadowsocks(endpoint: $0) }
         case let .quic(hostname, token):
-            return .quic(hostname: hostname, token: token)
+            return ingressPeer.endpoints.map {
+                .quic(endpoint: $0, hostname: hostname, token: token)
+            }
         case .lwo:
             // LWO obfuscates the handshake with the ingress relay's key.
-            let ingressPeerKey = config.entryPeerPublicKey ?? config.exitPeerPublicKey
-            return .lwo(serverPublicKey: ingressPeerKey)
+            return ingressPeer.endpoints.map {
+                .lwo(endpoint: $0, serverPublicKey: config.entryPeerPublicKey ?? config.exitPeerPublicKey)
+            }
         }
     }
 }
