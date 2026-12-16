@@ -76,7 +76,7 @@
     <string name="auto_connect_carousel_third_slide_top_text">Der Sperrmodus heißt in den Android-Systemeinstellungen „Verbindungen ohne VPN blockieren“. Dieser trägt dazu bei, Lecks zu minimieren, hat jedoch einige bekannte Einschränkungen. Mehr dazu finden Sie</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">hier</string>
     <string name="automatic">Automatisch</string>
-    <string name="automatic_entry_description">Wenn diese Option ausgewählt ist, wählt die App automatisch einen zufälligen Server aus und priorisiert dabei diejenigen, die näher am Standort des Benutzers liegen, um eine bessere Leistung zu erzielen.</string>
+    <string name="automatic_entry_description">Wenn diese Option ausgewählt ist, wählt die App automatisch einen zufälligen Server aus und priorisiert dabei diejenigen, die näher am Ausgangsstandort liegen, um eine bessere Leistung zu erzielen.</string>
     <string name="automatic_entry_extra_info">Ein zusätzlicher Server wird verwendet, um Ihre Einstellungen an den von Ihnen gewählten Standort anzupassen</string>
     <string name="automatic_entry_info_first_paragraph">Wählt anhand Ihres Ausgangsstandorts einen geeigneten Standort aus. Dabei werden verschiedene Faktoren wie Entfernung, Anbieter und Serverauslastung berücksichtigt.</string>
     <string name="automatic_entry_warning">Achtung: Diese Option ignoriert die Filtereinstellungen für den als Einstiegspunkt verwendeten Server.</string>
