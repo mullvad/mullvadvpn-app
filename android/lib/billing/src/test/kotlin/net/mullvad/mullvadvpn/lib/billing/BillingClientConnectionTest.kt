@@ -6,7 +6,6 @@ import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.PendingPurchasesParams
-import com.android.billingclient.api.PurchasesUpdatedListener
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -21,6 +20,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.lib.billing.model.BillingException
+import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEventListener
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -29,7 +29,7 @@ import org.junit.jupiter.api.assertThrows
 class BillingClientConnectionTest {
 
     private val context: Context = mockk()
-    private val purchaseListener: PurchasesUpdatedListener = mockk()
+    private val purchaseListener: PurchaseEventListener = mockk()
     private val mockBillingClient: BillingClient = mockk()
     private val mockClientBuilder: BillingClient.Builder = mockk()
 

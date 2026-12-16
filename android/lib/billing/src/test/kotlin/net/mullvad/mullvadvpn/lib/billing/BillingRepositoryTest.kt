@@ -1,18 +1,15 @@
 package net.mullvad.mullvadvpn.lib.billing
 
 import android.app.Activity
-import android.content.Context
 import app.cash.turbine.test
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
-import com.android.billingclient.api.BillingClient.OnPurchasesUpdatedSubResponseCode.PAYMENT_DECLINED_DUE_TO_INSUFFICIENT_FUNDS
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.ProductDetailsResult
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesResult
-import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
@@ -20,7 +17,6 @@ import io.mockk.CapturingSlot
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkConstructor
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import kotlin.test.assertEquals
@@ -28,6 +24,7 @@ import kotlin.test.assertIs
 import kotlinx.coroutines.test.runTest
 import net.mullvad.mullvadvpn.lib.billing.model.BillingException
 import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEvent
+import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEventListener
 import net.mullvad.mullvadvpn.lib.common.test.TestCoroutineRule
 import net.mullvad.mullvadvpn.lib.common.test.assertLists
 import net.mullvad.mullvadvpn.lib.model.PlayExternalObfuscatedAccountId
@@ -39,12 +36,11 @@ import org.junit.jupiter.api.extension.ExtendWith
 @ExtendWith(TestCoroutineRule::class)
 class BillingRepositoryTest {
 
-    private val mockContext: Context = mockk()
     private lateinit var billingRepository: BillingRepository
     private val mockBillingClient: BillingClient = mockk()
+    private val mockBillingClientConnection: BillingClientConnection = mockk()
 
-    private val purchaseUpdatedListenerSlot: CapturingSlot<PurchasesUpdatedListener> =
-        CapturingSlot()
+    private val purchaseUpdatedListenerSlot: CapturingSlot<PurchaseEventListener> = CapturingSlot()
 
     @BeforeEach
     fun setup() {
@@ -52,19 +48,16 @@ class BillingRepositoryTest {
         mockkStatic(BILLING_CLIENT_KOTLIN_CLASS)
         mockkStatic(BILLING_FLOW_PARAMS)
 
-        mockkConstructor(BillingClientConnection::class)
-        coEvery { anyConstructed<BillingClientConnection>().getClient() } returns mockBillingClient
+        coEvery { mockBillingClientConnection.getClient() } returns mockBillingClient
 
         every { mockBillingClient.endConnection() } returns Unit
 
-        billingRepository = BillingRepository(mockContext)
+        val clientConnectionFactory = BillingClientConnectionFactory {
+            purchaseUpdatedListenerSlot.captured = it
+            mockBillingClientConnection
+        }
 
-        purchaseUpdatedListenerSlot.captured =
-            BillingRepository::class
-                .java
-                .getDeclaredField("purchaseUpdateListener")
-                .apply { isAccessible = true }
-                .get(billingRepository) as PurchasesUpdatedListener
+        billingRepository = BillingRepository(clientConnectionFactory)
     }
 
     @AfterEach
@@ -277,14 +270,11 @@ class BillingRepositoryTest {
         // Arrange
         val mockPurchase: Purchase = mockk()
         val mockPurchaseList = listOf(mockPurchase)
-        val mockBillingResult: BillingResult = mockk()
-        every { mockBillingResult.responseCode } returns BillingResponseCode.OK
 
         // Act, Assert
         billingRepository.purchaseEvents.test {
-            purchaseUpdatedListenerSlot.captured.onPurchasesUpdated(
-                mockBillingResult,
-                mockPurchaseList,
+            purchaseUpdatedListenerSlot.captured.purchaseUpdated(
+                PurchaseEvent.Completed(mockPurchaseList),
             )
             val result = awaitItem()
             assertIs<PurchaseEvent.Completed>(result)
@@ -293,16 +283,11 @@ class BillingRepositoryTest {
     }
 
     @Test
-    fun `when onPurchasesUpdated returns user canceled purchase event should return user canceled`() =
+    fun `when purchaseUpdated returns user canceled purchase event should return user canceled`() =
         runTest {
-            // Arrange
-            val mockBillingResult: BillingResult = mockk()
-            val mockResponseCode: Int = BillingResponseCode.USER_CANCELED
-            every { mockBillingResult.responseCode } returns mockResponseCode
-
             // Act, Assert
             billingRepository.purchaseEvents.test {
-                purchaseUpdatedListenerSlot.captured.onPurchasesUpdated(mockBillingResult, null)
+                purchaseUpdatedListenerSlot.captured.purchaseUpdated(PurchaseEvent.UserCanceled)
                 val result = awaitItem()
                 assertIs<PurchaseEvent.UserCanceled>(result)
             }
@@ -312,19 +297,13 @@ class BillingRepositoryTest {
     fun `when onPurchasesUpdated returns error purchase event should return error`() = runTest {
         // Arrange
         val mockDebugMessage = "ERROR"
-        val mockBillingResult: BillingResult = mockk()
         val mockResponseCode: Int = BillingResponseCode.ERROR
-        val mockOnPurchasesUpdatedSubResponseCode = PAYMENT_DECLINED_DUE_TO_INSUFFICIENT_FUNDS
         val expectedError =
             BillingException(responseCode = mockResponseCode, message = mockDebugMessage)
-        every { mockBillingResult.responseCode } returns mockResponseCode
-        every { mockBillingResult.debugMessage } returns mockDebugMessage
-        every { mockBillingResult.onPurchasesUpdatedSubResponseCode } returns
-            mockOnPurchasesUpdatedSubResponseCode
 
         // Act, Assert
         billingRepository.purchaseEvents.test {
-            purchaseUpdatedListenerSlot.captured.onPurchasesUpdated(mockBillingResult, null)
+            purchaseUpdatedListenerSlot.captured.purchaseUpdated(PurchaseEvent.Error(expectedError))
             val result = awaitItem()
             assertIs<PurchaseEvent.Error>(result)
             assertEquals(expectedError.message, result.exception.message)
