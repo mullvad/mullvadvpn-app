@@ -239,6 +239,10 @@ adb shell rm -rf "$DEVICE_SCREENSHOT_PATH"
 adb shell rm -rf "$DEVICE_TEST_ATTACHMENTS_PATH"
 echo ""
 
+echo "### Hide error dialogs ###"
+adb shell settings put global hide_error_dialogs 1
+echo ""
+
 if [[ "${USE_ORCHESTRATOR-}" == "true" ]]; then
     if [[ "${AUTO_FETCH_TEST_HELPER_APKS-}" == "true" ]]; then
         echo "### Fetching orchestrator and test services apks ###"
@@ -323,9 +327,13 @@ if grep -q -E "$LOG_SUCCESS_REGEX" "$INSTRUMENTATION_LOG_FILE_PATH"; then
     if [[ "$TEST_TYPE" == "benchmark" ]]; then
         echo "Collecting benchmark report..."
         adb pull "$DEVICE_TEST_ATTACHMENTS_PATH" "$LOCAL_TEST_ATTACHMENTS_PATH" || echo "No test attachments"
-    elif [[ "$ENABLE_ACCESSIBILITY_BASELINE_RECORDING" == "true" ]]; then
-        echo "Collecting accessibility baseline..."
-        adb pull "$DEVICE_TEST_ATTACHMENTS_PATH/accessibility-baseline.txt" "$REPORT_DIR/" || echo "No accessibility baseline"
+    elif [[ "$TEST_TYPE" == "app" ]]; then
+        if [[ "$ENABLE_ACCESSIBILITY_BASELINE_RECORDING" == "true" ]]; then
+            echo "Collecting accessibility baseline..."
+            adb pull "$DEVICE_TEST_ATTACHMENTS_PATH/accessibility-baseline.txt" "$REPORT_DIR/" || echo "No accessibility baseline"
+        fi
+        echo "Collecting accessibility report..."
+        adb pull "$DEVICE_TEST_ATTACHMENTS_PATH/accessibility-report" "$REPORT_DIR/" || echo "No accessibility report"
     fi
 else
     echo "One or more tests failed, see logs for more details."

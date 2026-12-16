@@ -54,6 +54,10 @@ on:
         default: '1'
         required: true
         type: string
+      full_accessibility_report:
+        description: Report all accessibility findings, ignoring the baseline
+        type: boolean
+        required: false
       e2e_test_repeat:
         description: e2e test repeat (self hosted)
         default: '0'
@@ -261,6 +265,8 @@ jobs:
           BILLING_FLAVOR: oss
           INFRA_FLAVOR: prod
           REPORT_DIR: ${{ steps.prepare-report-dir.outputs.report_dir }}
+          ENABLE_ACCESSIBILITY_BASELINE: ${{ inputs.full_accessibility_report != true }}
+          ACCESSIBILITY_CONTINUE_ON_ERROR: ${{ inputs.full_accessibility_report == true }}
         run: ./android/scripts/run-instrumented-tests-repeat.sh ${{ matrix.test-repeat }}
 
       - name: Upload instrumentation report (${{ matrix.test-type }})
@@ -268,7 +274,19 @@ jobs:
         if: always() && matrix.test-repeat != 0
         with:
           name: ${{ matrix.test-type }}-instrumentation-report
-          path: ${{ steps.prepare-report-dir.outputs.report_dir }}
+          path: |
+            ${{ steps.prepare-report-dir.outputs.report_dir }}/instrumentation-log.txt
+            ${{ steps.prepare-report-dir.outputs.report_dir }}/logcat.txt
+            ${{ steps.prepare-report-dir.outputs.report_dir }}/screenshots
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Upload accessibility report
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
+        if: always() && matrix.test-type == 'app'
+        with:
+          name: app-accessibility-report
+          path: ${{ steps.prepare-report-dir.outputs.report_dir }}/accessibility-report
           if-no-files-found: ignore
           retention-days: 7
 
