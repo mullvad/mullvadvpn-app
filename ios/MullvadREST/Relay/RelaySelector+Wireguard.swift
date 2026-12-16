@@ -21,7 +21,8 @@ extension RelaySelector {
             filterConstraint: RelayConstraint<RelayFilter>,
             daitaEnabled: Bool,
             obfuscation: RelayObfuscation?,
-            includeInactive: Bool = false
+            includeInactive: Bool = false,
+            ipVersion: IPVersion
         ) throws -> [RelayWithLocation<REST.ServerRelay>] {
             let mappedRelays = RelayWithLocation.locateRelays(
                 relays: relays.wireguard.relays,
@@ -44,7 +45,7 @@ extension RelaySelector {
             wireguard: REST.ServerWireguardTunnels,
             portConstraint: RelayConstraint<UInt16>,
             numberOfFailedAttempts: UInt,
-            ipVersion: IPVersion = .automatic,
+            ipVersion: IPVersion = .automatic(.preferIPv4),
             closeTo referenceLocation: Location? = nil
         ) throws -> RelaySelectorMatch {
             let port = try evaluatePort(
@@ -101,7 +102,7 @@ extension RelaySelector {
         // Populate IPv6 relay endpoint when IPv6 is enabled
         // The packet tunnel provider will decide which endpoint to use based on the IP version setting
         let ipv6Relay =
-            ipVersion.isIPv6
+            ipVersion != .ipv4
             ? IPv6Endpoint(
                 ip: relayWithLocation.relay.ipv6AddrIn,
                 port: port

@@ -30,8 +30,13 @@ struct VPNSettingsView: View {
     @State private var scrollId: String?
     private let quantumResistantTunnelLabel = NSLocalizedString("Quantum-resistant tunnel", comment: "")
 
+    private enum IPVersionOption {
+        case ipv4
+        case ipv6
+        case automatic
+    }
     private struct IPSettingOption: Identifiable {
-        let id: IPVersion
+        let id: IPVersionOption
         let label: String
         let accessibilityIdentifier: AccessibilityIdentifier
     }
@@ -204,20 +209,57 @@ struct VPNSettingsView: View {
 
     // MARK: - IP version
     func IPVersionSelectionView() -> some View {
-        ForEach(Array(IPOptions.enumerated()), id: \.element.id) { index, option in
+        return ForEach(Array(IPOptions.enumerated()), id: \.element.id) { index, option in
             SegmentedListItem(
                 level: 1,
                 isLastInList: index == IPOptions.count - 1,
                 accessibilityIdentifier: option.accessibilityIdentifier,
                 leading: {
-                    itemFactory.leading(
+                    let isSelected =
+                        switch (settings.tunnelSettings.ipVersion, option.id) {
+                        case (.ipv4, .ipv4): true
+                        case (.ipv6, .ipv6): true
+                        case (.automatic(.preferIPv4), .automatic): true
+                        case (.automatic(.preferIPv6), .automatic): true
+                        case _: false
+                        }
+                    let subtitle: String? =
+                        switch (option.id, settings.tunnelSettings.ipVersionPreference) {
+                        case (.automatic, .preferIPv4): NSLocalizedString("Prefer IPv4", comment: "")
+                        case (.automatic, .preferIPv6): NSLocalizedString("Prefer IPv6", comment: "")
+                        case _: nil
+                        }
+
+                    return itemFactory.leading(
                         for: .generic(
-                            title: option.label, level: 1,
-                            isSelected: settings.tunnelSettings.ipVersion == option.id))
+                            title: option.label,
+                            subtitle: subtitle,
+                            level: 1,
+                            isSelected: isSelected))
+                },
+                segment: {
+                    if option.id == .automatic {
+                        NavigationLink {
+                            ConnectionProtocolView(
+                                settingsInteractor: settingsInteractor,
+                                settings: settings
+                            )
+                            .navigationTitle("Preference")
+                        } label: {
+                            itemFactory.image(for: .chevron)
+                                .accessibilityIdentifier("temp")
+                        }
+                    } else {
+                        EmptyView()
+                    }
                 },
                 onSelect: {
                     Task {
-                        settings.tunnelSettings.ipVersion = option.id
+                        if option.id == .automatic {
+                            settings.tunnelSettings.ipVersion = .automatic(settings.tunnelSettings.ipVersionPreference)
+                        } else {
+                            settings.tunnelSettings.ipVersion = option.id == .ipv4 ? .ipv4 : .ipv6
+                        }
                         await settingsInteractor.tunnelManager.updateSettings(
                             [.ipVersion(settings.tunnelSettings.ipVersion)]
                         )
@@ -233,7 +275,7 @@ struct VPNSettingsView: View {
             type: .info,
             messages: [
                 """
-                This setting controls whether the app connects to VPN servers using IPv4 or IPv6.Automatic setting allows app to choose between both, but currently app will only use IPv4.
+                This setting controls whether the app connects to VPN servers using IPv4 or IPv6. Automatic setting allows app to choose between both.
                 """
             ], customView: nil,
             actions: [
@@ -247,7 +289,7 @@ struct VPNSettingsView: View {
                 userInteraction: .enabledWithoutHighlight,
                 accessibilityIdentifier: .ipVersionCell,
                 leading: {
-                    itemFactory.leading(for: .generic(title: NSLocalizedString("IP version", comment: "")))
+                    itemFactory.leading(for: .generic(title: NSLocalizedString("Connection protocol", comment: "")))
                 },
                 trailing: {
                     itemFactory.segment(
