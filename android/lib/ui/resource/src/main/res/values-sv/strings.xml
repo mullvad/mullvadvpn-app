@@ -163,7 +163,7 @@
     <string name="custom_tunnels_description_first_paragraph">Du kan ansluta till en annan WireGuard-peer medan du använder Mullvad VPN. Hela anslutningen använder tunnlar under Mullvad-anslutningen.</string>
     <string name="custom_tunnels_description_info">Om du använder multihopp med en anpassad WireGuard-tunnel kan anslutningen bli instabil</string>
     <string name="custom_tunnels_description_second_paragraph">Din anpassade tunnel-IP döljs och du kan ansluta till den utan att behöva koppla från.</string>
-    <string name="custom_tunnels_edit_interface">Användargränssnitt</string>
+    <string name="custom_tunnels_edit_interface">Nätverksgränssnitt</string>
     <string name="custom_tunnels_edit_peers">Peer</string>
     <string name="custom_tunnels_form_contains_errors_message">Det gick inte att spara konfigurationen. Åtgärda felen i formuläret och försök igen.</string>
     <string name="custom_tunnels_form_deleted_success">Konfigurationen har tagits bort.</string>
