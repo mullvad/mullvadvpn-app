@@ -32,6 +32,9 @@ extension TunnelProtocol {
         return messageService.send(message: .getTunnelStatus, completionHandler: completionHandler)
     }
 
+    @available(
+        *, deprecated, renamed: "sendAPIRequest", message: "Please use the async version of this function if possible"
+    )
     /// Send API request via packet tunnel process bypassing VPN.
     func sendAPIRequest(
         _ proxyRequest: ProxyAPIRequest,
@@ -52,19 +55,30 @@ extension TunnelProtocol {
             cancelHandler: cancelHandler)
     }
 
-    /// Notify tunnel about private key rotation.
-    func notifyKeyRotation(
-        completionHandler: @escaping @Sendable (Result<TunnelReply, Error>) -> Void
-    ) -> Cancellable {
+    func sendAPIRequest(_ proxyRequest: ProxyAPIRequest) async throws -> ProxyAPIResponse {
         let messageService = SendTunnelMessageService(tunnel: self)
-        return messageService.send(message: .privateKeyRotation, completionHandler: completionHandler)
+
+        return try await withTaskCancellationHandler(
+            operation: {
+                try await messageService.send(message: .sendAPIRequest(proxyRequest))
+            },
+            onCancel: {
+                Task {
+                    _ = try? await messageService.send(message: .cancelAPIRequest(proxyRequest.id)) as ProxyAPIResponse
+                }
+            })
+    }
+
+    /// Notify tunnel about private key rotation.
+    @discardableResult
+    func notifyKeyRotation() async throws -> TunnelReply {
+        let messageService = SendTunnelMessageService(tunnel: self)
+        return try await messageService.send(message: .privateKeyRotation)
     }
 
     /// Request in-app log entries from the packet tunnel process.
-    func getInAppLogs(
-        completionHandler: @escaping @Sendable (Result<[InAppLogEntry], Error>) -> Void
-    ) -> Cancellable {
+    func getInAppLogs() async throws -> [InAppLogEntry] {
         let messageService = SendTunnelMessageService(tunnel: self)
-        return messageService.send(message: .getInAppLogs, completionHandler: completionHandler)
+        return try await messageService.send(message: .getInAppLogs)
     }
 }

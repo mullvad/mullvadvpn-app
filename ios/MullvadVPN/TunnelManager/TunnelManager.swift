@@ -142,7 +142,7 @@ actor TunnelManager {
     func unsetAccount(isRemovingProfile: Bool = true) async {
         do {
             _ = try await setAccount(action: .unset)
-            unsetTunnelConfiguration(isRemovingProfile: isRemovingProfile)
+            await unsetTunnelConfiguration(isRemovingProfile: isRemovingProfile)
         } catch {
             logger.debug("Failed to unset account: \(error.description)")
         }
@@ -158,7 +158,7 @@ actor TunnelManager {
         }
         _ = try await setAccount(action: .delete(accountNumber))
         removeLastUsedAccount()
-        unsetTunnelConfiguration()
+        await unsetTunnelConfiguration()
     }
 
     func updateDeviceData() async throws {
@@ -189,7 +189,12 @@ actor TunnelManager {
 
                 switch result {
                 case .success:
-                    await completionHandler(await self.notifyTunnelKeyRotated())
+                    do {
+                        try await self.notifyTunnelKeyRotated()
+                        await completionHandler(nil)
+                    } catch {
+                        await completionHandler(error)
+                    }
                 case .failure(let error):
                     await self.handleRestError(error)
                     await completionHandler(error)
@@ -198,17 +203,8 @@ actor TunnelManager {
         }
     }
 
-    private func notifyTunnelKeyRotated() async -> Error? {
-        await withCheckedContinuation { continuation in
-            guard let tunnel else {
-                continuation.resume(returning: nil)
-                return
-            }
-
-            _ = tunnel.notifyKeyRotation { result in
-                continuation.resume(returning: result.error)
-            }
-        }
+    private func notifyTunnelKeyRotated() async throws {
+        try await tunnel?.notifyKeyRotation()
     }
 
     // MARK: - Periodic private key rotation
@@ -306,18 +302,17 @@ actor TunnelManager {
             let operation = await StartTunnelOperation(
                 dispatchQueue: internalQueue,
                 interactor: TunnelInteractorProxy(self),
-                completionHandler: { [weak self] result in
+                completionHandler: { result in
                     if let error = result.error {
-                        self?.logger.error(
+                        self.logger.error(
                             error: error,
                             message: "Failed to start the tunnel."
                         )
 
                         let tunnelError = StartTunnelError(underlyingError: error)
 
-                        self?.observerList.notify { observer in
+                        self.observerList.notify { observer in
                             Task { @MainActor in
-                                guard let self else { return }
                                 observer.tunnelManager(self, didFailWithError: tunnelError)
                             }
                         }
@@ -346,9 +341,7 @@ actor TunnelManager {
             let operation = await StopTunnelOperation(
                 dispatchQueue: self.internalQueue,
                 interactor: TunnelInteractorProxy(self)
-            ) { [weak self] result in
-                guard let self else { return }
-
+            ) { result in
                 if let error = result.error {
                     self.logger.error(
                         error: error,
@@ -387,7 +380,7 @@ actor TunnelManager {
                 return
             }
 
-            _ = tunnel.reconnectTunnel(to: selectNewRelay ? .random : .current) { result in
+            _ = await tunnel.reconnectTunnel(to: selectNewRelay ? .random : .current) { result in
                 if case let .success(observedState) = result,
                     let connectionState = observedState.connectionState
                 {
@@ -416,30 +409,32 @@ actor TunnelManager {
         onInAppLogEntries = handler
     }
 
-    func getInAppLogs(completionHandler: @escaping @Sendable (Result<[InAppLogEntry], Error>) -> Void) {
-        guard let tunnel else {
-            completionHandler(.success([]))
-            return
-        }
-        _ = tunnel.getInAppLogs(completionHandler: completionHandler)
-    }
-
     func reapplyTunnelConfiguration() {
-        guard let tunnel = _tunnel else { return }
+        Task {
+            guard let tunnel = _tunnel else { return }
+            if _tunnelStatus.state.isSecured {
+                let configuration = TunnelConfiguration(
+                    includeAllNetworks: _tunnelSettings.includeAllNetworks.includeAllNetworksIsEnabled,
+                    excludeLocalNetworks: _tunnelSettings.includeAllNetworks.localNetworkSharingIsEnabled
+                )
 
-        if _tunnelStatus.state.isSecured {
-            let configuration = TunnelConfiguration(
-                includeAllNetworks: _tunnelSettings.includeAllNetworks.includeAllNetworksIsEnabled,
-                excludeLocalNetworks: _tunnelSettings.includeAllNetworks.localNetworkSharingIsEnabled
-            )
-
-            tunnel.setConfiguration(configuration)
-            tunnel.saveToPreferences { [weak self] _ in
-                guard let self else { return }
-
-                self.stopTunnel(isOnDemandEnabled: true) { _ in
-                    if case .disconnected = tunnel.status {
-                        self.startTunnel()
+                await tunnel.setConfiguration(configuration)
+                try? await tunnel.saveToPreferences()
+                stopTunnel(isOnDemandEnabled: true) { _ in
+                    Task {
+                        let tunnelStatus = await tunnel.status
+                        if case .disconnected = tunnelStatus {
+                            self.startTunnel()
+                        }
+                        /// A real device will have the `PacketTunnel`  automatically restart
+                        /// on network activity due to the `connectOnDemand` option
+                        /// The simulator cannot do that, and the `StopTunnelOperation` is considered successful
+                        /// on the `disconnecting` state as well. Give it a hand by manually restarting here
+                        #if targetEnvironment(simulator)
+                            if case .disconnecting = tunnelStatus {
+                                self.startTunnel()
+                            }
+                        #endif
                     }
                 }
             }
@@ -541,14 +536,6 @@ actor TunnelManager {
         observerList.remove(observer)
     }
 
-    private func clearObserver() {
-        if let observer = observer {
-            removeObserver(observer)
-        }
-
-        observer = nil
-    }
-
     // MARK: - TunnelInteractor
 
     /// Nonisolation is safe due to execution on internal queue.
@@ -587,11 +574,11 @@ actor TunnelManager {
         }
     }
 
-    fileprivate func setTunnel(_ tunnel: (any TunnelProtocol)?, shouldRefreshTunnelState: Bool) {
+    fileprivate func setTunnel(_ tunnel: (any TunnelProtocol)?, shouldRefreshTunnelState: Bool) async {
         if let tunnel {
-            subscribeVPNStatusObserver(tunnel: tunnel)
+            await subscribeVPNStatusObserver(tunnel: tunnel)
         } else {
-            unsubscribeVPNStatusObserver()
+            await unsubscribeVPNStatusObserver()
         }
 
         _tunnel = tunnel
@@ -599,12 +586,12 @@ actor TunnelManager {
         // Update the existing state
         if shouldRefreshTunnelState {
             logger.debug("Refresh tunnel status for new tunnel.")
-            refreshTunnelStatus()
+            await refreshTunnelStatus()
         }
     }
 
     @discardableResult
-    fileprivate func setTunnelStatus(_ block: @Sendable (inout TunnelStatus) -> Void) -> TunnelStatus {
+    fileprivate func setTunnelStatus(_ block: @Sendable (inout TunnelStatus) -> Void) async -> TunnelStatus {
         var newTunnelStatus = _tunnelStatus
         block(&newTunnelStatus)
 
@@ -627,7 +614,7 @@ actor TunnelManager {
         if case let .error(blockedStateReason) = _tunnelStatus.state,
             !blockedStateReason.recoverableError()
         {
-            handleBlockedState(reason: blockedStateReason)
+            await handleBlockedState(reason: blockedStateReason)
         }
 
         let snapshot = newTunnelStatus
@@ -723,20 +710,20 @@ actor TunnelManager {
         }
     }
 
-    private func didUpdateNetworkPath(_ path: Network.NWPath) {
+    private func didUpdateNetworkPath(_ path: Network.NWPath) async {
         // Only act on network path updates when VPN is disconnected.
         // When VPN is up, the packet tunnel handles network changes internally.
-        let status = _tunnel?.status ?? .disconnected
+        let status = await tunnel?.status ?? .disconnected
         guard [.disconnected, .invalid].contains(status) else { return }
 
-        setDisconnectedState(networkPathStatus: path.status)
+        await setDisconnectedState(networkPathStatus: path.status)
     }
 
-    fileprivate func prepareForVPNConfigurationDeletion() {
-        unsubscribeVPNStatusObserver()
+    fileprivate func prepareForVPNConfigurationDeletion() async {
+        await unsubscribeVPNStatusObserver()
     }
 
-    private func didReconnectTunnel(error: Error?) {
+    private func didReconnectTunnel(error: Error?) async {
         if let error, !error.isOperationCancellationError {
             logger.error(error: error, message: "Failed to reconnect the tunnel.")
         }
@@ -746,17 +733,20 @@ actor TunnelManager {
         switch _tunnelStatus.state {
         case .connecting, .reconnecting, .error:
             logger.debug("Refresh tunnel status due to reconnect.")
-            refreshTunnelStatus()
+            await refreshTunnelStatus()
 
         default:
             break
         }
     }
 
-    private func subscribeVPNStatusObserver(tunnel: any TunnelProtocol) {
-        unsubscribeVPNStatusObserver()
+    private func subscribeVPNStatusObserver(tunnel: any TunnelProtocol) async {
+        await unsubscribeVPNStatusObserver()
 
-        statusObserver = tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
+        /// TODO: Change the handling of the `.invalid` tunnel status to remove the block observer
+        /// An `.invalid` tunnel status means the VPN is not configured.
+        /// It is assumed here that the user manually deleted the VPN configuration from the preferences
+        statusObserver = await tunnel.addBlockObserver(queue: internalQueue) { [weak self] _, status in
             self?.assumeIsolated { actor in
                 // Save the NEVPNStatus so we can reject stale IPC updates
                 actor.setNEVPNStatus(status)
@@ -771,10 +761,11 @@ actor TunnelManager {
             }
         }
 
+        let tunnelStatus = await tunnel.status
         // Save and start polling for the current status since the observer
         // only fires on status changes, not for the initial state.
-        setNEVPNStatus(tunnel.status)
-        updatePollingFromVPNStatus(tunnel.status)
+        setNEVPNStatus(tunnelStatus)
+        updatePollingFromVPNStatus(tunnelStatus)
     }
 
     private func setNEVPNStatus(_ status: NEVPNStatus) {
@@ -794,7 +785,7 @@ actor TunnelManager {
     }
 
     /// Schedule a network path update with a delay to debounce rapid changes.
-    private func scheduleNetworkPathUpdate(_ path: Network.NWPath) {
+    private func scheduleNetworkPathUpdate(_ path: Network.NWPath) async {
         dispatchPrecondition(condition: .onQueue(internalQueue))
         pendingNetworkPathUpdate?.cancel()
 
@@ -809,21 +800,21 @@ actor TunnelManager {
             deadline: .now().advanced(by: Self.networkPathUpdateDelay),
             execute: workItem
         )
-        didUpdateNetworkPath(path)
+        await didUpdateNetworkPath(path)
     }
 
-    private func unsubscribeVPNStatusObserver() {
-        statusObserver?.invalidate()
+    private func unsubscribeVPNStatusObserver() async {
+        await statusObserver?.invalidate()
         statusObserver = nil
     }
 
-    private func refreshTunnelStatus() {
-        guard let connectionStatus = _tunnel?.status else { return }
+    private func refreshTunnelStatus() async {
+        guard let connectionStatus = await tunnel?.status else { return }
 
         switch connectionStatus {
         case .connecting, .reasserting, .connected:
             // Active states: fetch via IPC
-            fetchAndUpdateTunnelStatus()
+            await fetchAndUpdateTunnelStatus()
         case .disconnected, .disconnecting, .invalid:
             // Down states: update directly
             updateTunnelStatus(connectionStatus)
@@ -864,22 +855,24 @@ actor TunnelManager {
     /// For active states, fetches detailed status via IPC.
     /// For down states, updates state directly without IPC.
     private func updateTunnelStatus(_ connectionStatus: NEVPNStatus) {
-        switch connectionStatus {
-        case .connecting, .reasserting, .connected:
-            // Active states: fetch details via IPC
-            fetchAndUpdateTunnelStatus()
+        Task {
+            switch connectionStatus {
+            case .connecting, .reasserting, .connected:
+                // Active states: fetch details via IPC
+                await fetchAndUpdateTunnelStatus()
 
-        case .disconnecting:
-            handleDisconnectingStateDirectly()
+            case .disconnecting:
+                await handleDisconnectingStateDirectly()
 
-        case .disconnected:
-            handleDisconnectedStateDirectly()
+            case .disconnected:
+                await handleDisconnectedStateDirectly()
 
-        case .invalid:
-            setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
+            case .invalid:
+                await setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
 
-        @unknown default:
-            logger.debug("Unknown NEVPNStatus: \(connectionStatus.rawValue)")
+            @unknown default:
+                logger.debug("Unknown NEVPNStatus: \(connectionStatus.rawValue)")
+            }
         }
     }
 
@@ -887,8 +880,8 @@ actor TunnelManager {
 
     /// Directly set disconnected state without going through operation queue.
     /// Safe because disconnected is an idempotent final state.
-    private func setDisconnectedState(networkPathStatus: Network.NWPath.Status?) {
-        _ = setTunnelStatus { tunnelStatus in
+    private func setDisconnectedState(networkPathStatus: Network.NWPath.Status?) async {
+        _ = await setTunnelStatus { tunnelStatus in
             tunnelStatus = TunnelStatus()
             tunnelStatus.state =
                 networkPathStatus == .unsatisfied
@@ -898,13 +891,13 @@ actor TunnelManager {
     }
 
     /// Handle disconnecting state directly without IPC.
-    private func handleDisconnectingStateDirectly() {
+    private func handleDisconnectingStateDirectly() async {
         switch _tunnelStatus.state {
         case .disconnecting:
             // Already disconnecting, no change needed
             break
         default:
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 if tunnelStatus.observedState.blockedState != nil {
                     tunnelStatus.state = .disconnecting(.nothing)
                 } else {
@@ -919,21 +912,21 @@ actor TunnelManager {
     }
 
     /// Handle disconnected state directly without IPC.
-    private func handleDisconnectedStateDirectly() {
+    private func handleDisconnectedStateDirectly() async {
         switch _tunnelStatus.state {
         case .pendingReconnect:
             logger.debug("Ignore disconnected state when pending reconnect.")
 
         case .disconnecting(.reconnect):
             logger.debug("Restart the tunnel on disconnect.")
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 tunnelStatus = TunnelStatus()
                 tunnelStatus.state = .pendingReconnect
             }
             startTunnel()
 
         default:
-            setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
+            await setDisconnectedState(networkPathStatus: networkMonitor?.currentPath.status)
         }
     }
 
@@ -941,19 +934,19 @@ actor TunnelManager {
 
     /// Fetch tunnel status via IPC and update state.
     /// Only called for active states (.connecting, .reasserting, .connected).
-    private func fetchAndUpdateTunnelStatus() {
+    private func fetchAndUpdateTunnelStatus() async {
         guard let tunnel = _tunnel else { return }
 
-        _ = tunnel.getTunnelStatus { [weak self] result in
-            guard let self else { return }
-
+        _ = await tunnel.getTunnelStatus { [weak self] result in
             Task {
-                await updateTunnelState(with: result)
+                guard let self else { return }
+
+                await self.updateTunnelState(with: result)
             }
         }
     }
 
-    private func updateTunnelState(with result: Result<ObservedState, Error>) {
+    private func updateTunnelState(with result: Result<ObservedState, Error>) async {
         // Reject stale IPC updates if the tunnel is now dead
         guard isTunnelAlive else {
             logger.debug("Ignoring stale IPC response, tunnel is dead.")
@@ -962,7 +955,7 @@ actor TunnelManager {
 
         if case let .success(observedState) = result {
             let newState = mapObservedStateToTunnelState(observedState)
-            _ = setTunnelStatus { tunnelStatus in
+            _ = await setTunnelStatus { tunnelStatus in
                 tunnelStatus.observedState = observedState
                 if let state = newState {
                     tunnelStatus.state = state
@@ -971,11 +964,13 @@ actor TunnelManager {
         }
 
         #if NEVER_IN_PRODUCTION
-            _ = tunnel?.getInAppLogs { [weak self] result in
-                if case let .success(entries) = result, !entries.isEmpty {
-                    Task {
-                        await self?.onInAppLogEntries?(entries)
-                    }
+            Task {
+                do {
+                    guard let tunnel else { return }
+                    let appLogs = try await tunnel.getInAppLogs()
+                    self.onInAppLogEntries?(appLogs)
+                } catch {
+                    self.onInAppLogEntries?([])
                 }
             }
         #endif
@@ -1181,17 +1176,17 @@ actor TunnelManager {
         }
     }
 
-    func handleRestError(_ error: Error) {
+    func handleRestError(_ error: Error) async {
         guard let restError = error as? REST.Error else { return }
 
         if restError.compareErrorCode(.deviceNotFound) {
-            handleBlockedState(reason: .deviceRevoked)
+            await handleBlockedState(reason: .deviceRevoked)
         } else if restError.compareErrorCode(.invalidAccount) {
-            handleBlockedState(reason: .invalidAccount)
+            await handleBlockedState(reason: .invalidAccount)
         }
     }
 
-    private func handleBlockedState(reason: BlockedStateReason) {
+    private func handleBlockedState(reason: BlockedStateReason) async {
         switch reason {
         case .deviceRevoked:
             setDeviceState(.revoked, persist: true)
@@ -1199,32 +1194,29 @@ actor TunnelManager {
             setDeviceState(.revoked, persist: true)
             operationQueue.cancelAllOperations()
             removeLastUsedAccount()
-            unsetTunnelConfiguration()
+            await unsetTunnelConfiguration()
         default:
             break
         }
     }
 
-    fileprivate func unsetTunnelConfiguration(isRemovingProfile: Bool = true) {
-        prepareForVPNConfigurationDeletion()
+    fileprivate func unsetTunnelConfiguration(isRemovingProfile: Bool = true) async {
+        await prepareForVPNConfigurationDeletion()
 
-        _ = setTunnelStatus { tunnelStatus in
+        _ = await setTunnelStatus { tunnelStatus in
             tunnelStatus = TunnelStatus()
             tunnelStatus.state = .disconnected
         }
 
         guard let tunnel = _tunnel, isRemovingProfile else { return }
 
-        tunnel.removeFromPreferences { [weak self] error in
-            Task {
-                if let error {
-                    self?.logger.error(
-                        error: error,
-                        message: "Failed to remove VPN configuration."
-                    )
-                }
-                await self?.setTunnel(nil, shouldRefreshTunnelState: false)
+        Task {
+            do {
+                try await tunnel.removeFromPreferences()
+            } catch {
+                logger.error(error: error, message: "Failed to remove VPN configuration.")
             }
+            await setTunnel(nil, shouldRefreshTunnelState: false)
         }
     }
 }
