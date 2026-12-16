@@ -42,6 +42,12 @@
         <item quantity="many">Doładowanie konta wygasa za %1$d godzin</item>
         <item quantity="other">Doładowanie konta wygasa za %1$d godziny</item>
     </plurals>
+    <plurals name="custom_tunnel_peer_names">
+        <item quantity="one">Odpowiednik</item>
+        <item quantity="few">Odpowiednik %1$d</item>
+        <item quantity="many">Odpowiednik %1$d</item>
+        <item quantity="other">Odpowiednik %1$d</item>
+    </plurals>
     <plurals name="delete_account_days_left_warning">
         <item quantity="one">Utracisz pozostały dzień.</item>
         <item quantity="few">Utracisz pozostałe %1$d dni.</item>
