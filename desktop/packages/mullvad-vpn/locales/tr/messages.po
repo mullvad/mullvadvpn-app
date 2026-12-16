@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: mullvad-app\n"
 "Language-Team: Turkish\n"
 "Language: tr_TR\n"
-"PO-Revision-Date: 2026-12-16 07:55\n"
+"PO-Revision-Date: 2026-12-16 09:45\n"
 
 msgid "%(amount)d more..."
 msgstr "%(amount)d tane daha..."
@@ -2717,7 +2717,7 @@ msgstr "Çoklu geçiş etkin. Bağlantınız, seçilen konum üzerinden çıkı�
 #. <br></br> - Will be replaced by a line break.
 msgctxt "settings-view"
 msgid "Multihop routes your traffic into one %(wireGuard)s server and out another, making it harder to trace. This increases anonymity online at the cost of increased latency. Multihop has three different modes to choose between: <br></br> When needed, Always, and Never."
-msgstr "Çoklu geçiş, trafiğinizi bir %(wireGuard)s sunucusundan diğerine yönlendirerek trafiğinizin izlenmesini zorlaştırır. Bu, gecikmenin neden olsa da çevrimiçi anonimliği artırır. Çoklu geçişte seçebileceğiniz üç farklı mod vardır: <br></br> Gerektiğinde, Her zaman ve Asla."
+msgstr "Çoklu geçiş, trafiğinizi bir %(wireGuard)s sunucusundan diğerine yönlendirerek trafiğinizin izlenmesini zorlaştırır. Bu, gecikmenin artmasına neden olsa da çevrimiçi anonimliği artırır. Çoklu geçişte seçebileceğiniz üç farklı mod vardır: <br></br> Gerektiğinde, Her zaman ve Asla."
 
 #. Display name of the currently selected option for the Multihop mode setting
 #. when the "Never" option is selected.
