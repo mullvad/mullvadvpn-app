@@ -42,6 +42,12 @@
         <item quantity="many">Баланс облікового запису закінчується за %1$d годин</item>
         <item quantity="other">Баланс облікового запису закінчується за %1$d години</item>
     </plurals>
+    <plurals name="custom_tunnel_peer_names">
+        <item quantity="one">Вузол</item>
+        <item quantity="few">Вузол %1$d</item>
+        <item quantity="many">Вузол %1$d</item>
+        <item quantity="other">Вузол %1$d</item>
+    </plurals>
     <plurals name="delete_account_days_left_warning">
         <item quantity="one">Ви втратите %1$d день, що залишився.</item>
         <item quantity="few">Ви втратите %1$d дні, що залишились.</item>

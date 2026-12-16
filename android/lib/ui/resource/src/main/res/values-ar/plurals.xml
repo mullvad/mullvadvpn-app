@@ -56,6 +56,14 @@
         <item quantity="many">ستنتهي صلاحية رصيد الحساب بعد %1$d ساعة</item>
         <item quantity="other">ستنتهي صلاحية رصيد الحساب بعد %1$d ساعة</item>
     </plurals>
+    <plurals name="custom_tunnel_peer_names">
+        <item quantity="zero">نظير %1$d</item>
+        <item quantity="one">نظير</item>
+        <item quantity="two">نظير %1$d</item>
+        <item quantity="few">نظير %1$d</item>
+        <item quantity="many">نظير %1$d</item>
+        <item quantity="other">نظير %1$d</item>
+    </plurals>
     <plurals name="delete_account_days_left_warning">
         <item quantity="zero">ستفقد %1$d من الأيام المتبقية لك.</item>
         <item quantity="one">ستفقد %1$d من الأيام المتبقية لك.</item>
