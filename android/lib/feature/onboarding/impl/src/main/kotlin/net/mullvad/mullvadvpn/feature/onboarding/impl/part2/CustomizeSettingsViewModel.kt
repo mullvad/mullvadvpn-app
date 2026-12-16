@@ -34,7 +34,7 @@ data class CustomizeSettingsUiState(
 )
 
 sealed interface CustomizeSettingsSideEffect {
-    data object CloseScreen : CustomizeSettingsSideEffect
+    data class CloseScreen(val didCompleteOnboarding: Boolean) : CustomizeSettingsSideEffect
 
     sealed interface ShowToast : CustomizeSettingsSideEffect {
         data object FailedToApplySettings : ShowToast
@@ -57,8 +57,9 @@ class CustomizeSettingsViewModel(
         _uiState.update {
             it.copy(
                 privacyPolicy = policy,
-                showDaitaPage = policy == PrivacyPolicy.BetterPrivacyLowerPerf,
                 contentBlockers = policy.contentBlockers(),
+                showDaitaPage = policy == PrivacyPolicy.BetterPrivacyLowerPerf,
+                daitaEnabled = policy == PrivacyPolicy.BetterPrivacyLowerPerf && it.daitaEnabled,
             )
         }
     }
@@ -112,12 +113,15 @@ class CustomizeSettingsViewModel(
             }
             .onRight {
                 preferencesRepository.setOnboardingCheckpoint(OnboardingCheckpoint.COMPLETED)
-                _uiSideEffect.send(CustomizeSettingsSideEffect.CloseScreen)
+                _uiSideEffect.send(
+                    CustomizeSettingsSideEffect.CloseScreen(didCompleteOnboarding = true),
+                )
             }
     }
 
     fun onSkipOnboarding() = viewModelScope.launch {
         preferencesRepository.setOnboardingCheckpoint(OnboardingCheckpoint.COMPLETED)
+        _uiSideEffect.send(CustomizeSettingsSideEffect.CloseScreen(didCompleteOnboarding = false))
     }
 }
 

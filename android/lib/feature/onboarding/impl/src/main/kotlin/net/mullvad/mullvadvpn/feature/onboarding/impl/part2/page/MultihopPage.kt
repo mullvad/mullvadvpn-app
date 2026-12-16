@@ -65,7 +65,7 @@ fun MultihopPage(
         )
         FirstBaselineAlignedIconAndText(
             modifier = Modifier.fillMaxWidth(),
-            text = stringResource(R.string.onboarding_multihop_description),
+            text = stringResource(R.string.onboarding_multihop_warning),
             icon = Icons.Outlined.Info,
             iconSize = Dimens.smallishIconSize,
             iconToTextPadding = Dimens.smallSpacer,
@@ -81,7 +81,7 @@ fun MultihopPage(
                 onClick = { onSelectMultihopMode(MultihopMode.ALWAYS) },
             )
             ExpandableSettingsCard(
-                title = stringResource(R.string.better_performance),
+                title = stringResource(R.string.when_needed),
                 selected = selectedMode == MultihopMode.WHEN_NEEDED,
                 onInfoClick = { onInfoClick(OnboardingInfoType.WhenNeededMultihop) },
                 onClick = { onSelectMultihopMode(MultihopMode.WHEN_NEEDED) },

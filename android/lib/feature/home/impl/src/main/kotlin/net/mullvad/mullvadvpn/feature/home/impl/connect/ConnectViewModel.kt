@@ -169,11 +169,21 @@ class ConnectViewModel(
         ) {
             initiateOnboardingJob = viewModelScope.launch {
                 delay(1.seconds)
-                _uiSideEffect.send(UiSideEffect.StartOnboardingPart2)
-                userPreferencesRepository.setOnboardingCheckpoint(
-                    OnboardingCheckpoint.PART_2_STARTED,
-                )
+                _uiSideEffect.send(UiSideEffect.CheckShouldStartOnboardingPart2)
             }
+        }
+    }
+
+    fun setShouldStartOnboardingPart2(startOnboarding: Boolean) = viewModelScope.launch {
+        if (startOnboarding) {
+            userPreferencesRepository.setOnboardingCheckpoint(
+                OnboardingCheckpoint.PART_2_STARTED,
+            )
+            _uiSideEffect.send(UiSideEffect.StartOnboardingPart2)
+        } else {
+            userPreferencesRepository.setOnboardingCheckpoint(
+                OnboardingCheckpoint.COMPLETED,
+            )
         }
     }
 
@@ -320,6 +330,8 @@ class ConnectViewModel(
         }
 
         data object ShowNotificationPermissionPrompt : UiSideEffect
+
+        data object CheckShouldStartOnboardingPart2 : UiSideEffect
 
         data object StartOnboardingPart2 : UiSideEffect
     }

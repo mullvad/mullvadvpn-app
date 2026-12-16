@@ -20,7 +20,7 @@ data class DiscardChangesNegativeConfirmNavKey(
 
 @Parcelize data object DiscardChangesNavKey : NavKey2
 
-@Parcelize object DiscardChangesConfirmedNavResult : NavResult
+@Parcelize data object DiscardChangesConfirmedNavResult : NavResult
 
 fun EntryProviderScope<NavKey2>.discardChangesEntry(navigator: Navigator) {
     entry<DiscardChangesNavKey>(metadata = DialogSceneStrategy.dialog()) {

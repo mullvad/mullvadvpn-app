@@ -143,7 +143,7 @@ fun NoTitleNegativeConfirmationDialog(
             Icon(
                 modifier = Modifier.fillMaxWidth().height(Dimens.dialogIconHeight),
                 imageVector = Icons.Rounded.Error,
-                contentDescription = stringResource(id = R.string.remove_button),
+                contentDescription = null,
                 tint = iconTint,
             )
         },
@@ -151,9 +151,7 @@ fun NoTitleNegativeConfirmationDialog(
             Text(text = text, style = MaterialTheme.typography.labelMedium)
         },
         dismissButton = {
-            val focusRequester = remember { FocusRequester() }
             PrimaryButton(
-                modifier = Modifier.focusRequester(focusRequester),
                 onClick = onBack,
                 text = cancelText,
             )

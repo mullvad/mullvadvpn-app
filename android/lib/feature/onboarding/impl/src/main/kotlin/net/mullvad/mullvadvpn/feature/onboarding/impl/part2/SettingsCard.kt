@@ -275,7 +275,6 @@ fun OneRowSettingsCard(
 
             if (badge != null) {
                 CardBadge(text = badge)
-                Spacer(Modifier.height(Dimens.smallPadding))
             }
 
             if (onInfoClick != null) {
@@ -382,6 +381,7 @@ private fun SelectionIndicator(
     ) {
         if (isCheckbox) {
             Checkbox(
+                enabled = enabled,
                 checked = selected,
                 onCheckedChange = null,
             )

@@ -110,6 +110,8 @@ fun YourSetupPage(
 
 @Composable
 private fun Set<ContentBlocker>.formatAsList(): String {
+    val orderedBlockers = ContentBlocker.entries.toList().filter { it in this }
+
     return ListFormatter.getInstance(LocalLocale.current.platformLocale)
-        .format(map { stringResource(it.titleRes) })
+        .format(orderedBlockers.map { stringResource(it.titleRes) })
 }

@@ -8,8 +8,8 @@ import net.mullvad.mullvadvpn.core.NavResult
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.core.animation.slideInHorizontalTransition
 import net.mullvad.mullvadvpn.core.scene.SingleOverlaySceneStrategy
+import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingCheckShouldStartPart2NavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingInfoNavKey
-import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingInitiatePart2NavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingPart2NavKey
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part2.ContentBlocker
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part2.CustomizeSettings
@@ -49,7 +49,7 @@ fun EntryProviderScope<NavKey2>.onboardingPart2Entry(navigator: Navigator) {
         EditSetting(navigator = navigator, navKey = navKey)
     }
 
-    entry<OnboardingInitiatePart2NavKey>(metadata = SingleOverlaySceneStrategy.overlay()) {
+    entry<OnboardingCheckShouldStartPart2NavKey>(metadata = SingleOverlaySceneStrategy.overlay()) {
         OnboardingPart2BottomSheet(navigator = navigator)
     }
 
