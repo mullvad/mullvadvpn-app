@@ -19,8 +19,12 @@ class ConnectivityTests: LoggedOutUITestCase {
         let hasTimeAccountNumber = getAccountWithTime()
 
         addTeardownBlock {
-            self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
-            firewallAPIClient.removeRules()
+            self.continuingAfterFailure {
+                self.deleteTemporaryAccountWithTime(accountNumber: hasTimeAccountNumber)
+            }
+            self.continuingAfterFailure {
+                firewallAPIClient.removeRules()
+            }
         }
 
         try Networking.verifyCanAccessAPI()  // Just to make sure there's no old firewall rule still active

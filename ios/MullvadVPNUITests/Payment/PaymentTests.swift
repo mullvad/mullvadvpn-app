@@ -14,7 +14,9 @@ import XCTest
 class PaymentTests: LoggedOutUITestCase {
 
     nonisolated override func tearDownWithError() throws {
-        FirewallClient().removeRules()
+        continuingAfterFailure {
+            FirewallClient().removeRules()
+        }
         try super.tearDownWithError()
     }
 

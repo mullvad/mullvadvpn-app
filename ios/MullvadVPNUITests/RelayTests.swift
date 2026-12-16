@@ -69,8 +69,12 @@ class RelayTests: LoggedInWithTimeUITestCase {
         try MainActor.assumeIsolated {
             /// The `AppResetManager` will kill the tunnel on resetting the app
             /// The firewall rules cannot be removed if a VPN connection is active
-            try resetApp()
-            FirewallClient().removeRules()
+            continuingAfterFailure {
+                try resetApp()
+            }
+            continuingAfterFailure {
+                FirewallClient().removeRules()
+            }
 
             let snapshots = monitor.snapshots
             if !snapshots.isEmpty {
