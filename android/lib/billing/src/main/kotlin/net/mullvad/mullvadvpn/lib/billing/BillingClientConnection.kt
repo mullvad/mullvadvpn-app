@@ -15,17 +15,19 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import net.mullvad.mullvadvpn.lib.billing.model.BillingException
+import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEvent
+import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEventListener
 
 class BillingClientConnection(
     context: Context,
-    purchaseUpdateListener: PurchasesUpdatedListener,
+    purchaseEventListener: PurchaseEventListener,
     // We use a single thread so that we are not doing multiple parallel connections
     private val connectionStateDispatcher: CoroutineDispatcher =
         Dispatchers.Default.limitedParallelism(1),
 ) {
-    private var client: BillingClient =
+    private val client: BillingClient =
         BillingClient.newBuilder(context)
-            .setListener(purchaseUpdateListener)
+            .setListener(purchaseEventListener.toPurchaseUpdateListener())
             .enablePendingPurchases(
                 PendingPurchasesParams.newBuilder().enableOneTimeProducts().build(),
             )
@@ -115,9 +117,37 @@ class BillingClientConnection(
         )
     }
 
+    private fun PurchaseEventListener.toPurchaseUpdateListener(): PurchasesUpdatedListener =
+        PurchasesUpdatedListener { result, purchases ->
+            when (result.responseCode) {
+                BillingClient.BillingResponseCode.OK -> {
+                    this.purchaseUpdated(PurchaseEvent.Completed(purchases?.toList().orEmpty()))
+                }
+
+                BillingClient.BillingResponseCode.USER_CANCELED -> {
+                    this.purchaseUpdated(PurchaseEvent.UserCanceled)
+                }
+
+                else -> {
+                    this.purchaseUpdated(
+                        PurchaseEvent.Error(
+                            BillingException(
+                                responseCode = result.responseCode,
+                                message = result.debugMessage,
+                            ),
+                        ),
+                    )
+                }
+            }
+        }
+
     companion object {
         private val CONNECTION_TIMEOUT = 10.seconds
     }
+}
+
+fun interface BillingClientConnectionFactory {
+    fun create(listener: PurchaseEventListener): BillingClientConnection
 }
 
 private sealed interface ConnectionState {

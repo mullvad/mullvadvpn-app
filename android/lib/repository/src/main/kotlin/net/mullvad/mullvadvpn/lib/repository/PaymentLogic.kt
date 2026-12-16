@@ -204,7 +204,6 @@ class PlayPaymentLogic(
 
     companion object {
         val EXTRA_LOADING_DELAY = 300.milliseconds
-        private val QUERY_PRODUCTS_TIMEOUT = 3.seconds
 
         const val VERIFICATION_MAX_ATTEMPTS = 4L
         val VERIFICATION_INITIAL_BACK_OFF_DURATION = 3.seconds

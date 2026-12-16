@@ -1,7 +1,6 @@
 package net.mullvad.mullvadvpn.lib.billing
 
 import android.app.Activity
-import android.content.Context
 import co.touchlab.kermit.Logger
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClient.BillingResponseCode
@@ -10,7 +9,6 @@ import com.android.billingclient.api.BillingResult
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.ProductDetailsResult
 import com.android.billingclient.api.PurchasesResult
-import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryProductDetailsParams.Product
 import com.android.billingclient.api.QueryPurchasesParams
@@ -20,34 +18,29 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import net.mullvad.mullvadvpn.lib.billing.model.BillingException
 import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEvent
+import net.mullvad.mullvadvpn.lib.billing.model.PurchaseEventListener
 import net.mullvad.mullvadvpn.lib.model.PlayExternalObfuscatedAccountId
 
-class BillingRepository(context: Context) {
-    private val purchaseUpdateListener: PurchasesUpdatedListener =
-        PurchasesUpdatedListener { result, purchases ->
-            when (result.responseCode) {
-                BillingResponseCode.OK -> {
-                    _purchaseEvents.tryEmit(PurchaseEvent.Completed(purchases?.toList().orEmpty()))
-                }
-                BillingResponseCode.USER_CANCELED -> {
-                    _purchaseEvents.tryEmit(PurchaseEvent.UserCanceled)
-                }
-                else -> {
-                    _purchaseEvents.tryEmit(
-                        PurchaseEvent.Error(
-                            exception =
-                                BillingException(
-                                    responseCode = result.responseCode,
-                                    subResponseCode = result.onPurchasesUpdatedSubResponseCode,
-                                    message = result.debugMessage,
-                                ),
-                        ),
-                    )
-                }
+class BillingRepository(
+    clientConnectionFactory: BillingClientConnectionFactory,
+) {
+    private val purchaseUpdateListener: PurchaseEventListener = PurchaseEventListener { event ->
+        when (event) {
+            is PurchaseEvent.Completed -> {
+                _purchaseEvents.tryEmit(event)
+            }
+
+            is PurchaseEvent.UserCanceled -> {
+                _purchaseEvents.tryEmit(event)
+            }
+
+            is PurchaseEvent.Error -> {
+                _purchaseEvents.tryEmit(event)
             }
         }
+    }
 
-    private val billingClientConnection = BillingClientConnection(context, purchaseUpdateListener)
+    private val billingClientConnection = clientConnectionFactory.create(purchaseUpdateListener)
 
     private val _purchaseEvents = MutableSharedFlow<PurchaseEvent>(extraBufferCapacity = 1)
     val purchaseEvents = _purchaseEvents.asSharedFlow()
