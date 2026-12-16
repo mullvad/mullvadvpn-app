@@ -24,8 +24,10 @@ class LoggedOutUITestCase: BaseUITestCase {
     }
 
     nonisolated override func tearDownWithError() throws {
-        try MainActor.assumeIsolated {
-            try resetApp()
+        MainActor.assumeIsolated {
+            continuingAfterFailure {
+                try resetApp()
+            }
             if app.otherElements[.revokedDeviceView].existsAfterWait(timeout: .short) {
                 RevokedDevicePage(app)
                     .tapGoToLogin()
