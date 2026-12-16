@@ -138,7 +138,7 @@ function FeatureIndicator({
   return (
     <FeatureIndicatorProvider disabled={disabled}>
       {status === 'loading' ? (
-        <BorderBeam beamLength={100} segments={40}>
+        <BorderBeam duration={3} beamLength={100} segments={40}>
           {indicator}
         </BorderBeam>
       ) : (

@@ -20,8 +20,23 @@ export function DaitaFeatureIndicator() {
     });
   }, [history]);
 
+  const [status, setStatus] = React.useState('loading');
+
+  React.useEffect(() => {
+    const timeout = setTimeout(() => {
+      setStatus('loaded');
+    }, 3000);
+
+    return () => {
+      clearTimeout(timeout);
+    };
+  }, [setStatus]);
+
   return (
-    <FeatureIndicator data-testid="feature-indicator" onClick={gotoEnableDaitaFeature}>
+    <FeatureIndicator
+      status={'loading'}
+      data-testid="feature-indicator"
+      onClick={gotoEnableDaitaFeature}>
       <FeatureIndicator.Text>{strings.daita}</FeatureIndicator.Text>
     </FeatureIndicator>
   );
