@@ -9,11 +9,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import MullvadTypes
+import SwiftUI
 import UIKit
 
 final class NotificationController: UIViewController {
-    let bannerView: NotificationBannerView = {
-        let bannerView = NotificationBannerView()
+    let bannerView: UIView = {
+        let bannerView = UIView()
         bannerView.translatesAutoresizingMaskIntoConstraints = false
         bannerView.isAccessibilityElement = true
         return bannerView
@@ -48,19 +49,18 @@ final class NotificationController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-
         updateAccessibilityFrame()
     }
 
-    func toggleBanner(show: Bool, animated: Bool, completion: (() -> Void)? = nil) {
-        guard showsBanner != show else {
+    private func setBannerVisibility(_ isVisible: Bool, animated: Bool, completion: (() -> Void)? = nil) {
+        guard showsBanner != isVisible else {
             completion?()
             return
         }
 
-        showsBanner = show
+        showsBanner = isVisible
 
-        if show {
+        if isVisible {
             // Make sure to lay out the banner before animating its appearance to
             // avoid undesired horizontal expansion animation.
             view.layoutIfNeeded()
@@ -91,18 +91,39 @@ final class NotificationController: UIViewController {
             completion?()
         }
     }
+    
+    //MARK: management of hosted SwiftUI views/controllers
+
+    private var notificationHostingController: UIViewController?
+
+    private func addHostedNotificationView(_ view: InAppBannerView) {
+        let hc = UIHostingController(rootView: view)
+        hc.view.translatesAutoresizingMaskIntoConstraints = false
+        addChild(hc)
+        bannerView.addConstrainedSubviews([hc.view]) {
+            hc.view.pinEdgesToSuperview()
+        }
+        hc.didMove(toParent: self)
+        self.notificationHostingController = hc
+    }
+    
+    private func removeHostedNotificationView() {
+        if let lastNotificationHostingController = self.notificationHostingController {
+            lastNotificationHostingController.willMove(toParent: nil)
+            lastNotificationHostingController.view.removeFromSuperview()
+            lastNotificationHostingController.removeFromParent()
+        }
+    }
+
+    //MARK: ---
 
     func setNotification(_ notification: InAppNotificationDescriptor, animated: Bool) {
         guard lastNotification != notification else { return }
 
         lastNotification = notification
 
-        bannerView.title = notification.title
-        bannerView.body = notification.body
-        bannerView.style = notification.style
-        bannerView.action = notification.button
-        bannerView.tapAction = notification.tapAction
-        bannerView.accessibilityLabel = "\(notification.title)\n\(notification.body.string)"
+        removeHostedNotificationView()
+        addHostedNotificationView(InAppBannerView.fromNotification(notification))
 
         // Do not emit the .layoutChanged unless the banner is focused to avoid capturing
         // the voice over focus.
@@ -116,10 +137,10 @@ final class NotificationController: UIViewController {
 
         if let notification = nextNotification {
             setNotification(notification, animated: showsBanner)
-            toggleBanner(show: true, animated: true)
+            setBannerVisibility(true, animated: true)
         } else {
             lastNotification = nil
-            toggleBanner(show: false, animated: animated)
+            setBannerVisibility(false, animated: animated)
         }
     }
 
