@@ -98,6 +98,12 @@ function download_app_translations {
     log_header "Downloading app translations from crowdin"
     crowdin download
 
+    # Crowdin does not handle apostrophes or double quotes in CDATA, so
+    # workaround is needed.
+    escape_cdata_quotes \
+        "$ANDROID_ROOT/$RESOURCES_DIR"/values-*/strings.xml \
+        "$ANDROID_ROOT/$RESOURCES_DIR"/values-*/plurals.xml
+
     gradle_args=()
     if [ "$skip_missing_check" = false ]; then
         log "Checking for missing translations"
@@ -142,6 +148,40 @@ function normalize_relay_locations {
     # directories matching Android's locale codes.
     normalize_relay_language "zh-CN" "zh-rCN"
     normalize_relay_language "zh-TW" "zh-rTW"
+}
+
+# Crowdin does not escape apostrophes or double quotes inside CDATA sections
+# when downloading translations, which makes the Android resource compiler
+# fail on strings containing them.
+# https://community.crowdin.com/t/single-quotes-are-not-being-escaped-in-xml-cdata/146
+function escape_cdata_quotes {
+    log "Escaping apostrophes and quotes in CDATA sections of downloaded translations"
+
+    local file
+    for file in "$@"; do
+        # Skip globs that did not match any file.
+        [ -f "$file" ] || continue
+        # Only quotes inside CDATA sections are affected by the Crowdin bug.
+        # Extract the CDATA content, escape its quotes, then put the line back
+        # together so XML attributes outside the CDATA section are untouched.
+        # Note: \x27 is an apostrophe.
+        sed -i -E '
+            /<!\[CDATA\[/ {
+                # Save the full line, then keep only the CDATA content.
+                h
+                s/.*<!\[CDATA\[(.*)\]\]>.*/\1/
+
+                # Add a backslash before double quotes and apostrophes that
+                # are not already escaped.
+                s/\\?"/\\"/g
+                s/\\?\x27/\\\x27/g
+
+                # Append the saved line and merge the escaped content back in.
+                G
+                s/^(.*)\n(.*<!\[CDATA\[).*(\]\]>.*)$/\2\1\3/
+            }
+        ' "$file"
+    done
 }
 
 function normalize_relay_language {
