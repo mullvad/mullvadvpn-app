@@ -44,9 +44,9 @@
     </plurals>
     <plurals name="custom_tunnel_peer_names">
         <item quantity="one">Odpowiednik</item>
-        <item quantity="few">%1$d odpowiedniki</item>
-        <item quantity="many">%1$d odpowiedników</item>
-        <item quantity="other">%1$d odpowiednika</item>
+        <item quantity="few">Odpowiednik %1$d</item>
+        <item quantity="many">Odpowiednik %1$d</item>
+        <item quantity="other">Odpowiednik %1$d</item>
     </plurals>
     <plurals name="delete_account_days_left_warning">
         <item quantity="one">Utracisz pozostały dzień.</item>
