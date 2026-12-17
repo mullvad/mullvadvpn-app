@@ -2,7 +2,6 @@ use crate::Result;
 use std::{env, path::PathBuf};
 
 /// User permissions of the cache directory.
-#[cfg(unix)]
 const PERMISSIONS: crate::UserPermissions = crate::UserPermissions {
     read: true,
     write: false,
@@ -23,7 +22,7 @@ pub fn cache_dir() -> Result<PathBuf> {
         unix => crate::unix::create_dir(get_cache_dir()?, Some(PERMISSIONS)),
         windows => {
             let path = crate::windows::data_dir()?.join("cache");
-            crate::create_dir_if_not_exists(&path)?;
+            crate::windows::create_privileged_directory(&path, PERMISSIONS)?;
             Ok(path)
         }
     }

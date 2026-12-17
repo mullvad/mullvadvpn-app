@@ -63,14 +63,8 @@ pub const PRODUCT_NAME: &str = "Mullvad VPN";
 pub fn data_dir() -> Result<PathBuf> {
     let path = get_data_dir()?;
 
-    let user_permissions = UserPermissions {
-        read: true,
-        write: false, // no write-access for normal users
-        execute: true,
-    };
-
     // We assume that allusersprofile_dir exists
-    create_privileged_directory(&path, user_permissions)?;
+    create_privileged_directory(&path, UserPermissions::read_only())?;
 
     Ok(path)
 }
@@ -208,7 +202,7 @@ fn create_dir_with_dacl(path: &Path, owner: &Sid, group: &Sid, acl: &Acl) -> Res
             log::warn!("{fn_name} returned error: {err}");
             Err(Error::CreateDirFailed(
                 path.to_string_lossy().to_string(),
-                io::Error::last_os_error(),
+                err,
             ))
         }
         _ => Ok(()),
