@@ -123,7 +123,7 @@
     <string name="copied_mullvad_account_number">Mullvad အကောင့်နံပါတ်ကို ကလစ်ဘုတ်တွင် ကူးထားပါသည်</string>
     <string name="copy">ကူးယူရန်</string>
     <string name="copy_account_number">အကောင့်နံပါတ်ကို ကူးရန်</string>
-    <string name="country_comma_city">%1$s, %2$s</string>
+    <string name="country_comma_city">%1$s၊ %2$s</string>
     <string name="country_comma_city_comma_relay">%1$s ၊ %2$s ၊ %3$s</string>
     <string name="create">ဖန်တီးမည်</string>
     <string name="create_configuration">ပြင်ဆင်သတ်မှတ်မှု ဖန်တီးရန်</string>
