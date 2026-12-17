@@ -14,7 +14,6 @@ dependencies {
     implementation(projects.lib.usecase)
     implementation(projects.lib.grpc)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(libs.androidx.biometric)
     implementation(libs.androidx.biometric.compose)

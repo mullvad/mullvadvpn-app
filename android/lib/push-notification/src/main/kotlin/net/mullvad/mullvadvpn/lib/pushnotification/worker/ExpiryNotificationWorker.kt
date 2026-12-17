@@ -27,7 +27,7 @@ class ExpiryNotificationWorker(
     private val scheduleNotificationAlarmUseCase: ScheduleNotificationAlarmUseCase,
     private val accountRepository: AccountRepository,
     private val notificationChannel: NotificationChannel.AccountUpdates,
-    @Assisted workerParams: WorkerParameters
+    @Assisted workerParams: WorkerParameters,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {

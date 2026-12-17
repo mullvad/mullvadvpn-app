@@ -4,6 +4,4 @@ plugins {
 
 android { namespace = "net.mullvad.mullvadvpn.di" }
 
-dependencies {
-
-}
+dependencies {}

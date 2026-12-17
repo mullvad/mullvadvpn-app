@@ -152,11 +152,11 @@ class MullvadTileService(
     @OptIn(FlowPreview::class)
     private suspend fun launchListenToTunnelState() {
         combine(
-            connectionProxy.tunnelState.onStart { emit(TunnelState.Disconnected(null)) },
-            managementService.connectionState,
-        ) { tunnelState, connectionState ->
-            tunnelState to connectionState
-        }
+                connectionProxy.tunnelState.onStart { emit(TunnelState.Disconnected(null)) },
+                managementService.connectionState,
+            ) { tunnelState, connectionState ->
+                tunnelState to connectionState
+            }
             .debounce(TUNNEL_STATE_DEBOUNCE)
             .map { [tunnelState, connectionState] ->
                 mapToTileState(

@@ -538,9 +538,6 @@ dependencies {
     implementation(libs.compose.ui.util)
 
     implementation(libs.kermit)
-    implementation(libs.koin)
-    implementation(libs.koin.android)
-    implementation(libs.koin.compose)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlin.stdlib)
     implementation(libs.kotlinx.coroutines.android)
@@ -568,7 +565,6 @@ dependencies {
 
     // Needed for createComposeExtension() and createAndroidComposeExtension()
     debugImplementation(libs.compose.ui.test.manifest)
-    androidTestImplementation(libs.koin.test)
     androidTestImplementation(libs.kotlin.test)
     androidTestImplementation(libs.mockk.android)
     androidTestImplementation(libs.turbine)

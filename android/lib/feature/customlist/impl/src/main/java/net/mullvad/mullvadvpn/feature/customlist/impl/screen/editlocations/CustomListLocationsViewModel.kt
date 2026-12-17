@@ -2,8 +2,15 @@ package net.mullvad.mullvadvpn.feature.customlist.impl.screen.editlocations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.getOrElse
 import arrow.core.raise.either
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +29,7 @@ import net.mullvad.mullvadvpn.lib.common.util.relaylist.ancestors
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.descendants
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.newFilterOnSearch
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.withDescendants
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.RelayItem
 import net.mullvad.mullvadvpn.lib.model.RelayItemId
 import net.mullvad.mullvadvpn.lib.model.RelayListSearchResult
@@ -37,9 +45,10 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.nextDown
 import net.mullvad.mullvadvpn.lib.usecase.customlists.CustomListActionUseCase
 import net.mullvad.mullvadvpn.lib.usecase.customlists.CustomListRelayItemsUseCase
 
+@AssistedInject
 @Suppress("TooManyFunctions")
 class CustomListLocationsViewModel(
-    private val navArgs: EditCustomListLocationsNavKey,
+    @Assisted private val navArgs: EditCustomListLocationsNavKey,
     private val relayListRepository: RelayListRepository,
     private val customListRelayItemsUseCase: CustomListRelayItemsUseCase,
     private val customListActionUseCase: CustomListActionUseCase,
@@ -54,11 +63,12 @@ class CustomListLocationsViewModel(
     private val _expandOverrides = MutableStateFlow<Map<RelayItemId, Boolean>>(mapOf())
 
     val uiState =
-        combine(_searchTerm, relayListRepository.relayList, _selectedLocations, _expandOverrides) {
-                searchTerm,
-                relayCountries,
-                selectedLocations,
-                expandOverrides ->
+        combine(
+                _searchTerm,
+                relayListRepository.relayList,
+                _selectedLocations,
+                _expandOverrides,
+            ) { searchTerm, relayCountries, selectedLocations, expandOverrides ->
                 when {
                     selectedLocations == null ->
                         CustomListLocationsUiState(
@@ -277,6 +287,7 @@ class CustomListLocationsViewModel(
                     when {
                         this@toRelayItems is RelayItem.Location.Country ->
                             if (!expanded) Position.Single else Position.Top
+
                         isLastChild && !expanded -> Position.Bottom
                         else -> Position.Middle
                     },
@@ -360,8 +371,23 @@ class CustomListLocationsViewModel(
         this + overrides.filterValues { expanded -> expanded }.keys -
             overrides.filterValues { expanded -> !expanded }.keys
 
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(CustomListLocationsViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): CustomListLocationsViewModel {
+            return create(extras[EditCustomListLocationsNavKey]!!)
+        }
+
+        fun create(
+            navArgs: EditCustomListLocationsNavKey,
+        ): CustomListLocationsViewModel
+    }
+
     companion object {
         private const val EMPTY_SEARCH_TERM = ""
+        val EditCustomListLocationsNavKey =
+            object : CreationExtras.Key<EditCustomListLocationsNavKey> {}
     }
 }
 

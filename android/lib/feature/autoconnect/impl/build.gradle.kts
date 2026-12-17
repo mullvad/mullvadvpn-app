@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.lib.feature.autoconnect.api)
     implementation(projects.lib.ui.util)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(libs.compose.constrainlayout)
 }

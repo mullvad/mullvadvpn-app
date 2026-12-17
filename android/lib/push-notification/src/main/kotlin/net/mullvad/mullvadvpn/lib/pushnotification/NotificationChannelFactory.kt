@@ -4,7 +4,6 @@ import android.app.NotificationManager
 import android.content.res.Resources
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationManagerCompat
-import dev.zacsweers.metro.Inject
 import net.mullvad.mullvadvpn.lib.common.R
 import net.mullvad.mullvadvpn.lib.model.NotificationChannel
 import net.mullvad.mullvadvpn.lib.model.NotificationChannelId

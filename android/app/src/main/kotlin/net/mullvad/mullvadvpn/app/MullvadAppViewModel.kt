@@ -1,17 +1,13 @@
 package net.mullvad.mullvadvpn.app
 
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleObserver
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
-import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.seconds
@@ -49,12 +45,12 @@ class MullvadAppViewModel(
     @OptIn(FlowPreview::class)
     val uiSideEffect =
         combine(
-            activityLifecycle.currentStateFlow,
-            managementService.connectionState,
-            backStackFlow,
-        ) { event, connEvent, backStack ->
-            toDaemonState(event, connEvent, backStack.lastOrNull())
-        }
+                activityLifecycle.currentStateFlow,
+                managementService.connectionState,
+                backStackFlow,
+            ) { event, connEvent, backStack ->
+                toDaemonState(event, connEvent, backStack.lastOrNull())
+            }
             .map { state ->
                 when (state) {
                     is DaemonState.Show -> DaemonScreenEvent.Show

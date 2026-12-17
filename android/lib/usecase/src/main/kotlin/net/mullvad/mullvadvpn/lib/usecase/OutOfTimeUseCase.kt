@@ -23,11 +23,11 @@ class OutOfTimeUseCase(
 
     val isOutOfTime: Flow<Boolean?> =
         combine(
-            pastAccountExpiry(),
-            isTunnelBlockedBecauseOutOfTime(),
-        ) { accountExpiryHasPast, tunnelOutOfTime ->
-            reduce(accountExpiryHasPast, tunnelOutOfTime)
-        }
+                pastAccountExpiry(),
+                isTunnelBlockedBecauseOutOfTime(),
+            ) { accountExpiryHasPast, tunnelOutOfTime ->
+                reduce(accountExpiryHasPast, tunnelOutOfTime)
+            }
             .distinctUntilChanged()
 
     @Suppress("ArrayPrimitive")

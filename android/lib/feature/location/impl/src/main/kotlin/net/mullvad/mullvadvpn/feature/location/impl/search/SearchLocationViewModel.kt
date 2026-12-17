@@ -2,6 +2,13 @@ package net.mullvad.mullvadvpn.feature.location.impl.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,6 +20,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.feature.location.impl.connectedLocationIn
 import net.mullvad.mullvadvpn.feature.location.impl.expandKey
+import net.mullvad.mullvadvpn.feature.location.impl.list.SelectLocationListViewModel.Companion.RelayListTypeKey
 import net.mullvad.mullvadvpn.feature.location.impl.onToggleExpandMap
 import net.mullvad.mullvadvpn.feature.location.impl.relayListItemsSearching
 import net.mullvad.mullvadvpn.feature.location.impl.selectedByOtherEntryExitList
@@ -25,6 +33,7 @@ import net.mullvad.mullvadvpn.lib.common.util.combine
 import net.mullvad.mullvadvpn.lib.common.util.ignoreEntrySelection
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.filterOnSearchTerm
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.newFilterOnSearch
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.CustomListId
 import net.mullvad.mullvadvpn.lib.model.RelayHopType
@@ -51,8 +60,9 @@ import net.mullvad.mullvadvpn.lib.usecase.customlists.FilterCustomListsRelayItem
 import net.mullvad.mullvadvpn.lib.usecase.itemOrNull
 
 @Suppress("LongParameterList", "TooManyFunctions")
+@AssistedInject
 class SearchLocationViewModel(
-    private val relayListType: RelayListType,
+    @Assisted private val relayListType: RelayListType,
     private val customListActionUseCase: CustomListActionUseCase,
     private val relayListFilterRepository: RelayListFilterRepository,
     private val filterChipUseCase: FilterChipUseCase,
@@ -276,7 +286,21 @@ class SearchLocationViewModel(
                 SearchLocationSideEffect.RelayItemInactive(this.relayItem)
         }
 
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(SearchLocationViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): SearchLocationViewModel {
+            return create(extras[RelayListTypeKey]!!)
+        }
+
+        fun create(
+            relayListType: RelayListType,
+        ): SearchLocationViewModel
+    }
+
     companion object {
+        val RelayListTypeKey = object : CreationExtras.Key<RelayListType> {}
         private const val EMPTY_SEARCH_TERM = ""
     }
 }

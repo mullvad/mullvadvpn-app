@@ -11,15 +11,12 @@ import dev.zacsweers.metrox.android.BroadcastReceiverKey
 import kotlin.getValue
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import net.mullvad.mullvadvpn.receiver.util.goAsync
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
 @BroadcastReceiverKey
 @ContributesIntoMap(AppScope::class, binding<BroadcastReceiver>())
 class Android16UpdateWarningReceiver(
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : BroadcastReceiver() {
-
 
     override fun onReceive(context: Context?, intent: Intent?) {
         if (intent?.action == Intent.ACTION_MY_PACKAGE_REPLACED) {

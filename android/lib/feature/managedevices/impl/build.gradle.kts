@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.lib.navigation)
     implementation(projects.lib.repository)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.managedevices.api)
 }

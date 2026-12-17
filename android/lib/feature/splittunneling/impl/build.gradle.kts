@@ -12,7 +12,6 @@ dependencies {
     implementation(projects.lib.repository)
     implementation(projects.lib.userPreferences)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.splittunneling.api)
     implementation(projects.lib.ui.util)

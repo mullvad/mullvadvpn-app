@@ -7,7 +7,6 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
 import java.io.File
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.app.service.DaemonConfig
@@ -58,12 +57,13 @@ interface VpnServiceGraph {
         @Named(FILES_DIR_NAMED_ARGUMENT) filesDir: File,
         @Named(CACHE_DIR_NAMED_ARGUMENT) cacheDir: File,
         apiEndpointOverride: ApiEndpointOverride?,
-    ): DaemonConfig = DaemonConfig(
-        rpcSocket = rpcSocket,
-        filesDir = filesDir,
-        cacheDir = cacheDir,
-        apiEndpointOverride = apiEndpointOverride,
-    )
+    ): DaemonConfig =
+        DaemonConfig(
+            rpcSocket = rpcSocket,
+            filesDir = filesDir,
+            cacheDir = cacheDir,
+            apiEndpointOverride = apiEndpointOverride,
+        )
 
     @Provides
     fun provideApiEndpointOverride(): ApiEndpointOverride? =

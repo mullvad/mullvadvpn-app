@@ -8,8 +8,6 @@ import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.android.BroadcastReceiverKey
 import net.mullvad.mullvadvpn.lib.repository.LocaleRepository
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
 @BroadcastReceiverKey
 @ContributesIntoMap(AppScope::class, binding<BroadcastReceiver>())

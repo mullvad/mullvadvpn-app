@@ -8,6 +8,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.customlist.api.EditCustomListNameNavKey
 import net.mullvad.mullvadvpn.feature.customlist.api.EditCustomListNavResult
@@ -22,8 +24,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.EDIT_CUSTOM_LIST_DIALOG_INPUT_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.usecase.customlists.RenameError
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -40,7 +40,13 @@ private fun PreviewEditCustomListNameDialog() {
 
 @Composable
 fun EditCustomListName(navArgs: EditCustomListNameNavKey, navigator: Navigator) {
-    val vm: EditCustomListNameDialogViewModel = koinViewModel { parametersOf(navArgs) }
+    val vm: EditCustomListNameDialogViewModel =
+        assistedMetroViewModel(
+            extras =
+                MutableCreationExtras().apply {
+                    set(EditCustomListNameDialogViewModel.EditCustomListNameNavKey, navArgs)
+                },
+        )
 
     CollectSideEffectWithLifecycle(vm.uiSideEffect) { sideEffect ->
         when (sideEffect) {

@@ -2,6 +2,9 @@ package net.mullvad.mullvadvpn.feature.notification.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -12,12 +15,16 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.toLc
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 sealed interface NotificationSettingsSideEffect {
     data object OpenSystemNotificationsSettings : NotificationSettingsSideEffect
 }
 
+@Inject
+@ViewModelKey
+@ContributesIntoMap(UiScope::class)
 class NotificationSettingsViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
 ) : ViewModel() {

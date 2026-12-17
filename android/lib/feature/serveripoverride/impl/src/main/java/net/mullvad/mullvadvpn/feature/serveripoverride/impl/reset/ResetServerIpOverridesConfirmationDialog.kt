@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.serveripoverride.api.ResetServerIpOverrideConfirmationNavResult
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
@@ -19,7 +20,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.RESET_SERVER_IP_OVERRIDE_CANCEL_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.RESET_SERVER_IP_OVERRIDE_RESET_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -31,7 +31,7 @@ private fun PreviewResetServerIpOverridesConfirmationDialog() {
 
 @Composable
 fun ResetServerIpOverridesConfirmation(navigator: Navigator) {
-    val vm: ResetServerIpOverridesConfirmationViewModel = koinViewModel()
+    val vm: ResetServerIpOverridesConfirmationViewModel = metroViewModel()
 
     CollectSideEffectWithLifecycle(vm.uiSideEffect) {
         val clearSuccessful =

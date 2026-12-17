@@ -18,7 +18,6 @@ dependencies {
     implementation(projects.lib.userPreferences)
     implementation(projects.lib.payment)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(libs.androidx.activity.compose)
     implementation(libs.accompanist.permissions)

@@ -3,6 +3,7 @@ package net.mullvad.mullvadvpn.di
 import android.app.Application
 import android.content.Context
 import android.content.res.Resources
+import android.system.Os
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
@@ -15,7 +16,6 @@ import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.android.MetroAppComponentProviders
-import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +25,7 @@ import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAME
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAMED_ARGUMENT
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
+import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.BuildVersion
 import net.mullvad.mullvadvpn.lib.model.Notification
@@ -41,7 +42,6 @@ import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 import net.mullvad.mullvadvpn.lib.repository.LocaleRepository
 import net.mullvad.mullvadvpn.lib.repository.RelayLocationTranslationRepository
-import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
 import net.mullvad.mullvadvpn.lib.usecase.AccountExpiryNotificationActionUseCase
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferences
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesMigration
@@ -63,15 +63,12 @@ interface AppGraph : MetroAppComponentProviders {
         fun create(@Provides application: Application): AppGraph
     }
 
-    @Provides
-    fun provideContext(application: Application): Context = application
+    @Provides fun provideContext(application: Application): Context = application
+
+    @Provides fun provideResources(application: Application): Resources = application.resources
 
     @Provides
-    fun provideResources(application: Application): Resources = application.resources
-
-    @Provides
-    fun provideApplicationScope(): ApplicationScope =
-        ApplicationScope.createDoNotCallUseDiInstead()
+    fun provideApplicationScope(): ApplicationScope = ApplicationScope.createDoNotCallUseDiInstead()
 
     @Provides
     fun providePackageName(application: Application): PackageName =
@@ -112,8 +109,7 @@ interface AppGraph : MetroAppComponentProviders {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun provideAccountExpiryNotificationProvider(
-    ): AccountExpiryNotificationProvider =
+    fun provideAccountExpiryNotificationProvider(): AccountExpiryNotificationProvider =
         AccountExpiryNotificationProvider(
             channelId = NotificationChannel.AccountUpdates.id,
         )
@@ -123,7 +119,7 @@ interface AppGraph : MetroAppComponentProviders {
     @SingleIn(AppScope::class)
     @Suppress("UNCHECKED_CAST")
     fun provideAccountExpiryNotificationProviderAsNotificationProvider(
-        accountExpiryNotificationProvider: AccountExpiryNotificationProvider
+        accountExpiryNotificationProvider: AccountExpiryNotificationProvider,
     ): NotificationProvider<Notification> =
         accountExpiryNotificationProvider as NotificationProvider<Notification>
 
@@ -134,7 +130,7 @@ interface AppGraph : MetroAppComponentProviders {
         connectionProxy: ConnectionProxy,
         deviceRepository: DeviceRepository,
         preferences: UserPreferencesRepository,
-        scope: CoroutineScope = MainScope()
+        scope: CoroutineScope = MainScope(),
     ): TunnelStateNotificationProvider =
         TunnelStateNotificationProvider(
             channelId = NotificationChannel.TunnelUpdates.id,
@@ -150,7 +146,7 @@ interface AppGraph : MetroAppComponentProviders {
     @SingleIn(AppScope::class)
     @Suppress("UNCHECKED_CAST")
     fun provideTunnelStateNotificationProviderAsNotificationProvider(
-        tunnelStateNotificationProvider: TunnelStateNotificationProvider
+        tunnelStateNotificationProvider: TunnelStateNotificationProvider,
     ): NotificationProvider<Notification> =
         tunnelStateNotificationProvider as NotificationProvider<Notification>
 
@@ -180,7 +176,7 @@ interface AppGraph : MetroAppComponentProviders {
     fun provideConnectionProxy(
         context: Context,
         managementService: ManagementService,
-        translationRepository: RelayLocationTranslationRepository
+        translationRepository: RelayLocationTranslationRepository,
     ): ConnectionProxy =
         ConnectionProxy(
             context = context,
@@ -195,12 +191,13 @@ interface AppGraph : MetroAppComponentProviders {
         extensiveLogging: Boolean = BuildConfig.DEBUG,
         scope: CoroutineScope = MainScope(),
         ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    ): ManagementService = ManagementService(
-        rpcSocketFile = rpcSocketFile,
-        extensiveLogging = extensiveLogging,
-        scope = scope,
-        ioDispatcher = ioDispatcher,
-    )
+    ): ManagementService =
+        ManagementService(
+            rpcSocketFile = rpcSocketFile,
+            extensiveLogging = extensiveLogging,
+            scope = scope,
+            ioDispatcher = ioDispatcher,
+        )
 
     @Provides
     @SingleIn(AppScope::class)
@@ -246,11 +243,12 @@ interface AppGraph : MetroAppComponentProviders {
         managementService: ManagementService,
         deviceRepository: DeviceRepository,
         preferencesRepository: UserPreferencesRepository,
-    ): AccountRepository = AccountRepository(
-        managementService = managementService,
-        deviceRepository = deviceRepository,
-        preferencesRepository = preferencesRepository,
-    )
+    ): AccountRepository =
+        AccountRepository(
+            managementService = managementService,
+            deviceRepository = deviceRepository,
+            preferencesRepository = preferencesRepository,
+        )
 
     @Provides
     @SingleIn(AppScope::class)
@@ -259,51 +257,72 @@ interface AppGraph : MetroAppComponentProviders {
         localeRepository: LocaleRepository,
         externalScope: CoroutineScope = MainScope(),
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    ): RelayLocationTranslationRepository = RelayLocationTranslationRepository(
-        context = context,
-        localeRepository = localeRepository,
-        externalScope = externalScope,
-        dispatcher = dispatcher,
-    )
+    ): RelayLocationTranslationRepository =
+        RelayLocationTranslationRepository(
+            context = context,
+            localeRepository = localeRepository,
+            externalScope = externalScope,
+            dispatcher = dispatcher,
+        )
 
     @Provides
     @SingleIn(AppScope::class)
     fun provideDeviceRepository(
         managementService: ManagementService,
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
-    ): DeviceRepository = DeviceRepository(
-        managementService = managementService,
-        dispatcher = dispatcher,
-    )
+    ): DeviceRepository =
+        DeviceRepository(
+            managementService = managementService,
+            dispatcher = dispatcher,
+        )
 
     @Provides
     @SingleIn(AppScope::class)
     fun provideLocaleRepository(
         resources: Resources,
-    ): LocaleRepository = LocaleRepository(
-        resources = resources,
-    )
+    ): LocaleRepository =
+        LocaleRepository(
+            resources = resources,
+        )
 
     @Provides
     @SingleIn(AppScope::class)
     fun provideApiEndpointFromIntentHolder(): ApiEndpointFromIntentHolder =
         ApiEndpointFromIntentHolder()
 
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideApiEndpointOverride(): ApiEndpointOverride? =
+        if(BuildConfig.FLAVOR_infrastructure != "prod") {
+            // If we override the endpoint we should also set the
+            // Override the MULLVAD_CONNCHECK_HOST used by the daemon.
+            if (BuildConfig.AM_I_URL.isNotEmpty()) {
+                Os.setenv("MULLVAD_CONNCHECK_HOST", BuildConfig.AM_I_URL, true)
+            }
+
+            ApiEndpointOverride(
+                hostname = BuildConfig.API_ENDPOINT,
+                address = BuildConfig.API_IP,
+                sigsumTrustedPubkeys = BuildConfig.SIGSUM_TRUSTED_PUBKEYS,
+            )
+        } else {
+            null
+        }
 }
 
 private val Context.userPreferencesStore: DataStore<UserPreferences> by
-dataStore(
-    fileName = APP_PREFERENCES_NAME,
-    serializer = UserPreferencesSerializer,
-    produceMigrations = { UserPreferencesMigration.migrations(it, APP_PREFERENCES_NAME) },
-    corruptionHandler =
-        ReplaceFileCorruptionHandler {
-            // HACK: https://issuetracker.google.com/issues/346197747
-            // Due to known issue in DataStore the settings file sometimes get corrupted, to
-            // avoid users getting stuck in a crash loop we reset the settings file.
-            Logger.e(throwable = it) {
-                "Corruption of DataStore file occurred, restoring preferences file"
-            }
-            UserPreferences.getDefaultInstance()
-        },
-)
+    dataStore(
+        fileName = APP_PREFERENCES_NAME,
+        serializer = UserPreferencesSerializer,
+        produceMigrations = { UserPreferencesMigration.migrations(it, APP_PREFERENCES_NAME) },
+        corruptionHandler =
+            ReplaceFileCorruptionHandler {
+                // HACK: https://issuetracker.google.com/issues/346197747
+                // Due to known issue in DataStore the settings file sometimes get corrupted, to
+                // avoid users getting stuck in a crash loop we reset the settings file.
+                Logger.e(throwable = it) {
+                    "Corruption of DataStore file occurred, restoring preferences file"
+                }
+                UserPreferences.getDefaultInstance()
+            },
+    )

@@ -40,6 +40,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.text.appendLine
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -74,8 +76,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.warning
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -101,7 +101,13 @@ fun SharedTransitionScope.CustomVpnList(
     isModal: Boolean,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val viewModel = koinViewModel<CustomVpnListViewModel> { parametersOf(isModal) }
+    val viewModel =
+        assistedMetroViewModel<CustomVpnListViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(CustomVpnListViewModel.IsModalKey, isModal)
+                },
+        )
 
     val context = LocalContext.current
     val customTunnelDefaultName = stringResource(R.string.custom_tunnels_default_name)
@@ -142,6 +148,7 @@ fun SharedTransitionScope.CustomVpnList(
                         message = resources.getString(R.string.custom_tunnels_configuration_saved),
                     )
                 }
+
             is CustomVpnListSideEffect.FailedToSave ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -233,6 +240,7 @@ fun CustomVpnListScreen(
                 is Lc.Loading -> {
                     Loading()
                 }
+
                 is Lc.Content -> {
                     CustomVpnListContent(
                         customVpnEnabled = state.value.customVpnConfig?.enabled ?: false,

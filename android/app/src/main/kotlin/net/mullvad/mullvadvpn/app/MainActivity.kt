@@ -23,7 +23,6 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metro.createGraphFactory
 import dev.zacsweers.metrox.android.ActivityKey
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
-import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.filterIsInstance
@@ -34,25 +33,18 @@ import net.mullvad.mullvadvpn.di.UiGraph
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_REQUEST_VPN_PROFILE
 import net.mullvad.mullvadvpn.lib.common.util.CreateVpnProfile
 import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
-import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.endpoint.getApiEndpointConfigurationExtras
 import net.mullvad.mullvadvpn.lib.grpc.GrpcConnectivityState
-import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.PrepareError
-import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionManager
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionState
-import org.koin.android.ext.android.inject
-import org.koin.android.scope.AndroidScopeComponent
-import org.koin.androidx.scope.activityScope
-import org.koin.core.context.loadKoinModules
-import org.koin.core.parameter.parametersOf
 
 @ActivityKey
 @ContributesIntoMap(AppScope::class, binding<Activity>())
+@Inject
 class MainActivity(
     uiGraphFactory: UiGraph.Factory,
+    private val viewModelFactory: MullvadAppViewModel.Factory,
 ) : ComponentActivity() {
     private val uiGraph: UiGraph = uiGraphFactory.createUiGraph()
     private lateinit var mainGraph: MainGraph
@@ -61,7 +53,9 @@ class MainActivity(
         registerForActivityResult(CreateVpnProfile()) { _ -> mullvadAppViewModel.connect() }
 
     private val apiEndpointFromIntentHolder by lazy { uiGraph.apiEndpointFromIntentHolder }
-    private val mullvadAppViewModel by inject<MullvadAppViewModel> { parametersOf(lifecycle) }
+    private val mullvadAppViewModel: MullvadAppViewModel
+        get() = viewModelFactory.create(activityLifecycle = lifecycle)
+
     private val serviceConnectionManager by lazy { mainGraph.serviceConnectionManager }
     private val splashCompleteRepository by lazy { uiGraph.splashCompleteRepository }
     private val managementService by lazy { uiGraph.managementService }
@@ -69,7 +63,7 @@ class MainActivity(
     private var isReadyNextDraw: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        //loadKoinModules(listOf(uiModule, paymentModule))
+        // loadKoinModules(listOf(uiModule, paymentModule))
         mainGraph = createGraphFactory<MainGraph.Factory>().create(this)
 
         installSplashScreen().setKeepOnScreenCondition {
@@ -86,7 +80,9 @@ class MainActivity(
         super.onCreate(savedInstanceState)
 
         setContent {
-            CompositionLocalProvider(LocalMetroViewModelFactory provides uiGraph.metroViewModelFactory) {
+            CompositionLocalProvider(
+                LocalMetroViewModelFactory provides uiGraph.metroViewModelFactory,
+            ) {
                 AppTheme { MullvadApp() }
             }
         }
@@ -116,7 +112,8 @@ class MainActivity(
         lifecycleScope.launch {
             // If service is to be started wait for it to be connected before dismissing Splash
             // screen
-            managementService.connectionState.filterIsInstance<GrpcConnectivityState.Ready>()
+            managementService.connectionState
+                .filterIsInstance<GrpcConnectivityState.Ready>()
                 .first()
             splashCompleteRepository.onSplashCompleted()
         }
@@ -131,9 +128,10 @@ class MainActivity(
 
     private fun handleIntent(intent: Intent) {
         when (val action = intent.action) {
-            Intent.ACTION_MAIN -> apiEndpointFromIntentHolder.setApiEndpointOverride(
-                intent.getApiEndpointConfigurationExtras(),
-            )
+            Intent.ACTION_MAIN ->
+                apiEndpointFromIntentHolder.setApiEndpointOverride(
+                    intent.getApiEndpointConfigurationExtras(),
+                )
 
             KEY_REQUEST_VPN_PROFILE -> handleRequestVpnProfileIntent()
             else -> Logger.w("Unhandled intent action: $action")
@@ -141,23 +139,27 @@ class MainActivity(
     }
 
     private fun handleRequestVpnProfileIntent() {
-        prepareVpnSafe().onLeft {
-            when (it) {
-                is PrepareError.NotPrepared -> launchVpnPermission.launch(it.prepareIntent)
-                is PrepareError.OtherAlwaysOnApp, is PrepareError.OtherLegacyAlwaysOnVpn -> mullvadAppViewModel.connect()
+        prepareVpnSafe()
+            .onLeft {
+                when (it) {
+                    is PrepareError.NotPrepared -> launchVpnPermission.launch(it.prepareIntent)
+                    is PrepareError.OtherAlwaysOnApp,
+                    is PrepareError.OtherLegacyAlwaysOnVpn -> mullvadAppViewModel.connect()
+                }
             }
-        }.onRight {
-            mullvadAppViewModel.connect()
+            .onRight {
+                mullvadAppViewModel.connect()
+            }
+    }
+
+    private fun ComponentActivity.intents() =
+        callbackFlow<Intent> {
+            send(intent)
+
+            val listener = Consumer<Intent> { intent -> trySend(intent) }
+
+            addOnNewIntentListener(listener)
+
+            awaitClose { removeOnNewIntentListener(listener) }
         }
-    }
-
-    private fun ComponentActivity.intents() = callbackFlow<Intent> {
-        send(intent)
-
-        val listener = Consumer<Intent> { intent -> trySend(intent) }
-
-        addOnNewIntentListener(listener)
-
-        awaitClose { removeOnNewIntentListener(listener) }
-    }
 }

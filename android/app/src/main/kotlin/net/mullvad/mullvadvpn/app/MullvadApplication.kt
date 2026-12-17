@@ -30,8 +30,6 @@ import net.mullvad.mullvadvpn.lib.pushnotification.ScheduleNotificationAlarmUseC
 import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNotificationProvider
 import net.mullvad.mullvadvpn.lib.usecase.AccountExpiryNotificationActionUseCase
 import net.mullvad.mullvadvpn.lib.usecase.NotificationAction
-import org.koin.android.ext.koin.androidContext
-import org.koin.core.context.startKoin
 
 private const val LOG_TAG = "mullvad"
 
@@ -54,7 +52,6 @@ class MullvadApplication : Application(), Configuration.Provider, MetroApplicati
             Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.SourceInformation)
             enableStrictMode()
         }
-        startKoin { androidContext(this@MullvadApplication) }
         appGraph = createGraphFactory<AppGraph.Factory>().create(this)
         with(appGraph) {
             notificationChannelFactory

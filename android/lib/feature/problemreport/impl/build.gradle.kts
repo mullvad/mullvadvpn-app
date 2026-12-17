@@ -11,7 +11,6 @@ android { namespace = "net.mullvad.mullvadvpn.feature.problemreport.impl" }
 dependencies {
     implementation(projects.lib.repository)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.redeemvoucher.api)
     implementation(projects.lib.feature.problemreport.api)

@@ -38,7 +38,9 @@ import androidx.credentials.exceptions.CreateCredentialException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.lifecycle.viewmodel.MutableCreationExtras
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.account.api.AccountNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
@@ -61,8 +63,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.GET_STARTED_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|Content|TunnelConnected")
 @Composable
@@ -83,7 +83,13 @@ private fun PreviewWelcomeScreen(
 
 @Composable
 fun Welcome(navigator: Navigator, showPasswordManager: Boolean) {
-    val vm = koinViewModel<WelcomeViewModel> { parametersOf(showPasswordManager) }
+    val vm =
+        assistedMetroViewModel<WelcomeViewModel>(
+            extras =
+                MutableCreationExtras().apply {
+                    set(WelcomeViewModel.ShowPasswordManagerKey, showPasswordManager)
+                },
+        )
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -93,12 +99,12 @@ fun Welcome(navigator: Navigator, showPasswordManager: Boolean) {
     CollectSideEffectWithLifecycle(sideEffect = vm.uiSideEffect, Lifecycle.State.RESUMED) {
         uiSideEffect ->
         when (uiSideEffect) {
-            is WelcomeViewModel.UiSideEffect.OpenAccountView -> openAccountPage(uiSideEffect.token)
-            WelcomeViewModel.UiSideEffect.GenericError ->
+            is UiSideEffect.OpenAccountView -> openAccountPage(uiSideEffect.token)
+            UiSideEffect.GenericError ->
                 snackbarHostState.showSnackbarImmediately(
                     message = resources.getString(R.string.error_occurred),
                 )
-            is WelcomeViewModel.UiSideEffect.StoreCredentialsRequest -> {
+            is UiSideEffect.StoreCredentialsRequest -> {
                 // UserId is not allowed to be empty
                 val createPasswordRequest =
                     CreatePasswordRequest(id = "-", password = uiSideEffect.accountNumber.value)

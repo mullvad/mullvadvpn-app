@@ -2,6 +2,13 @@ package net.mullvad.mullvadvpn.feature.vpnsettings.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +26,7 @@ import net.mullvad.mullvadvpn.lib.common.toLc
 import net.mullvad.mullvadvpn.lib.common.util.deviceIpVersion
 import net.mullvad.mullvadvpn.lib.common.util.quantumResistant
 import net.mullvad.mullvadvpn.lib.common.util.selectedObfuscationMode
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.IpVersion
 import net.mullvad.mullvadvpn.lib.model.QuantumResistantState
@@ -33,8 +41,9 @@ sealed interface VpnSettingsSideEffect {
     }
 }
 
+@AssistedInject
 class VpnSettingsViewModel(
-    navArgs: VpnSettingsNavKey,
+    @Assisted navArgs: VpnSettingsNavKey,
     private val settingsRepository: SettingsRepository,
     systemVpnSettingsUseCase: SystemVpnSettingsAvailableUseCase,
     private val autoStartAndConnectOnBootRepository: AutoStartAndConnectOnBootRepository,
@@ -111,5 +120,20 @@ class VpnSettingsViewModel(
 
     fun showGenericErrorToast() = viewModelScope.launch {
         _uiSideEffect.send(VpnSettingsSideEffect.ShowToast.GenericError)
+    }
+
+    @AssistedFactory
+    @ViewModelAssistedFactoryKey(VpnSettingsViewModel::class)
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ViewModelAssistedFactory {
+        override fun create(extras: CreationExtras): VpnSettingsViewModel {
+            return create(extras[VpnSettingsNavKey]!!)
+        }
+
+        fun create(navArgs: VpnSettingsNavKey): VpnSettingsViewModel
+    }
+
+    companion object {
+        val VpnSettingsNavKey = object : CreationExtras.Key<VpnSettingsNavKey> {}
     }
 }

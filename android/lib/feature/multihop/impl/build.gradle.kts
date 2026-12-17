@@ -14,7 +14,6 @@ dependencies {
     implementation(projects.lib.ui.icon)
     implementation(projects.lib.ui.util)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.multihop.api)
 }
