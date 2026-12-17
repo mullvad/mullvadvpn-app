@@ -76,8 +76,8 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
 
         return MullvadRustRuntime.GotaTunConfig(
             privateKey: config.privateKey,
-            ipv4Address: "\(config.ipv4Address)",
-            ipv6Address: "\(config.ipv6Address)",
+            ipv4Address: config.ipv4Address,
+            ipv6Address: config.ipv6Address,
             mtu: config.mtu,
             exitPeer: exitPeer,
             entryPeer: entryPeer,
