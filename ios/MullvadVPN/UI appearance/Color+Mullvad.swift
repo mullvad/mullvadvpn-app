@@ -143,7 +143,7 @@ extension Color {
             static let success = mullvadSuccessColor
             static let warning = mullvadWarningColor
         }
-        
+
         static let title = MullvadWhite._100
         static let bodyText = MullvadWhite._60
         static let actiomnButton = MullvadWhite._80
