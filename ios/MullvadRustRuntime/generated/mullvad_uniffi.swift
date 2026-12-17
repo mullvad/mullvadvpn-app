@@ -5,6 +5,7 @@
 // swiftlint:disable all
 import Foundation
 import MullvadTypes
+import Network
 
 // Depending on the consumer's build setup, the low-level FFI code
 // might be in a separate module, or it might be compiled inline into
@@ -2700,11 +2701,11 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
     /**
      * Tunnel interface IPv4 address (e.g. "10.64.0.2").
      */
-    public let ipv4Address: String
+    public let ipv4Address: UniIpv4Addr
     /**
      * Tunnel interface IPv6 address.
      */
-    public let ipv6Address: String
+    public let ipv6Address: UniIpv6Addr
     /**
      * Tunnel MTU.
      */
@@ -2720,7 +2721,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
     /**
      * Gateway IPv4 address used for connectivity pings (e.g. "10.64.0.1").
      */
-    public let ipv4Gateway: String
+    public let ipv4Gateway: UniIpv4Addr
     /**
      * How long to wait for the tunnel to establish connectivity (seconds).
      */
@@ -2734,9 +2735,9 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
      */
     public let enableDaita: Bool
     /**
-     * Obfuscation method for the ingress relay.
+     * Transport methods for the ingress relay. Can be direct or obfuscated.
      */
-    public let obfuscation: GotaTunObfuscation
+    public let transports: [GotaTunTransport]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2746,10 +2747,10 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
          */privateKey: Data, 
         /**
          * Tunnel interface IPv4 address (e.g. "10.64.0.2").
-         */ipv4Address: String, 
+         */ipv4Address: UniIpv4Addr, 
         /**
          * Tunnel interface IPv6 address.
-         */ipv6Address: String, 
+         */ipv6Address: UniIpv6Addr, 
         /**
          * Tunnel MTU.
          */mtu: UInt16, 
@@ -2761,7 +2762,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
          */entryPeer: GotaTunPeer?, 
         /**
          * Gateway IPv4 address used for connectivity pings (e.g. "10.64.0.1").
-         */ipv4Gateway: String, 
+         */ipv4Gateway: UniIpv4Addr, 
         /**
          * How long to wait for the tunnel to establish connectivity (seconds).
          */establishTimeoutSecs: UInt32, 
@@ -2772,8 +2773,8 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
          * Enable DAITA.
          */enableDaita: Bool, 
         /**
-         * Obfuscation method for the ingress relay.
-         */obfuscation: GotaTunObfuscation) {
+         * Transport methods for the ingress relay. Can be direct or obfuscated.
+         */transports: [GotaTunTransport]) {
         self.privateKey = privateKey
         self.ipv4Address = ipv4Address
         self.ipv6Address = ipv6Address
@@ -2784,7 +2785,7 @@ public struct GotaTunConfig: Equatable, Hashable, Codable {
         self.establishTimeoutSecs = establishTimeoutSecs
         self.enablePq = enablePq
         self.enableDaita = enableDaita
-        self.obfuscation = obfuscation
+        self.transports = transports
     }
 
     
@@ -2804,31 +2805,31 @@ public struct FfiConverterTypeGotaTunConfig: FfiConverterRustBuffer {
         return
             try GotaTunConfig(
                 privateKey: FfiConverterData.read(from: &buf), 
-                ipv4Address: FfiConverterString.read(from: &buf), 
-                ipv6Address: FfiConverterString.read(from: &buf), 
+                ipv4Address: FfiConverterTypeUniIpv4Addr.read(from: &buf), 
+                ipv6Address: FfiConverterTypeUniIpv6Addr.read(from: &buf), 
                 mtu: FfiConverterUInt16.read(from: &buf), 
                 exitPeer: FfiConverterTypeGotaTunPeer.read(from: &buf), 
                 entryPeer: FfiConverterOptionTypeGotaTunPeer.read(from: &buf), 
-                ipv4Gateway: FfiConverterString.read(from: &buf), 
+                ipv4Gateway: FfiConverterTypeUniIpv4Addr.read(from: &buf), 
                 establishTimeoutSecs: FfiConverterUInt32.read(from: &buf), 
                 enablePq: FfiConverterBool.read(from: &buf), 
                 enableDaita: FfiConverterBool.read(from: &buf), 
-                obfuscation: FfiConverterTypeGotaTunObfuscation.read(from: &buf)
+                transports: FfiConverterSequenceTypeGotaTunTransport.read(from: &buf)
         )
     }
 
     public static func write(_ value: GotaTunConfig, into buf: inout [UInt8]) {
         FfiConverterData.write(value.privateKey, into: &buf)
-        FfiConverterString.write(value.ipv4Address, into: &buf)
-        FfiConverterString.write(value.ipv6Address, into: &buf)
+        FfiConverterTypeUniIpv4Addr.write(value.ipv4Address, into: &buf)
+        FfiConverterTypeUniIpv6Addr.write(value.ipv6Address, into: &buf)
         FfiConverterUInt16.write(value.mtu, into: &buf)
         FfiConverterTypeGotaTunPeer.write(value.exitPeer, into: &buf)
         FfiConverterOptionTypeGotaTunPeer.write(value.entryPeer, into: &buf)
-        FfiConverterString.write(value.ipv4Gateway, into: &buf)
+        FfiConverterTypeUniIpv4Addr.write(value.ipv4Gateway, into: &buf)
         FfiConverterUInt32.write(value.establishTimeoutSecs, into: &buf)
         FfiConverterBool.write(value.enablePq, into: &buf)
         FfiConverterBool.write(value.enableDaita, into: &buf)
-        FfiConverterTypeGotaTunObfuscation.write(value.obfuscation, into: &buf)
+        FfiConverterSequenceTypeGotaTunTransport.write(value.transports, into: &buf)
     }
 }
 
@@ -2857,9 +2858,9 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
      */
     public let publicKey: Data
     /**
-     * Peer endpoint as "ip:port".
+     * Peer endpoint.
      */
-    public let endpoint: String
+    public let endpoints: [UniSocketAddr]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -2868,10 +2869,10 @@ public struct GotaTunPeer: Equatable, Hashable, Codable {
          * Peer's WireGuard public key (32 bytes).
          */publicKey: Data, 
         /**
-         * Peer endpoint as "ip:port".
-         */endpoint: String) {
+         * Peer endpoint.
+         */endpoints: [UniSocketAddr]) {
         self.publicKey = publicKey
-        self.endpoint = endpoint
+        self.endpoints = endpoints
     }
 
     
@@ -2891,13 +2892,13 @@ public struct FfiConverterTypeGotaTunPeer: FfiConverterRustBuffer {
         return
             try GotaTunPeer(
                 publicKey: FfiConverterData.read(from: &buf), 
-                endpoint: FfiConverterString.read(from: &buf)
+                endpoints: FfiConverterSequenceTypeUniSocketAddr.read(from: &buf)
         )
     }
 
     public static func write(_ value: GotaTunPeer, into buf: inout [UInt8]) {
         FfiConverterData.write(value.publicKey, into: &buf)
-        FfiConverterString.write(value.endpoint, into: &buf)
+        FfiConverterSequenceTypeUniSocketAddr.write(value.endpoints, into: &buf)
     }
 }
 
@@ -3325,14 +3326,17 @@ public func FfiConverterTypeGotaTunFfiError_lower(_ value: GotaTunFfiError) -> R
  * Obfuscation method applied to the ingress relay connection.
  */
 
-public enum GotaTunObfuscation: Equatable, Hashable, Codable {
+public enum GotaTunTransport: Equatable, Hashable, Codable {
     
-    case off
-    case udpOverTcp
-    case shadowsocks
-    case quic(hostname: String, token: String
+    case direct(endpoint: UniSocketAddr
     )
-    case lwo(serverPublicKey: Data
+    case udpOverTcp(endpoint: UniSocketAddr
+    )
+    case shadowsocks(endpoint: UniSocketAddr
+    )
+    case quic(endpoint: UniSocketAddr, hostname: String, token: String
+    )
+    case lwo(endpoint: UniSocketAddr, serverPublicKey: Data
     )
 
 
@@ -3342,59 +3346,67 @@ public enum GotaTunObfuscation: Equatable, Hashable, Codable {
 }
 
 #if compiler(>=6)
-extension GotaTunObfuscation: Sendable {}
+extension GotaTunTransport: Sendable {}
 #endif
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
-    typealias SwiftType = GotaTunObfuscation
+public struct FfiConverterTypeGotaTunTransport: FfiConverterRustBuffer {
+    typealias SwiftType = GotaTunTransport
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunObfuscation {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GotaTunTransport {
         let variant: Int32 = try readInt(&buf)
         switch variant {
         
-        case 1: return .off
-        
-        case 2: return .udpOverTcp
-        
-        case 3: return .shadowsocks
-        
-        case 4: return .quic(hostname: try FfiConverterString.read(from: &buf), token: try FfiConverterString.read(from: &buf)
+        case 1: return .direct(endpoint: try FfiConverterTypeUniSocketAddr.read(from: &buf)
         )
         
-        case 5: return .lwo(serverPublicKey: try FfiConverterData.read(from: &buf)
+        case 2: return .udpOverTcp(endpoint: try FfiConverterTypeUniSocketAddr.read(from: &buf)
+        )
+        
+        case 3: return .shadowsocks(endpoint: try FfiConverterTypeUniSocketAddr.read(from: &buf)
+        )
+        
+        case 4: return .quic(endpoint: try FfiConverterTypeUniSocketAddr.read(from: &buf), hostname: try FfiConverterString.read(from: &buf), token: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .lwo(endpoint: try FfiConverterTypeUniSocketAddr.read(from: &buf), serverPublicKey: try FfiConverterData.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
 
-    public static func write(_ value: GotaTunObfuscation, into buf: inout [UInt8]) {
+    public static func write(_ value: GotaTunTransport, into buf: inout [UInt8]) {
         switch value {
         
         
-        case .off:
+        case let .direct(endpoint):
             writeInt(&buf, Int32(1))
+            FfiConverterTypeUniSocketAddr.write(endpoint, into: &buf)
+            
         
-        
-        case .udpOverTcp:
+        case let .udpOverTcp(endpoint):
             writeInt(&buf, Int32(2))
+            FfiConverterTypeUniSocketAddr.write(endpoint, into: &buf)
+            
         
-        
-        case .shadowsocks:
+        case let .shadowsocks(endpoint):
             writeInt(&buf, Int32(3))
+            FfiConverterTypeUniSocketAddr.write(endpoint, into: &buf)
+            
         
-        
-        case let .quic(hostname,token):
+        case let .quic(endpoint,hostname,token):
             writeInt(&buf, Int32(4))
+            FfiConverterTypeUniSocketAddr.write(endpoint, into: &buf)
             FfiConverterString.write(hostname, into: &buf)
             FfiConverterString.write(token, into: &buf)
             
         
-        case let .lwo(serverPublicKey):
+        case let .lwo(endpoint,serverPublicKey):
             writeInt(&buf, Int32(5))
+            FfiConverterTypeUniSocketAddr.write(endpoint, into: &buf)
             FfiConverterData.write(serverPublicKey, into: &buf)
             
         }
@@ -3405,15 +3417,15 @@ public struct FfiConverterTypeGotaTunObfuscation: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lift(_ buf: RustBuffer) throws -> GotaTunObfuscation {
-    return try FfiConverterTypeGotaTunObfuscation.lift(buf)
+public func FfiConverterTypeGotaTunTransport_lift(_ buf: RustBuffer) throws -> GotaTunTransport {
+    return try FfiConverterTypeGotaTunTransport.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGotaTunObfuscation_lower(_ value: GotaTunObfuscation) -> RustBuffer {
-    return FfiConverterTypeGotaTunObfuscation.lower(value)
+public func FfiConverterTypeGotaTunTransport_lower(_ value: GotaTunTransport) -> RustBuffer {
+    return FfiConverterTypeGotaTunTransport.lower(value)
 }
 
 
@@ -3940,6 +3952,56 @@ fileprivate struct FfiConverterSequenceTypeMockEndpoint: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeGotaTunTransport: FfiConverterRustBuffer {
+    typealias SwiftType = [GotaTunTransport]
+
+    public static func write(_ value: [GotaTunTransport], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGotaTunTransport.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GotaTunTransport] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GotaTunTransport]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGotaTunTransport.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeUniSocketAddr: FfiConverterRustBuffer {
+    typealias SwiftType = [UniSocketAddr]
+
+    public static func write(_ value: [UniSocketAddr], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeUniSocketAddr.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [UniSocketAddr] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [UniSocketAddr]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeUniSocketAddr.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     public static func write(_ value: [String: String], into buf: inout [UInt8]) {
         let len = Int32(value.count)
@@ -4012,6 +4074,162 @@ public func FfiConverterTypeUniIpAddr_lift(_ value: RustBuffer) throws -> UniIpA
 #endif
 public func FfiConverterTypeUniIpAddr_lower(_ value: UniIpAddr) -> RustBuffer {
     return FfiConverterTypeUniIpAddr.lower(value)
+}
+
+
+
+
+
+/**
+ * Typealias from the type name used in the UDL file to the custom type.  This
+ * is needed because the UDL type name is used in function/method signatures.
+ */
+public typealias UniIpv4Addr = IPv4Address
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUniIpv4Addr: FfiConverter {
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UniIpv4Addr {
+        let builtinValue = try FfiConverterString.read(from: &buf)
+        return IPv4Address(builtinValue)!
+    }
+
+    public static func write(_ value: UniIpv4Addr, into buf: inout [UInt8]) {
+        let builtinValue = value.debugDescription
+        return FfiConverterString.write(builtinValue, into: &buf)
+    }
+
+    public static func lift(_ value: RustBuffer) throws -> UniIpv4Addr {
+        let builtinValue = try FfiConverterString.lift(value)
+        return IPv4Address(builtinValue)!
+    }
+
+    public static func lower(_ value: UniIpv4Addr) -> RustBuffer {
+        let builtinValue = value.debugDescription
+        return FfiConverterString.lower(builtinValue)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniIpv4Addr_lift(_ value: RustBuffer) throws -> UniIpv4Addr {
+    return try FfiConverterTypeUniIpv4Addr.lift(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniIpv4Addr_lower(_ value: UniIpv4Addr) -> RustBuffer {
+    return FfiConverterTypeUniIpv4Addr.lower(value)
+}
+
+
+
+
+
+/**
+ * Typealias from the type name used in the UDL file to the custom type.  This
+ * is needed because the UDL type name is used in function/method signatures.
+ */
+public typealias UniIpv6Addr = IPv6Address
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUniIpv6Addr: FfiConverter {
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UniIpv6Addr {
+        let builtinValue = try FfiConverterString.read(from: &buf)
+        return IPv6Address(builtinValue)!
+    }
+
+    public static func write(_ value: UniIpv6Addr, into buf: inout [UInt8]) {
+        let builtinValue = value.debugDescription
+        return FfiConverterString.write(builtinValue, into: &buf)
+    }
+
+    public static func lift(_ value: RustBuffer) throws -> UniIpv6Addr {
+        let builtinValue = try FfiConverterString.lift(value)
+        return IPv6Address(builtinValue)!
+    }
+
+    public static func lower(_ value: UniIpv6Addr) -> RustBuffer {
+        let builtinValue = value.debugDescription
+        return FfiConverterString.lower(builtinValue)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniIpv6Addr_lift(_ value: RustBuffer) throws -> UniIpv6Addr {
+    return try FfiConverterTypeUniIpv6Addr.lift(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniIpv6Addr_lower(_ value: UniIpv6Addr) -> RustBuffer {
+    return FfiConverterTypeUniIpv6Addr.lower(value)
+}
+
+
+
+
+
+/**
+ * Typealias from the type name used in the UDL file to the custom type.  This
+ * is needed because the UDL type name is used in function/method signatures.
+ */
+public typealias UniSocketAddr = AnyIPEndpoint
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeUniSocketAddr: FfiConverter {
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> UniSocketAddr {
+        let builtinValue = try FfiConverterString.read(from: &buf)
+        return AnyIPEndpoint(string: builtinValue)!
+    }
+
+    public static func write(_ value: UniSocketAddr, into buf: inout [UInt8]) {
+        let builtinValue = value.description
+        return FfiConverterString.write(builtinValue, into: &buf)
+    }
+
+    public static func lift(_ value: RustBuffer) throws -> UniSocketAddr {
+        let builtinValue = try FfiConverterString.lift(value)
+        return AnyIPEndpoint(string: builtinValue)!
+    }
+
+    public static func lower(_ value: UniSocketAddr) -> RustBuffer {
+        let builtinValue = value.description
+        return FfiConverterString.lower(builtinValue)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniSocketAddr_lift(_ value: RustBuffer) throws -> UniSocketAddr {
+    return try FfiConverterTypeUniSocketAddr.lift(value)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeUniSocketAddr_lower(_ value: UniSocketAddr) -> RustBuffer {
+    return FfiConverterTypeUniSocketAddr.lower(value)
 }
 
 private let UNIFFI_RUST_FUTURE_POLL_READY: Int8 = 0
@@ -4192,7 +4410,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mullvad_ios_checksum_method_apicontext_rotate_device_key() != 25852) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mullvad_ios_checksum_method_apicontext_am_i_mullvad() != 38253) {
+    if (uniffi_mullvad_ios_checksum_method_apicontext_am_i_mullvad() != 43750) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mullvad_ios_checksum_method_apicontext_send_problem_report() != 63507) {
@@ -4210,12 +4428,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mullvad_ios_checksum_method_mockserver_port() != 7528) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mullvad_ios_checksum_method_anyerror_error() != 14183) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_mullvad_ios_checksum_method_anyerror_error_debug() != 55136) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_mullvad_ios_checksum_method_gotatuntunnel_recycle_udp_sockets() != 48993) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -4226,6 +4438,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mullvad_ios_checksum_method_gotatuntunnel_wake() != 47696) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mullvad_ios_checksum_method_anyerror_error() != 36351) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_mullvad_ios_checksum_method_anyerror_error_debug() != 51226) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mullvad_ios_checksum_constructor_apicontext_new() != 23691) {
@@ -4243,10 +4461,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_mullvad_ios_checksum_constructor_retrystrategy_never() != 47410) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mullvad_ios_checksum_constructor_anyerror_message() != 60700) {
+    if (uniffi_mullvad_ios_checksum_constructor_gotatuntunnel_start() != 62227) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_mullvad_ios_checksum_constructor_gotatuntunnel_start() != 62227) {
+    if (uniffi_mullvad_ios_checksum_constructor_anyerror_message() != 10173) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_mullvad_ios_checksum_method_gotatuncallback_on_connected() != 7147) {

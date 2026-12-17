@@ -538,31 +538,6 @@ uint64_t uniffi_mullvad_ios_fn_constructor_retrystrategy_never(RustCallStatus *_
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_ANYERROR
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_ANYERROR
-uint64_t uniffi_mullvad_ios_fn_clone_anyerror(uint64_t handle, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_FREE_ANYERROR
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_FREE_ANYERROR
-void uniffi_mullvad_ios_fn_free_anyerror(uint64_t handle, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CONSTRUCTOR_ANYERROR_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CONSTRUCTOR_ANYERROR_MESSAGE
-uint64_t uniffi_mullvad_ios_fn_constructor_anyerror_message(RustBuffer text, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR
-RustBuffer uniffi_mullvad_ios_fn_method_anyerror_error(uint64_t ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR_DEBUG
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR_DEBUG
-RustBuffer uniffi_mullvad_ios_fn_method_anyerror_error_debug(uint64_t ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_GOTATUNTUNNEL
 #define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_GOTATUNTUNNEL
 uint64_t uniffi_mullvad_ios_fn_clone_gotatuntunnel(uint64_t handle, RustCallStatus *_Nonnull out_status
@@ -596,6 +571,31 @@ void uniffi_mullvad_ios_fn_method_gotatuntunnel_suspend(uint64_t ptr, RustCallSt
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_GOTATUNTUNNEL_WAKE
 #define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_GOTATUNTUNNEL_WAKE
 void uniffi_mullvad_ios_fn_method_gotatuntunnel_wake(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_ANYERROR
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CLONE_ANYERROR
+uint64_t uniffi_mullvad_ios_fn_clone_anyerror(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_FREE_ANYERROR
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_FREE_ANYERROR
+void uniffi_mullvad_ios_fn_free_anyerror(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CONSTRUCTOR_ANYERROR_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_CONSTRUCTOR_ANYERROR_MESSAGE
+uint64_t uniffi_mullvad_ios_fn_constructor_anyerror_message(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR
+RustBuffer uniffi_mullvad_ios_fn_method_anyerror_error(uint64_t ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR_DEBUG
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_METHOD_ANYERROR_ERROR_DEBUG
+RustBuffer uniffi_mullvad_ios_fn_method_anyerror_error_debug(uint64_t ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_FN_INIT_CALLBACK_VTABLE_GOTATUNCALLBACK
@@ -1033,18 +1033,6 @@ uint16_t uniffi_mullvad_ios_checksum_method_mockserver_port(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR
-uint16_t uniffi_mullvad_ios_checksum_method_anyerror_error(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR_DEBUG
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR_DEBUG
-uint16_t uniffi_mullvad_ios_checksum_method_anyerror_error_debug(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_GOTATUNTUNNEL_RECYCLE_UDP_SOCKETS
 #define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_GOTATUNTUNNEL_RECYCLE_UDP_SOCKETS
 uint16_t uniffi_mullvad_ios_checksum_method_gotatuntunnel_recycle_udp_sockets(void
@@ -1066,6 +1054,18 @@ uint16_t uniffi_mullvad_ios_checksum_method_gotatuntunnel_suspend(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_GOTATUNTUNNEL_WAKE
 #define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_GOTATUNTUNNEL_WAKE
 uint16_t uniffi_mullvad_ios_checksum_method_gotatuntunnel_wake(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR
+uint16_t uniffi_mullvad_ios_checksum_method_anyerror_error(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR_DEBUG
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_METHOD_ANYERROR_ERROR_DEBUG
+uint16_t uniffi_mullvad_ios_checksum_method_anyerror_error_debug(void
     
 );
 #endif
@@ -1099,15 +1099,15 @@ uint16_t uniffi_mullvad_ios_checksum_constructor_retrystrategy_never(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_ANYERROR_MESSAGE
-#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_ANYERROR_MESSAGE
-uint16_t uniffi_mullvad_ios_checksum_constructor_anyerror_message(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_GOTATUNTUNNEL_START
 #define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_GOTATUNTUNNEL_START
 uint16_t uniffi_mullvad_ios_checksum_constructor_gotatuntunnel_start(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_ANYERROR_MESSAGE
+#define UNIFFI_FFIDEF_UNIFFI_MULLVAD_IOS_CHECKSUM_CONSTRUCTOR_ANYERROR_MESSAGE
+uint16_t uniffi_mullvad_ios_checksum_constructor_anyerror_message(void
     
 );
 #endif
