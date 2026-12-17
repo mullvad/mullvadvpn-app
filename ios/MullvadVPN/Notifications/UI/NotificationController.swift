@@ -17,6 +17,7 @@ final class NotificationController: UIViewController {
         let bannerView = UIView()
         bannerView.translatesAutoresizingMaskIntoConstraints = false
         bannerView.isAccessibilityElement = true
+        bannerView.backgroundColor = nil
         return bannerView
     }()
 
@@ -91,7 +92,7 @@ final class NotificationController: UIViewController {
             completion?()
         }
     }
-    
+
     //MARK: management of hosted SwiftUI views/controllers
 
     private var notificationHostingController: UIViewController?
