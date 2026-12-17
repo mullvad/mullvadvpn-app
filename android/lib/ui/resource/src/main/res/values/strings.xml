@@ -466,6 +466,7 @@
     <string name="unavailable">Unavailable</string>
     <string name="warning">Warning</string>
     <string name="info">Info</string>
+    <string name="info_about">More information about %1$s</string>
     <string name="add_to_list">Add to list</string>
     <string name="set_multihop_to_always">Set multihop to “Always”</string>
     <string name="set_as_multihop_entry">Set as multihop entry</string>

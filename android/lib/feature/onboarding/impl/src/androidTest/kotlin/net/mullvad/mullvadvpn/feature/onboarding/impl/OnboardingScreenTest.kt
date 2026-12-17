@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.feature.onboarding.impl
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,13 +12,16 @@ import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingUiS
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingPage
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingScreen
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowUiState
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboardingScreen
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectOnboardingScreen
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectUiState
 import net.mullvad.mullvadvpn.lib.payment.model.PaymentStatus
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_ADD_TIME_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_CONNECT_BUTTON_TEST_TAG
+import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_LATER_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_NEXT_BUTTON_TEST_TAG
+import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_NO_THANKS_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_SKIP_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.tag.PLAY_PAYMENT_INFO_ICON_TEST_TAG
 import net.mullvad.mullvadvpn.screen.test.ComposeContext
@@ -140,6 +144,50 @@ class OnboardingScreenTest {
         onNodeWithText("Blocked content", substring = true).assertExists()
         verify(exactly = 1) { onNextClick() }
         verify(exactly = 1) { onSkipClick() }
+    }
+
+    @Test
+    fun testGoodToKnowSecondPageBack() = composeExtension.use {
+        // Arrange
+        val onBackClick: () -> Unit = mockk(relaxed = true)
+        setContentWithTheme {
+            GoodToKnowOnboardingScreen(
+                state = GoodToKnowUiState(GoodToKnowOnboardingPage.EXCLUDING_APPS),
+                onBackClick = onBackClick,
+                onNextClick = {},
+                onSkipClick = {},
+            )
+        }
+
+        // Act
+        onNodeWithContentDescription("Back").performClick()
+
+        // Assert
+        onNodeWithText("Excluding apps", substring = true).assertExists()
+        verify(exactly = 1) { onBackClick() }
+    }
+
+    @Test
+    fun testNotificationsButtons() = composeExtension.use {
+        // Arrange
+        val onEnableNotificationsClick: () -> Unit = mockk(relaxed = true)
+        val onNextClick: () -> Unit = mockk(relaxed = true)
+        setContentWithTheme {
+            NotificationsOnboardingScreen(
+                onEnableNotificationsClick = onEnableNotificationsClick,
+                onNextClick = onNextClick,
+            )
+        }
+
+        // Act
+        onNodeWithTag(ONBOARDING_ENABLE_NOTIFICATIONS_BUTTON_TEST_TAG).performClick()
+        onNodeWithTag(ONBOARDING_NO_THANKS_BUTTON_TEST_TAG).performClick()
+
+        // Assert
+        onNodeWithText("Want notifications?").assertExists()
+        onNodeWithText("Get notified about your connection status", substring = true).assertExists()
+        verify(exactly = 1) { onEnableNotificationsClick() }
+        verify(exactly = 1) { onNextClick() }
     }
 
     @Test

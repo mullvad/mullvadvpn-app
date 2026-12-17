@@ -216,6 +216,7 @@ fun ExpandableSettingsCard(
         onInfoClick?.let { onInfo ->
             CardInfoButton(
                 modifier = Modifier.align(Alignment.TopEnd).padding(Dimens.tinyPadding),
+                contentDescription = stringResource(R.string.info_about, title.replace('\n', ' ')),
                 onClick = onInfo,
             )
         }
@@ -280,6 +281,7 @@ fun OneRowSettingsCard(
             if (onInfoClick != null) {
                 CardInfoButton(
                     modifier = Modifier.offset(x = 12.dp),
+                    contentDescription = stringResource(R.string.info_about, title),
                     onClick = onInfoClick,
                 )
             }
@@ -394,12 +396,13 @@ private fun SelectionIndicator(
 @Composable
 private fun CardInfoButton(
     onClick: () -> Unit,
+    contentDescription: String,
     modifier: Modifier = Modifier,
 ) {
     IconButton(modifier = modifier, onClick = onClick) {
         Icon(
             imageVector = Icons.Rounded.Info,
-            contentDescription = stringResource(R.string.info),
+            contentDescription = contentDescription,
             tint = MaterialTheme.colorScheme.onSurface,
         )
     }
