@@ -51,11 +51,18 @@ impl<Obfuscation: fmt::Display> fmt::Display for TunnelEndpoint<Obfuscation> {
         if self.quantum_resistant {
             write!(f, "(quantum resistant) ")?;
         }
-        write!(f, "- {}", self.endpoint)?;
-        if let Some(ref entry_endpoint) = self.entry_endpoint {
-            write!(f, " via {entry_endpoint}")?;
+        if self.entry_endpoint.is_some() {
+            // multihop
+            write!(
+                f,
+                "- {exit} via {entry}",
+                exit = self.endpoint,
+                entry = self.obfuscation
+            )?;
+        } else {
+            // singlehop
+            write!(f, "- {}", self.obfuscation)?;
         }
-        write!(f, " via {obfuscation}", obfuscation = self.obfuscation)?;
         Ok(())
     }
 }
@@ -111,13 +118,11 @@ impl ObfuscationMultiplexer {
 
 impl fmt::Display for ObfuscationMultiplexer {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
-        if self.0.len() > 1 {
-            write!(f, "multiplex {{ ")?;
-        }
-        write!(f, "{}", self.0.iter().format(" | "))?;
-        if self.0.len() > 1 {
-            write!(f, " }}")?;
-        }
+        write!(
+            f,
+            "multiplex {{ {endpoints} }}",
+            endpoints = self.0.iter().format(" | ")
+        )?;
         Ok(())
     }
 }
@@ -167,7 +172,7 @@ impl From<&TransportConfig> for ObfuscationEndpoint {
 impl fmt::Display for ObfuscationEndpoint {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> Result<(), fmt::Error> {
         match self.obfuscation_type {
-            ObfuscationType::Direct => write!(f, "direct {}", self.endpoint),
+            ObfuscationType::Direct => write!(f, "{}", self.endpoint),
             obfuscation_type => write!(f, "{} {}", obfuscation_type, self.endpoint),
         }
     }
