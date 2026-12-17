@@ -25585,6 +25585,9 @@
         }
       }
     },
+    "Error" : {
+
+    },
     "Estonia" : {
       "localizations" : {
         "da" : {
@@ -62460,6 +62463,9 @@
         }
       }
     },
+    "Success" : {
+
+    },
     "Suggested action" : {
       "localizations" : {
         "da" : {
@@ -76471,6 +76477,9 @@
           }
         }
       }
+    },
+    "Warning" : {
+
     },
     "Warning: The malware blocker is not an anti-virus and should not be treated as such, this is just an extra layer of protection." : {
       "localizations" : {
