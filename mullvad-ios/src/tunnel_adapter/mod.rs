@@ -434,8 +434,9 @@ impl IosTunnelAdapter {
     /// If multiple transports are used the the command function needs to drive a connection as well,
     /// otherwise the multiplexer will not be able to pick a transport.
     ///
-    /// If we only have one transport then we do not use the multiplexer.
-    /// This removes the need for the command function to drive a connection as well.
+    /// If only one one transport is configured then the multiplexer is not used.
+    /// This removes the need for the command function to drive a connection as well,
+    /// which is useful in testing.
     async fn select_transport<T>(
         params: &TunnelParameters,
         command: impl AsyncFnOnce(RunningObfuscation) -> T,
@@ -483,25 +484,39 @@ impl IosTunnelAdapter {
 
         // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
         //    or fall back to the static device peer(s).
-        let (negotiation, selected) = Self::select_transport(&params, async |transport| {
-            let mut negotiate_pq = pin!(Self::negotiate_pq(&params, &udp, Some(transport)));
-            loop {
-                tokio::select! {
-                    negotiated = &mut negotiate_pq => break negotiated,
-                    command = rx.recv() => match command {
-                        Some(TunnelAdapterChannelCommand::Stop) | None => {
-                            // NOTE: PQ devices are stopped when dropped
-                            return Ok(None);
-                        }
-                        Some(_) => {}
-                    },
+        let (negotiation, selected) =
+            Self::select_transport(&params, callback, async |transport| {
+                // Always do the negotiation when using multiple transports.
+                // The negotiation is used to drive the multiplexer for FWT, and thus a
+                // connection needs to be made for it to resolve.
+                //
+                // It is only done when not using DAITA/PQ/only one transport.
+                if !(params.enable_daita || params.enable_pq || params.transports.len() > 1) {
+                    return Ok(None);
                 }
-            }
-        })
-        .await?;
+                let mut negotiate_pq = pin!(Self::negotiate_pq(&params, transport));
+                loop {
+                    tokio::select! {
+                        negotiated = &mut negotiate_pq => break negotiated.map(Some),
+                        command = rx.recv() => match command {
+                            Some(TunnelAdapterChannelCommand::Stop) | None => {
+                                // NOTE: PQ devices are stopped when dropped
+                                return Ok(None);
+                            }
+                            Some(_) => {}
+                        },
+                    }
+                }
+            })
+            .await?;
 
         let negotiated = negotiation?;
-        let obfuscation = RunningObfuscation::Transport(selected.transport);
+        let obfuscation = match &selected.config {
+            Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
+                RunningObfuscation::Lwo(settings.clone())
+            }
+            _ => RunningObfuscation::Transport(selected.transport),
+        };
 
         // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
         let ingress_key = negotiated.as_ref().map_or_else(
@@ -554,15 +569,10 @@ impl IosTunnelAdapter {
     }
 
     /// Negotiate the post-quantum / DAITA ephemeral peer(s), if either is enabled.
-    async fn negotiate_pq<U: UdpTransportFactory + Clone>(
+    async fn negotiate_pq(
         params: &TunnelParameters,
-        udp: &U,
-        obfuscation: Option<RunningObfuscation>,
-    ) -> Result<Option<NegotiatedPeers>, TunnelError> {
-        if !(params.enable_pq || params.enable_daita) {
-            return Ok(None);
-        }
-
+        transport: RunningObfuscation,
+    ) -> Result<NegotiatedPeers, TunnelError> {
         let relay = |peer: &PeerParameters| Relay {
             public_key: PublicKey::from(peer.public_key),
             endpoint: peer.endpoint,
@@ -594,15 +604,19 @@ impl IosTunnelAdapter {
         };
 
         let ingress_endpoint = params.ingress_peer().endpoint;
-        let ingress_transport = |client_public_key: &PublicKey| {
-            let obfuscation = obfuscation
+        let ingress_transport = move |client_public_key: &PublicKey| {
+            let transport = transport
                 .clone()
-                .map(|obfuscation| obfuscation.with_client_public_key(client_public_key.clone()));
-            MaybeObfuscatingTransportFactory::new(udp.clone(), obfuscation, ingress_endpoint)
+                .with_client_public_key(client_public_key.clone());
+
+            MaybeObfuscatingTransportFactory::new(
+                UdpSocketFactory::default(),
+                Some(transport),
+                ingress_endpoint,
+            )
         };
         negotiate_ephemeral_peers(&negotiation_config, negotiate, ingress_transport)
             .await
-            .map(Some)
             .map_err(TunnelError::NegotiatePQError)
     }
 
