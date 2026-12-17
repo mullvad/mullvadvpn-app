@@ -108,6 +108,9 @@ class CustomizeSettingsViewModel(
                 .bind()
         }
             .onLeft { err ->
+                // If this happens we could technically be in a state where some settings where
+                // saved successfully, while some other failed. We don't think it is worth adding
+                // logic for rollbacks or similar.
                 Logger.e("Failed to apply onboarding settings: $err")
                 _uiSideEffect.send(CustomizeSettingsSideEffect.ShowToast.FailedToApplySettings)
             }
