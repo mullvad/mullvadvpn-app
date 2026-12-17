@@ -252,8 +252,8 @@ private fun AccountNumberRow(snackbarHostState: SnackbarHostState, state: Welcom
     }
 
     var iconState by remember { mutableStateOf(AnimatedIconState.DEFAULT) }
-    if (iconState == AnimatedIconState.SECONDARY) {
-        LaunchedEffect(Unit) {
+    LaunchedEffect(iconState) {
+        if (iconState == AnimatedIconState.SECONDARY) {
             delay(AnimatedIconButtonDefaults.pressEffectDuration)
             iconState = AnimatedIconState.DEFAULT
         }
