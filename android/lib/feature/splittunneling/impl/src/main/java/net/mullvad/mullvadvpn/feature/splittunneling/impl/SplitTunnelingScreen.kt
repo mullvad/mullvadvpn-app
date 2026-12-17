@@ -5,12 +5,16 @@ import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
@@ -18,6 +22,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +43,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
@@ -67,7 +75,6 @@ import net.mullvad.mullvadvpn.lib.ui.component.text.ScreenDescription
 import net.mullvad.mullvadvpn.lib.ui.designsystem.ListHeader
 import net.mullvad.mullvadvpn.lib.ui.designsystem.MullvadCircularProgressIndicatorLarge
 import net.mullvad.mullvadvpn.lib.ui.designsystem.Position
-import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaDisabled
@@ -173,6 +180,7 @@ fun SplitTunnelingScreen(
                     spacer()
                     loading()
                 }
+
                 is Lc.Content -> {
                     enabledToggle(
                         enabled = state.value.enabled,
@@ -198,7 +206,7 @@ fun SplitTunnelingScreen(
                             textId = R.string.all_applications,
                             enabled = true,
                         )
-                        empty(onClickSystemSettings = onClickSystemSettings)
+                        empty(onClick = onClickSystemSettings)
                     }
                 }
             }
@@ -239,30 +247,38 @@ private fun LazyListScope.loading() {
     }
 }
 
-private fun LazyListScope.empty(onClickSystemSettings: () -> Unit) {
+private fun LazyListScope.empty(onClick: () -> Unit) {
     item(key = CommonContentKey.EMPTY, contentType = ContentType.EMPTY) {
-        Column(
-            modifier = Modifier.fillParentMaxWidth().height(EMPTY_ITEM_HEIGHT),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .defaultMinSize(minHeight = EMPTY_ITEM_MIN_HEIGHT)
+                    .clickable(onClick = onClick),
         ) {
-            Spacer(modifier = Modifier.weight(1f))
             Icon(
-                modifier = Modifier.size(Dimens.largeIconSize),
-                imageVector = Icons.Default.Info,
-                tint = MaterialTheme.colorScheme.onSurface,
-                contentDescription = null,
+                imageVector = Icons.Outlined.Info,
+                contentDescription = stringResource(R.string.info),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(Dimens.mediumPadding))
+            Spacer(modifier = Modifier.width(Dimens.smallPadding))
             Text(
-                textAlign = TextAlign.Center,
-                text = stringResource(id = R.string.split_tunneling_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            PrimaryButton(
-                text = stringResource(R.string.open_system_settings),
-                onClick = onClickSystemSettings,
+                text =
+                    buildAnnotatedString {
+                        appendLine(stringResource(R.string.split_tunneling_empty_first_paragraph))
+                        withStyle(
+                            style =
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textDecoration = TextDecoration.Underline,
+                                ),
+                        ) {
+                            append(stringResource(R.string.split_tunneling_empty_second_paragraph))
+                        }
+                    },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -430,7 +446,9 @@ internal fun LazyListScope.systemAppsToggle(
 
 private fun LazyListScope.spacer() {
     item(contentType = ContentType.SPACER) {
-        Spacer(modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing))
+        Spacer(
+            modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing),
+        )
     }
 }
 
@@ -493,4 +511,4 @@ internal object SplitTunnelingContentKey {
     const val INCLUDED_APPLICATIONS = "included"
 }
 
-private val EMPTY_ITEM_HEIGHT = 320.dp
+private val EMPTY_ITEM_MIN_HEIGHT = 48.dp
