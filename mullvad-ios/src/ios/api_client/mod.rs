@@ -3,7 +3,7 @@ use crate::{
         access_method_settings::{ShadowsocksBridgeProvider, SwiftAccessMethodSettingsContext},
         geoip::AmIMullvadHandles,
     },
-    type_bridges::AnyError,
+    type_bridges::error::AnyError,
 };
 use access_method_resolver::{IOSAddressCacheBacking, SwiftAccessMethodResolver};
 use futures::{
