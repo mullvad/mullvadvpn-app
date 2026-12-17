@@ -14,6 +14,7 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.test.v2.runAndroidComposeUiTest
 import androidx.core.text.htmlEncode
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.platform.io.PlatformTestStorageRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResult.AccessibilityCheckResultType.ERROR
@@ -40,7 +41,10 @@ class ScreenTestExtension internal constructor() : BeforeEachCallback {
     fun use(block: ComposeContext.() -> Unit) {
         runAndroidComposeUiTest(ComponentActivity::class.java) {
             runOnUiThread {
-                WindowCompat.setDecorFitsSystemWindows(checkNotNull(activity).window, false)
+                val window = checkNotNull(activity).window
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                WindowCompat.getInsetsController(window, window.decorView)
+                    .hide(WindowInsetsCompat.Type.systemBars())
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 // Turns on accessibility. Without it some elements such as dialogs get the wrong
