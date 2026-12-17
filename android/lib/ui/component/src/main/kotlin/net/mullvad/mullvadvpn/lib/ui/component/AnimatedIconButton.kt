@@ -46,9 +46,7 @@ fun AnimatedIconButton(
         onClick = {
             when (state) {
                 ButtonState.IDLE -> {
-                    state =
-                        if (isToggleButton) ButtonState.TOGGLED
-                        else ButtonState.PRESSED
+                    state = if (isToggleButton) ButtonState.TOGGLED else ButtonState.PRESSED
                     onClick()
                 }
                 ButtonState.TOGGLED -> {
