@@ -70,6 +70,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">تنظیمات اتصال خودکار و حالت قفل در تنظیمات سیستمی اندروید قرار دارند. برای فعال‌کردن یکی یا هر دو، این راهنما را دنبال کنید.</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. برای فعال کردن «اتصال خودکار»، روی دکمهٔ تغییر وضعیت کنار «VPN همیشه‌فعال» کلیک کنید.</string>
     <string name="auto_connect_carousel_second_slide_top_text">در تنظیمات سیستم اندروید، «اتصال خودکار» با نام «VPN همیشه‌فعال» شناخته می‌شود و باعث می‌شود دستگاه شما همیشه به تونل VPN وصل بماند و پس از راه‌اندازی مجدد نیز به‌طور خودکار دوباره متصل شود.</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. برای فعال کردن حالت قفل، روی کلید کنار «مسدود کردن اتصال‌ها بدون VPN» کلیک کنید.<br /><br /><b>هشدار: این تنظیم اپلیکیشن‌های تفکیک‌شده و قابلیت اشتراک‌گذاری شبکهٔ محلی را مسدود می‌کند.</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">حالت قفل در تنظیمات سیستمی اندروید با نام «مسدود کردن اتصال‌ها بدون VPN» نمایش داده می‌شود. این حالت به کاهش نشت ارتباطات کمک می‌کند، اما محدودیت‌های شناخته‌شده‌ای دارد که می‌توانید بیشتر دربارهٔ آن بخوانید</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">اینجا</string>
     <string name="automatic">خودکار</string>
@@ -229,6 +230,7 @@
     <string name="dismiss">رد کردن</string>
     <string name="divier_or">یا</string>
     <string name="dns_content_blockers">مسدودکننده‌های محتوای DNS</string>
+    <string name="dns_content_blockers_subtitle">برای فعال کردن این تنظیمات، «%s» را در بخش زیر غیرفعال کنید.</string>
     <string name="dns_settings">تنظیمات DNS</string>
     <string name="dns_settings_description_first_item">از تماس این دستگاه با برخی دامنه‌ها یا وب‌سایت‌هایی که به توزیع تبلیغات، بدافزار، ردیاب‌ها و موارد دیگر شناخته شده‌اند، جلوگیری می‌کند.</string>
     <string name="dns_settings_description_second_item">شما می‌توانید از مسدودکننده‌های محتوای داخلی ما استفاده کنید یا از یک سرور DNS سفارشی استفاده کنید. این ممکن است در بعضی از وب‌سایت‌ها، سرویس‌ها و برنامه‌ها مشکل ایجاد کند.</string>
@@ -444,6 +446,7 @@
     <string name="please_enter_a_valid_ip_address">لطفاً یک نشانی معتبر IPv4 یا IPv6 وارد کنید</string>
     <string name="please_enter_a_valid_remote_server_port">لطفاً یک پورت معتبرِ سرور راه‌دور وارد کنید</string>
     <string name="port">پورت</string>
+    <string name="port_x">پورت: %s</string>
     <string name="privacy_policy_label">سیاست حفظ حریم خصوصی</string>
     <string name="privacy_policy_lower_case">سیاست حفظ حریم خصوصی</string>
     <string name="private_key">کلید خصوصی</string>
@@ -543,6 +546,8 @@
     <string name="to_add_locations_to_a_list">برای افزودن یک مکان به فهرست، روی آیکونِ قلم بزنید یا یک کشور، شهر یا سرور را طولانی لمس کنید.</string>
     <string name="to_create_a_custom_list">برای ساخت یک فهرست سفارشی، روی «+» بزنید</string>
     <string name="toggle_vpn">تغییر وضعیت VPN</string>
+    <string name="top_bar_device_name">نام دستگاه: %s</string>
+    <string name="top_bar_time_left">زمان باقی‌مانده: %s</string>
     <string name="try_again">دوباره تلاش کنید</string>
     <string name="type">نوع</string>
     <string name="udp">UDP</string>

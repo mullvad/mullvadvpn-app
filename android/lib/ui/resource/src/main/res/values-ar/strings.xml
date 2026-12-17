@@ -70,6 +70,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">يمكن العثور على إعدادات \"الاتصال التلقائي\" و\"وضع التأمين\" في إعدادات نظام Android. اتَّبع هذا الدليل لتفعيل أحدهما أو كليهما.</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. لتفعيل الاتصال التلقائي، انقر على زر التبديل بجوار \"تشغيل VPN دائمًا\".</string>
     <string name="auto_connect_carousel_second_slide_top_text">يُطلق على الاتصال التلقائي اسم \"تشغيل VPN دائمًا\" في إعدادات نظام Android، ويتأكد من اتصالك الدائم بنفق VPN ويتصل تلقائيًا بعد إعادة التشغيل.</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. لتفعيل وضع التأمين، انقر على زر التبديل بجوار \"حظر الاتصالات دون VPN\". <br /><br /><b>تحذير: يحظر هذا الإعداد التطبيقات المُقسَّمة وميزة مشاركة الشبكة المحلية.</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">يُسمَّى \"وضع التأمين\" باسم \"حظر الاتصالات دون VPN\" في إعدادات نظام Android. يساعد هذا الوضع في تقليل التسريبات، لكن لديه بعض القيود المعروفة التي يمكنك قراءة المزيد عنها</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">هنا</string>
     <string name="automatic">تلقائي</string>
@@ -229,6 +230,7 @@
     <string name="dismiss">تجاهل</string>
     <string name="divier_or">أو</string>
     <string name="dns_content_blockers">أدوات حظر محتوى DNS</string>
+    <string name="dns_content_blockers_subtitle">أوقف \"%s\" أدناه لتنشيط هذه الإعدادات.</string>
     <string name="dns_settings">إعدادات DNS</string>
     <string name="dns_settings_description_first_item">تمنع الجهاز من الاتصال بمجالات أو مواقع إلكترونية مُعيَّنة معروفة بتوزيع الإعلانات والبرامج الضارة وأدوات التتبُّع وغيرها.</string>
     <string name="dns_settings_description_second_item">يمكنك استخدام أدوات حظر المحتوى المدمجة لدينا أو استخدام خادم DNS مخصص. قد يتسبب ذلك في حدوث مشكلات في بعض المواقع الإلكترونية والخدمات والتطبيقات.</string>
@@ -453,6 +455,7 @@
     <string name="please_enter_a_valid_ip_address">يُرجى إدخال عنوان IPv4 أو IPv6 صالح</string>
     <string name="please_enter_a_valid_remote_server_port">يُرجى إدخال منفذ خادم بعيد صالح</string>
     <string name="port">المنفذ</string>
+    <string name="port_x">المنفذ: %s</string>
     <string name="privacy_policy_label">سياسة الخصوصية</string>
     <string name="privacy_policy_lower_case">سياسة الخصوصية</string>
     <string name="private_key">مفتاح خاص</string>
@@ -561,6 +564,8 @@
     <string name="to_add_locations_to_a_list">لإضافة مواقع إلى قائمة، اضغط على القلم أو اضغط مطولًا على اسم البلد أو المدينة أو الخادم.</string>
     <string name="to_create_a_custom_list">لإنشاء قائمة مُخصَّصة، اضغط على \"+\"</string>
     <string name="toggle_vpn">زر تبديل VPN</string>
+    <string name="top_bar_device_name">اسم الجهاز: %s</string>
+    <string name="top_bar_time_left">الوقت المتبقي: %s</string>
     <string name="try_again">إعادة المحاولة</string>
     <string name="type">النوع</string>
     <string name="udp">UDP</string>
