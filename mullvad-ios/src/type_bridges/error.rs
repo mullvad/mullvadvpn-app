@@ -1,8 +1,8 @@
-#[derive(uniffi::Object)]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos"), derive(uniffi::Object))]
 pub struct AnyError {
     inner: Box<dyn core::error::Error + Send + Sync>,
 }
-#[uniffi::export]
+#[cfg_attr(any(target_os = "ios", target_os = "tvos"), uniffi::export)]
 impl AnyError {
     pub fn error(&self) -> String {
         format!("{}", self.inner)
