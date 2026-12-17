@@ -293,6 +293,7 @@
     <string name="foreground_notification_channel_description">Viser gjeldende VPN-tunnelstatus</string>
     <string name="foreground_notification_channel_name">VPN-tunnelstatus</string>
     <string name="generating_account_number">Genererer …</string>
+    <string name="get_started">Kom i gang</string>
     <string name="go_to_login">Gå til pålogging</string>
     <string name="go_to_vpn_settings">Gå til VPN-innstillinger</string>
     <string name="got_it">Forstått!</string>

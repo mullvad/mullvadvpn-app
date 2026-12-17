@@ -35,6 +35,7 @@
     <string name="always_on_vpn_error_notification_title">အမြဲဖွင့် VPN ကို %s သို့ သတ်မှတ်ထားပါသည်</string>
     <string name="android_16_upgrade_warning_dialog_first_message">Android 16 တွင် VPN အက်ပ်ကို အပ်ဒိတ်လုပ်ပြီးနောက် စက်များတွင် VPN အက်ပ်များက အင်တာနက်ချိတ်မပေးနိုင်တော့သည့် အခြေအနေမျိုး ကြုံရတတ်သည်။</string>
     <string name="android_16_upgrade_warning_dialog_second_message">စက်ကို ရီစတက်ချပြီး ထပ်မံချိတ်ဆက်ကြည့်ပါ။ ချိတ်၍မရသေးလျှင် %s သို့ ဆွီဒင် သို့မဟုတ် အင်္ဂလိပ်ဘာသာစကားဖြင့် အီးမေးလ်ပို့ပါ။</string>
+    <string name="android_16_upgrade_warning_message">Android 16 တွင် သိထားပြီးသား ပြဿနာရှိသည်။ သင့်စက်ကို ရီစတက်ချပြီး ထပ်မံကြိုးစားပါ။ ပိုမိုလေ့လာရန်၊ </string>
     <string name="android_16_upgrade_warning_title">ချိတ်မရဘူးလား။</string>
     <string name="anti_censorship">ဆင်ဆာဖြတ်တောက်မှု ကျော်လွှားရေး</string>
     <string name="anti_censorship_info_first_paragraph">Mullvad နှင့် ချိတ်ဆက်၍ မရအောင် ပိတ်ပင်ခံရသည့် အခြေအနေများတွင် ဤနည်းလမ်းများက အသုံးဝင်နိုင်ပါသည်။ “အော်တိုမက်တစ်” ကို ရွေးချယ်ထားချိန်တွင် အက်ပ်က အလုပ်ဖြစ်သည့် နည်းလမ်းတစ်ခုခုကို မတွေ့မချင်း နည်းလမ်းအားလုံးကို ကြိုးပမ်းသွားပါမည်။</string>
@@ -380,6 +381,7 @@
     <string name="mullvad_owned_only">Mullvad ပိုင်ဆိုင်သည်များသာ</string>
     <string name="multihop">မာလ်တီဟော့ပ်</string>
     <string name="multihop_description_slide_1_first_paragraph">Multihop သည် သင့်ဒေတာသုံးစွဲမှုကို ဆာဗာတစ်ခုထဲသို့ ပို့ပေးပြီး အခြားတစ်ခုမှ ထွက်သွားစေ၍ ခြေရာခံရန် ပိုခက်ခဲစေသည်။ ယင်းက ပိုမိုကြန့်ကြာစေသော်လည်း အွန်လိုင်းတွင် အမည်ဝှက်ခြင်းကို ပို၍လုပ်နိုင်စေသည်။ Multihop တွင် ရွေးချယ်စရာ မုဒ်သုံးခုရှိပြီး ၎င်းတို့မှာ-\nလိုအပ်သည့်အခါ၊ အမြဲတမ်းနှင့် ဘယ်တော့မှ ဟူ၍ဖြစ်သည်။</string>
+    <string name="multihop_description_slide_2_first_paragraph"><b>လိုအပ်သည့်အခါ လုပ်ဆောင်ရန်</b>\nကျွန်ုပ်တို့၏ တည်နေရာ/ဆာဗာအားလုံးသည် အက်ပ်ထဲရှိ လုပ်ဆောင်ချက်တိုင်းကို တွဲဖက်လုပ်ဆောင်နိုင်ခြင်း မရှိပါ။ သင်ရွေးချယ်ထားသော တည်နေရာ/ဆာဗာသည် သင်ဖွင့်ထားသည့် လုပ်ဆောင်ချက်များကို တွဲဖက်လုပ်ဆောင်နိုင်ခြင်း မရှိပါက အက်ပ်သည် ကိုက်ညီသောဆာဗာမှတစ်ဆင့် အလိုအလျောက် Multihop လုပ်သွားပါမည်။ </string>
     <string name="multihop_description_slide_2_second_paragraph">ဤနည်းအားဖြင့် မကိုက်ညီသော ဆက်တင်များကြောင့် သင့်ချိတ်ဆက်မှု ပိတ်ဆို့ခြင်းမခံရစေရန် သေချာစေပါသည်။</string>
     <string name="multihop_description_slide_2_third_paragraph">၎င်းကို %1$s သင်္ကေတဖြင့် ပြသပါမည်။</string>
     <string name="multihop_description_slide_3_first_paragraph"><b>အမြဲတမ်း</b>\nMultihop ကို ဖွင့်ထားသည်။ သင့်ချိတ်ဆက်မှုကို အဝင်ဆာဗာမှတစ်ဆင့် ပေးပို့ပြီး ထို့နောက်တွင် ရွေးချယ်ထားသောတည်နေရာမှတစ်ဆင့် ထွက်ခွာပါသည်။</string>

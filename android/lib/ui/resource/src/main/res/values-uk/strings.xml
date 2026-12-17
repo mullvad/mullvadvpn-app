@@ -231,6 +231,7 @@
     <string name="dismiss">Закрити</string>
     <string name="divier_or">Або</string>
     <string name="dns_content_blockers">DNS-блокувальники контенту</string>
+    <string name="dns_content_blockers_subtitle">Вимкніть параметр «%s», щоб активувати ці налаштування.</string>
     <string name="dns_settings">Налаштування DNS</string>
     <string name="dns_settings_description_first_item">Запобігає підключенню пристрою до певних доменів або вебсайтів, відомих поширенням реклами, шкідливих програм, трекерів тощо.</string>
     <string name="dns_settings_description_second_item">Ви можете використовувати наші вбудовані блокувальники контенту або власний DNS-сервер. Це може викликати проблеми в роботі деяких сайтів, сервісів і застосунків.</string>
