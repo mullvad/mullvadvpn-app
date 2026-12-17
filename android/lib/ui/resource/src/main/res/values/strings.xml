@@ -663,6 +663,6 @@
     <string name="up_to_five_devices_explanation">You can have up to 5 devices on one account at a time. Each device gets a name when logged in to help you tell them apart.</string>
     <string name="this_devices_name">This device’s name: <b>%1s</b></string>
     <string name="showing_x_of_x">Showing %d of %d</string>
-    <string name="split_tunneling_empty">Could not find any apps on your device.\nIf this is incorrect, check app permissions.</string>
-    <string name="open_system_settings">Open system settings</string>
+    <string name="split_tunneling_empty_first_paragraph">Could not find any apps on your device.</string>
+    <string name="split_tunneling_empty_second_paragraph">If this is incorrect, check app permissions.</string>
 </resources>
