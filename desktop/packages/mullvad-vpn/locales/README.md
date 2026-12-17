@@ -55,7 +55,7 @@ root-directory:
 ./scripts/localization sync-local-files
 ```
 
-It will sync `messages.pot` with localization strings in the desktop app and Android app to ensure
+It will sync `messages.pot` with localization strings in the desktop app to ensure
 all local files are in sync.
 
 ## Prepare strings for Crowdin translation
