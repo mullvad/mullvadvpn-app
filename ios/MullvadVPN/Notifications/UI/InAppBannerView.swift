@@ -41,10 +41,7 @@ struct InAppBannerView: View {
         .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
         .background(BlurView(style: .dark))
         .gesture(tap)
-        // accessibilityLabel is a LocalizedStringKey, which would require a translation,
-        // and, in its present form, creates a useless translation of the form "%@\n%@"
-        // Should this be here? If so, should it perhaps just be just the title or message?
-        .accessibilityLabel("\(title)\n\(message)")
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -54,6 +51,7 @@ struct InAppBannerView: View {
                 Circle()
                     .foregroundStyle(style.color)
                     .frame(width: 10.5)
+                    .accessibilityValue(style.accessibilityValue)
                 Text(title)
                     .lineLimit(1)
                     .font(.mullvadTinySemiBold)
@@ -111,6 +109,15 @@ private extension NotificationBannerStyle {
             return Color.InAppNotification.Indicator.error
         }
     }
+    
+    var accessibilityValue: LocalizedStringKey {
+        switch self {
+        case .success: "Success"
+        case .warning: "Warning"
+        case .error: "Error"
+        }
+    }
+
 }
 
 #Preview {
