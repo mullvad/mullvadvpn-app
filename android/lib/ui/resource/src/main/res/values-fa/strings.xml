@@ -25,10 +25,12 @@
     <string name="adding_method">در حال افزودن روش...</string>
     <string name="address">نشانی</string>
     <string name="advanced_feature">ویژگی پیشرفته</string>
+    <string name="all">همه</string>
     <string name="all_applications">تمام اپلیکیشن‌ها</string>
     <string name="all_locations">تمام مکان‌ها</string>
     <string name="all_providers">تمام ارائه‌دهندگان</string>
     <string name="allowed_ips">آدرس‌های IP مجاز</string>
+    <string name="always">همیشه</string>
     <string name="always_on_vpn_error_notification_content"><![CDATA[نمی‌توان اتصال تونل را آغاز کرد. لطفاً پیش از استفاده از Mullvad VPN، گزینهٔ «VPN همیشه‌فعال» را برای <b>%s</b> غیرفعال کنید.]]></string>
     <string name="always_on_vpn_error_notification_title">VPN همیشه‌فعال به %s اختصاص داده شد</string>
     <string name="android_16_upgrade_warning_dialog_first_message">پس از به‌روزرسانی یک اپلیکیشن VPN در اندروید 16، ممکن است دستگاه‌ها به حالتی برسند که اپلیکیشن‌های VPN دیگر نتوانند به اینترنت دسترسی پیدا کنند.</string>
@@ -71,6 +73,8 @@
     <string name="auto_connect_carousel_third_slide_top_text">حالت قفل در تنظیمات سیستمی اندروید با نام «مسدود کردن اتصال‌ها بدون VPN» نمایش داده می‌شود. این حالت به کاهش نشت ارتباطات کمک می‌کند، اما محدودیت‌های شناخته‌شده‌ای دارد که می‌توانید بیشتر دربارهٔ آن بخوانید</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">اینجا</string>
     <string name="automatic">خودکار</string>
+    <string name="automatic_entry_description">در صورت انتخاب، برنامه به‌طور خودکار یک سرور تصادفی را برمی‌گزیند و برای دستیابی به عملکرد بهتر، سرورهای نزدیک‌تر به موقعیت خروجی را در اولویت قرار می‌دهد.</string>
+    <string name="automatic_entry_extra_info">از یک سرور اضافی برای تطبیق تنظیمات شما با موقعیت مکانی انتخاب‌شده استفاده می‌شود</string>
     <string name="automatic_entry_info_first_paragraph">بر اساس موقعیت خروجی شما، یک موقعیت مناسب را انتخاب می‌کند. این انتخاب بر اساس عوامل مختلفی مانند فاصله، ارائه‌دهنده و میزان بار سرور انجام می‌شود.</string>
     <string name="automatic_entry_warning">توجه: این کار تنظیمات فیلتر سروری را که به‌عنوان نقطه ورود استفاده می‌شود، نادیده می‌گیرد.</string>
     <string name="automatic_with_country">خودکار (%s)</string>
@@ -135,6 +139,7 @@
     <string name="current_method">فعلی: %s</string>
     <string name="custom_dns_disable_mode_subtitle">برای فعال‌سازی این تنظیم، تمام «%s» بالا را غیرفعال کنید.</string>
     <string name="custom_dns_hint">IP را وارد کنید</string>
+    <string name="custom_list_error_list_exists">این نام قبلاً استفاده شده است.</string>
     <string name="custom_list_error_list_is_empty">لطفاً یک نام را وارد کنید</string>
     <string name="custom_lists">فهرست‌های سفارشی</string>
     <string name="custom_port_dialog_placeholder">پورت را وارد کنید</string>
@@ -171,6 +176,7 @@
     <string name="days_were_added_30">30 روز به حساب شما اضافه شد.</string>
     <string name="days_were_added_90">90 روز به حساب شما اضافه شد.</string>
     <string name="delete">حذف کردن</string>
+    <string name="delete_account">حذف حساب</string>
     <string name="delete_account_cant_be_undone">حذف حسابتان قابل بازگرداندن نیست.</string>
     <string name="delete_account_complete_subtitle">ممنونیم که بخشی از جامعه ما بودید.\nحریم خصوصی برای مردم است!</string>
     <string name="delete_account_confirm_first_item"><b>این اقدام قابل بازگرداندن نیست.</b></string>
@@ -208,8 +214,12 @@
     <string name="direct">مستقیم</string>
     <string name="direct_info_message_part1">با روش «مستقیم»، اپلیکیشن بدون هیچ پراکسی واسطه‌ای، مستقیماً با سرور API مربوط به Mullvad ارتباط برقرار می‌کند.</string>
     <string name="direct_info_message_part2">این می‌تواند زمانی مفید باشد که تحت تأثیر سانسور نباشید.</string>
+    <string name="direct_only_removed_first_paragraph">تنظیم فرعی «فقط مستقیم» (Direct only) در قابلیت DAITA حذف و ساده‌سازی شده است تا از مسدود شدن اتصال‌ها جلوگیری شود. در عوض، هنگامی که DAITA فعال است، می‌توانید این انتخاب را از طریق تنظیمات مالتی‌هاپ انجام دهید.</string>
+    <string name="direct_only_removed_second_paragraph">وقتی حالت مالتی‌هاپ روی «در صورت نیاز» تنظیم شده باشد، برنامه ممکن است از یک سرور اضافی استفاده کند تا مطمئن شود که با استفاده از DAITA به موقعیت مکان انتخابی خود متصل می‌شوید.</string>
+    <string name="direct_only_removed_third_paragraph">هنگامی که قابلیت مالتی‌هاپ روی حالت «همیشه» یا «هیچ وقت» تنظیم شده باشد، باید سرور DAITA را به‌صورت دستی انتخاب کنید.</string>
     <string name="direct_only_removed_title">«فقط مستقیم» حذف شد</string>
     <string name="disable_multihop">غیرفعال کردن مولتی‌هاپ</string>
+    <string name="disable_recents">غیرفعال کردن موارد اخیر</string>
     <string name="discard">انصراف</string>
     <string name="discard_changes">لغو تغییرات؟</string>
     <string name="disconnect">قطع اتصال</string>
@@ -219,6 +229,7 @@
     <string name="dismiss">رد کردن</string>
     <string name="divier_or">یا</string>
     <string name="dns_content_blockers">مسدودکننده‌های محتوای DNS</string>
+    <string name="dns_settings">تنظیمات DNS</string>
     <string name="dns_settings_description_first_item">از تماس این دستگاه با برخی دامنه‌ها یا وب‌سایت‌هایی که به توزیع تبلیغات، بدافزار، ردیاب‌ها و موارد دیگر شناخته شده‌اند، جلوگیری می‌کند.</string>
     <string name="dns_settings_description_second_item">شما می‌توانید از مسدودکننده‌های محتوای داخلی ما استفاده کنید یا از یک سرور DNS سفارشی استفاده کنید. این ممکن است در بعضی از وب‌سایت‌ها، سرویس‌ها و برنامه‌ها مشکل ایجاد کند.</string>
     <string name="dns_settings_description_title"><b>DNSمسدودکننده‌های محتوای</b></string>
@@ -226,6 +237,7 @@
     <string name="dns_settings_issues_first_paragraph">تنظیمات DNS ممکن است بلافاصله اعمال نشوند.</string>
     <string name="dns_settings_issues_second_paragraph">DNS خصوصی در %s را خاموش کنید زیرا ممکن است با تنظیمات DNS Mullvad تداخل داشته باشد.</string>
     <string name="domain_fronting_info_message_part1">با روش دسترسی %s، اپلیکیشن از طریق یک CDN به API رابط برنامه‌نویسی کاربردی Mullvad می‌رسد و ترافیک را با بسیاری از ترافیک‌های اینترنتی دیگر مخلوط می‌کند. در نتیجه، سانسور کردن آن دشوارتر می‌شود.</string>
+    <string name="domain_fronting_info_message_part2">این روش می‌تواند زمانی مفید باشد که سانسور، دسترسی مستقیم و روش‌های دیگر را مسدود کرده باشد.</string>
     <string name="duplicate_address_warning">این نشانی قبلاً وارد شده است.</string>
     <string name="edit_configuration">ویرایش %s</string>
     <string name="edit_custom_lists">ویرایش فهرست‌های سفارشی</string>
@@ -241,6 +253,7 @@
     <string name="enable_ipv6">IPv6 داخل تونل</string>
     <string name="enable_location_in_notification">نمایش مکان در اعلان</string>
     <string name="enable_method">فعال کردن روش</string>
+    <string name="enable_recents">فعال کردن موارد اخیر</string>
     <string name="encrypted_dns_proxy_info_message_part1">با روش «پروکسی DNS رمزگذاری‌شده»، اپلیکیشن از طریق یک آدرس پروکسی با Mullvad API ارتباط برقرار می‌کند. این کار با گرفتن یک آدرس از سرور DNS over HTTPS (DoH) و سپس استفاده از آن برای دسترسی به سرورهای API ما انجام می‌شود.</string>
     <string name="encrypted_dns_proxy_info_message_part2">اگر به VPN ما متصل نباشید، پروکسی DNS رمزگذاری‌شده هنگام اتصال از IP غیرِ VPN خودتان استفاده می‌کند. سرورهای DoH توسط یکی از ارائه‌دهندگان زیر میزبانی می‌شوند: ‏Quad9 یا Cloudflare.</string>
     <string name="endpoint">نقطه پایانی</string>
@@ -248,10 +261,15 @@
     <string name="enter_voucher_code">کد ووچر را وارد کنید</string>
     <string name="entry">ورود</string>
     <string name="entry_and_exit_are_same">رلهٔ ورودی با رلهٔ خروجی یکسان است</string>
+    <string name="entry_filter">فیلتر ورودی</string>
+    <string name="entry_filters_overridden_info">هنگام استفاده از موقعیت مکانی خودکار، فیلترها نادیده گرفته می‌شوند</string>
+    <string name="entry_set_to_automatic_first_paragraph">در حالت «همیشه» مالتی‌هاپ، اکنون گزینه «خودکار» هم برای انتخاب سرور ورودی وجود دارد.</string>
+    <string name="entry_set_to_automatic_title">ورودی مالتی‌هاپ روی «خودکار» تنظیم شده است</string>
     <string name="error_occurred">خطایی رخ داد.</string>
     <string name="error_state">اتصال برقرار نشد</string>
     <string name="exclude_applications">اپلیکیشن‌های مستثنی</string>
     <string name="exit">خروج</string>
+    <string name="exit_filter">فیلتر خروجی</string>
     <string name="expand">باز کردن</string>
     <string name="external_link">لینک خارجی</string>
     <string name="failed_to_block_internet">قادر به مسدود کردن تمام ترافیک شبکه نیست. لطفاً عیب‌یابی کنید یا گزارش مشکل ارسال نمایید.</string>
