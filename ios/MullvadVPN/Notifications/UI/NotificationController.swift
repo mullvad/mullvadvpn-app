@@ -106,7 +106,7 @@ final class NotificationController: UIViewController {
         hc.didMove(toParent: self)
         self.notificationHostingController = hc
     }
-    
+
     private func removeHostedNotificationView() {
         if let lastNotificationHostingController = self.notificationHostingController {
             lastNotificationHostingController.willMove(toParent: nil)

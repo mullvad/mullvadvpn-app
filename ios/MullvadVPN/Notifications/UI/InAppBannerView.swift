@@ -14,7 +14,7 @@ import MullvadTypes
 import SwiftUI
 
 struct InAppBannerView: View {
-    
+
     enum TrailingItem {
         case close((() -> Void)?)
     }
@@ -51,11 +51,9 @@ struct InAppBannerView: View {
     var content: some View {
         VStack {
             HStack {
-                // TODO: finetune the spacing around this
                 Circle()
                     .foregroundStyle(style.color)
                     .frame(width: 10.5)
-                //Spacer().frame(width: 18)
                 Text(title)
                     .lineLimit(1)
                     .font(.mullvadTinySemiBold)
