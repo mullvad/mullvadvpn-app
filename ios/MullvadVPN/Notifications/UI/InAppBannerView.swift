@@ -23,10 +23,10 @@ struct InAppBannerView: View {
     var message: AttributedString
     var style: NotificationBannerStyle = .error
     var trailingItem: TrailingItem?
-    var onTap: (()->Void)?
+    var onTap: (() -> Void)?
 
     private var tap: some Gesture {
-        TapGesture(count:1).onEnded { _ in
+        TapGesture(count: 1).onEnded { _ in
             self.onTap?()
         }
     }
@@ -109,7 +109,7 @@ private extension NotificationBannerStyle {
             return Color.InAppNotification.Indicator.error
         }
     }
-    
+
     var accessibilityValue: LocalizedStringKey {
         switch self {
         case .success: "Success"
@@ -117,7 +117,6 @@ private extension NotificationBannerStyle {
         case .error: "Error"
         }
     }
-
 }
 
 #Preview {
