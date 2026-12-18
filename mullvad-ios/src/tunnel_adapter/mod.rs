@@ -831,7 +831,6 @@ impl Devices {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tunnel_adapter::params::ObfuscationParameters;
     use std::os::fd::AsRawFd;
     use std::sync::Mutex;
     use std::sync::atomic::AtomicUsize;
@@ -897,8 +896,9 @@ mod tests {
         let mut params = super::params::tests::params();
         params.tun_fd = tun.as_raw_fd();
         params.exit_peer.endpoint = "127.0.0.1:1".parse().unwrap();
-        params.transports = vec![ObfuscationParameters::Direct {
+        params.transports = vec![TransportParameters {
             endpoint: params.exit_peer.endpoint,
+            kind: TransportKind::Direct,
         }];
         params.enable_pq = enable_pq;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
@@ -963,8 +963,9 @@ mod tests {
         let mut params = super::params::tests::params();
         params.tun_fd = tun.as_raw_fd();
         params.exit_peer.endpoint = relay.local_addr().unwrap();
-        params.transports = vec![ObfuscationParameters::Direct {
+        params.transports = vec![TransportParameters {
             endpoint: params.exit_peer.endpoint,
+            kind: TransportKind::Direct,
         }];
         // Outlast the test, so that the adapter only stops when told to.
         params.establish_timeout_secs = 30;
