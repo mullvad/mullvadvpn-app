@@ -84,6 +84,7 @@ import net.mullvad.mullvadvpn.lib.payment.PaymentProvider
 import net.mullvad.mullvadvpn.lib.repository.ApiAccessRepository
 import net.mullvad.mullvadvpn.lib.repository.AppVersionInfoRepository
 import net.mullvad.mullvadvpn.lib.repository.AutoStartAndConnectOnBootRepository
+import net.mullvad.mullvadvpn.lib.repository.AvailableProductsRepository
 import net.mullvad.mullvadvpn.lib.repository.ChangelogDataProvider
 import net.mullvad.mullvadvpn.lib.repository.ChangelogRepository
 import net.mullvad.mullvadvpn.lib.repository.CustomListsRepository
@@ -140,6 +141,7 @@ import net.mullvad.mullvadvpn.screen.splash.SplashViewModel
 import net.mullvad.mullvadvpn.serviceconnection.ServiceConnectionManager
 import org.apache.commons.validator.routines.InetAddressValidator
 import org.koin.android.ext.koin.androidContext
+import org.koin.androidx.scope.dsl.activityRetainedScope
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
@@ -176,7 +178,7 @@ val uiModule = module {
             apiEndpointFromIntentHolder = get(),
             kermitFileLogDirName = KERMIT_FILE_LOG_DIR_NAME,
             accountRepository = get(),
-            paymentLogic = get(),
+            availableProductsRepository = get(),
         )
     }
     single { RelayOverridesRepository(get()) }
@@ -324,15 +326,19 @@ val uiModule = module {
 
     single { ChangelogDataProvider(get()) }
 
+    single { AvailableProductsRepository() }
     // Will be resolved using from either of the two PaymentModule.kt classes.
-    single { PaymentProvider(get()) }
-
-    single<PaymentLogic> {
-        val paymentRepository = get<PaymentProvider>().paymentRepository
-        if (paymentRepository != null) {
-            PlayPaymentLogic(paymentRepository = paymentRepository)
-        } else {
-            EmptyPaymentUseCase()
+    activityRetainedScope {
+        scoped<PaymentLogic> {
+            val paymentRepository = get<PaymentProvider>().paymentRepository
+            if (paymentRepository != null) {
+                PlayPaymentLogic(
+                    paymentRepository = paymentRepository,
+                    availableProductsRepository = get(),
+                )
+            } else {
+                EmptyPaymentUseCase()
+            }
         }
     }
 

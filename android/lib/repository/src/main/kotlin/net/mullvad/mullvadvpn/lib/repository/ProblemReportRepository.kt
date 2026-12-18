@@ -37,7 +37,7 @@ class ProblemReportRepository(
     private val apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
     private val accountRepository: AccountRepository,
     kermitFileLogDirName: String,
-    private val paymentLogic: PaymentLogic,
+    private val availableProductsRepository: AvailableProductsRepository,
     val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     init {
@@ -66,7 +66,7 @@ class ProblemReportRepository(
                 // Delete any old report
                 deleteLogs()
 
-                val availableProducts = paymentLogic.allAvailableProducts()
+                val availableProducts = availableProductsRepository.allAvailableProducts()
 
                 collectReport(
                     logDirectory = logDirectory.absolutePath,

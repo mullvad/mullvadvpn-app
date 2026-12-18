@@ -22,8 +22,10 @@ import org.junit.jupiter.api.Test
 class PlayPaymentLogicTest {
 
     private val mockPaymentRepository: PaymentRepository = mockk(relaxed = true)
+    private val mockAvailableProductsRepository: AvailableProductsRepository = mockk(relaxed = true)
 
-    private val playPaymentLogic = PlayPaymentLogic(mockPaymentRepository)
+    private val playPaymentLogic =
+        PlayPaymentLogic(mockPaymentRepository, mockAvailableProductsRepository)
 
     @Test
     fun `queryPaymentAvailability call should result in updated paymentAvailability`() = runTest {
