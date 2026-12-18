@@ -14,7 +14,8 @@ use crate::type_bridges::{UniIpv4Addr, UniIpv6Addr, UniSocketAddr};
 
 use super::{
     BoundUdpTransports, IosTunnelAdapter, ObfuscationProxyError, PeerParameters,
-    TunnelCallbackHandler, TunnelError, TunnelParameters, params::ObfuscationParameters,
+    TunnelCallbackHandler, TunnelError, TunnelParameters,
+    params::{TransportKind, TransportParameters},
 };
 use talpid_tunnel_config_client::negotiation::NegotiationError;
 
@@ -237,32 +238,36 @@ fn build_peer(
 
 fn build_obfuscation(
     obfuscation: GotaTunTransport,
-) -> Result<ObfuscationParameters, GotaTunFfiError> {
+) -> Result<TransportParameters, GotaTunFfiError> {
     Ok(match obfuscation {
-        GotaTunTransport::Direct { endpoint } => ObfuscationParameters::Direct {
+        GotaTunTransport::Direct { endpoint } => TransportParameters {
             endpoint: endpoint.0,
+            kind: TransportKind::Direct,
         },
-        GotaTunTransport::UdpOverTcp { endpoint } => ObfuscationParameters::UdpOverTcp {
+        GotaTunTransport::UdpOverTcp { endpoint } => TransportParameters {
             endpoint: endpoint.0,
+            kind: TransportKind::UdpOverTcp,
         },
-        GotaTunTransport::Shadowsocks { endpoint } => ObfuscationParameters::Shadowsocks {
+        GotaTunTransport::Shadowsocks { endpoint } => TransportParameters {
             endpoint: endpoint.0,
+            kind: TransportKind::Shadowsocks,
         },
         GotaTunTransport::Quic {
             endpoint,
             hostname,
             token,
-        } => ObfuscationParameters::Quic {
+        } => TransportParameters {
             endpoint: endpoint.0,
-            hostname,
-            token,
+            kind: TransportKind::Quic { hostname, token },
         },
         GotaTunTransport::Lwo {
             endpoint,
             server_public_key,
-        } => ObfuscationParameters::Lwo {
+        } => TransportParameters {
             endpoint: endpoint.0,
-            server_public_key: key32(&server_public_key, "LWO server public key")?,
+            kind: TransportKind::Lwo {
+                server_public_key: key32(&server_public_key, "LWO server public key")?,
+            },
         },
     })
 }
