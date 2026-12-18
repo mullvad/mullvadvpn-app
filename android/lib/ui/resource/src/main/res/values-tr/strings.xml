@@ -225,7 +225,7 @@
     <string name="disable_recents">Son filtreleri devre dışı bırak</string>
     <string name="discard">İptal et</string>
     <string name="discard_changes">Değişiklikler iptal edilsin mi?</string>
-    <string name="disconnect">Bağlantıyı kes</string>
+    <string name="disconnect">Bağlantıyı Kes</string>
     <string name="disconnected">Bağlantı kesildi</string>
     <string name="disconnected_vpn_permission_error">Bağlantı kesildi (VPN izni yok)</string>
     <string name="disconnecting">Bağlantı kesiliyor...</string>

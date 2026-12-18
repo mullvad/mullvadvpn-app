@@ -627,7 +627,7 @@
     <string name="x_entry">%s (အဝင်)</string>
     <string name="x_exit">%s (အထွက်)</string>
     <string name="x_or_y">%1$s သို့မဟုတ် %2$s</string>
-    <string name="x_out_of_y" tools:ignore="PluralsCandidate">%2$d ခုအနက် %1$d</string>
+    <string name="x_out_of_y" tools:ignore="PluralsCandidate">%1$d ခုအနက် %2$d</string>
     <string name="x_via_x">%2$s မှတစ်ဆင့် %1$s</string>
     <string name="you_can_add_more_time_oss">VPN ကို ဆက်လက်အသုံးပြုရန် အကောင့် ပြသမှု သို့မဟုတ် ဝက်ဘ်ဆိုက်မှတစ်ဆင့် အချိန်ထပ်တိုးနိုင်ပါသည်။</string>
     <string name="you_can_add_more_time_play">VPN ကို ဆက်လက်အသုံးပြုရန် အကောင့် ပြသမှုမှတစ်ဆင့် အချိန်ထပ်တိုးနိုင်ပါသည်။</string>
