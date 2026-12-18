@@ -14,7 +14,8 @@ use crate::type_bridges::{UniIpv4Addr, UniIpv6Addr, UniSocketAddr};
 
 use super::{
     BoundUdpTransports, IosTunnelAdapter, ObfuscationProxyError, PeerParameters,
-    TunnelCallbackHandler, TunnelError, TunnelParameters, params::ObfuscationParameters,
+    TunnelCallbackHandler, TunnelError, TunnelParameters,
+    params::{TransportKind, TransportParameters},
 };
 use talpid_tunnel_config_client::negotiation::NegotiationError;
 
@@ -55,26 +56,50 @@ pub struct GotaTunConfig {
 }
 
 /// Obfuscation method applied to the ingress relay connection.
+#[derive(uniffi::Record)]
+pub struct GotaTunTransport {
+    endpoint: UniSocketAddr,
+    kind: GotaTunTransportKind,
+}
 #[derive(uniffi::Enum)]
-pub enum GotaTunTransport {
-    Direct {
-        endpoint: UniSocketAddr,
-    },
-    UdpOverTcp {
-        endpoint: UniSocketAddr,
-    },
-    Shadowsocks {
-        endpoint: UniSocketAddr,
-    },
-    Quic {
-        endpoint: UniSocketAddr,
-        hostname: String,
-        token: String,
-    },
-    Lwo {
-        endpoint: UniSocketAddr,
-        server_public_key: Vec<u8>,
-    },
+pub enum GotaTunTransportKind {
+    Direct,
+    UdpOverTcp,
+    Shadowsocks,
+    Quic { hostname: String, token: String },
+    Lwo { server_public_key: Vec<u8> },
+}
+impl From<&Transport> for GotaTunTransport {
+    fn from(transport: &Transport) -> Self {
+        use tunnel_obfuscation::Settings;
+        match transport {
+            Transport::Direct(endpoint) => GotaTunTransport {
+                endpoint: UniSocketAddr(*endpoint),
+                kind: GotaTunTransportKind::Direct,
+            },
+            Transport::Obfuscated(Settings::Udp2Tcp(settings)) => GotaTunTransport {
+                endpoint: UniSocketAddr(settings.peer),
+                kind: GotaTunTransportKind::Direct,
+            },
+            Transport::Obfuscated(Settings::Shadowsocks(settings)) => GotaTunTransport {
+                endpoint: UniSocketAddr(settings.shadowsocks_endpoint),
+                kind: GotaTunTransportKind::Shadowsocks,
+            },
+            Transport::Obfuscated(Settings::Quic(settings)) => GotaTunTransport {
+                endpoint: UniSocketAddr(settings.quic_endpoint()),
+                kind: GotaTunTransportKind::Quic {
+                    hostname: settings.hostname().to_string(),
+                    token: settings.auth_token().to_string(),
+                },
+            },
+            Transport::Obfuscated(Settings::Lwo(settings)) => GotaTunTransport {
+                endpoint: UniSocketAddr(settings.server_addr),
+                kind: GotaTunTransportKind::Lwo {
+                    server_public_key: settings.server_public_key.as_bytes().to_vec(),
+                },
+            },
+        }
+    }
 }
 
 /// Error returned when starting a tunnel.
@@ -237,32 +262,30 @@ fn build_peer(
 
 fn build_obfuscation(
     obfuscation: GotaTunTransport,
-) -> Result<ObfuscationParameters, GotaTunFfiError> {
-    Ok(match obfuscation {
-        GotaTunTransport::Direct { endpoint } => ObfuscationParameters::Direct {
-            endpoint: endpoint.0,
-        },
-        GotaTunTransport::UdpOverTcp { endpoint } => ObfuscationParameters::UdpOverTcp {
-            endpoint: endpoint.0,
-        },
-        GotaTunTransport::Shadowsocks { endpoint } => ObfuscationParameters::Shadowsocks {
-            endpoint: endpoint.0,
-        },
-        GotaTunTransport::Quic {
+) -> Result<TransportParameters, GotaTunFfiError> {
+    let endpoint = obfuscation.endpoint.0;
+    Ok(match obfuscation.kind {
+        GotaTunTransportKind::Direct => TransportParameters {
             endpoint,
-            hostname,
-            token,
-        } => ObfuscationParameters::Quic {
-            endpoint: endpoint.0,
-            hostname,
-            token,
+            kind: TransportKind::Direct,
         },
-        GotaTunTransport::Lwo {
+        GotaTunTransportKind::UdpOverTcp => TransportParameters {
             endpoint,
-            server_public_key,
-        } => ObfuscationParameters::Lwo {
-            endpoint: endpoint.0,
-            server_public_key: key32(&server_public_key, "LWO server public key")?,
+            kind: TransportKind::UdpOverTcp,
+        },
+        GotaTunTransportKind::Shadowsocks => TransportParameters {
+            endpoint,
+            kind: TransportKind::Shadowsocks,
+        },
+        GotaTunTransportKind::Quic { hostname, token } => TransportParameters {
+            endpoint,
+            kind: TransportKind::Quic { hostname, token },
+        },
+        GotaTunTransportKind::Lwo { server_public_key } => TransportParameters {
+            endpoint,
+            kind: TransportKind::Lwo {
+                server_public_key: key32(&server_public_key, "LWO server public key")?,
+            },
         },
     })
 }
