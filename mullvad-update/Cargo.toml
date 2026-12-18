@@ -18,9 +18,9 @@ ed25519-dalek = { workspace = true, features = ["rand_core", "zeroize"] }
 hex = { workspace = true }
 itertools = { workspace = true }
 json-canon = "0.1"
-log = { workspace = true }
-mullvad-api-constants.workspace = true
-mullvad-tls-client.workspace = true
+log = { workspace = true, optional = true }
+mullvad-api-constants = { workspace = true, optional = true }
+mullvad-tls-client = { workspace = true, optional = true }
 mullvad-version = { workspace = true, features = ["serde"] }
 # If a consumer enable the `proptest` feature, then we expose proptest generators in the public API
 proptest = { workspace = true, optional = true }
@@ -49,7 +49,17 @@ tokio = { workspace = true, features = ["fs", "macros", "test-util", "time"] }
 [features]
 default = []
 # Downloading, verifying and running app installers. Without it, only version metadata handling.
-client = ["reqwest", "rustls", "rustls-pki-types", "thiserror", "tokio", "webpki-roots"]
+client = [
+  "dep:log",
+  "dep:mullvad-api-constants",
+  "dep:mullvad-tls-client",
+  "reqwest",
+  "rustls",
+  "rustls-pki-types",
+  "thiserror",
+  "tokio",
+  "webpki-roots"
+]
 # Fetching metadata straight from `releases.mullvad.net`, which only the release
 # tooling does. The app goes through the API instead.
 release-tooling = ["client", "mullvad-tls-client/releases-cdn"]
