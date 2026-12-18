@@ -1,11 +1,8 @@
 use std::env;
-use std::io;
 use std::net::{IpAddr, Ipv4Addr};
-use std::ptr;
 use std::sync::LazyLock;
 
 use ipnetwork::IpNetwork;
-use libc::{c_int, c_void, sysctlbyname};
 use pfctl::{DropAction, FilterRuleAction, Ip, Uid};
 use talpid_tunnel::TunnelMetadata;
 use talpid_types::net::{
@@ -81,11 +78,7 @@ impl Firewall {
         self.add_anchor()?;
         self.set_rules(&policy)?;
 
-        let last_policy = self.last_policy.as_ref();
-        let last_redirect_interface = last_policy.and_then(|p| p.redirect_interface());
-        let is_toggling_split_tunneling = policy.redirect_interface() != last_redirect_interface;
-
-        if let Err(error) = self.flush_states(&policy, is_toggling_split_tunneling) {
+        if let Err(error) = self.flush_states(&policy) {
             log::error!("Failed to clear PF connection states: {error}");
         }
 
@@ -99,18 +92,13 @@ impl Firewall {
     /// PF retains approved connections forever, even after a responsible anchor or rule has been
     /// removed. Therefore, they should be flushed after every state transition to ensure approved
     /// states conform to our desired policy.
-    fn flush_states(
-        &mut self,
-        policy: &FirewallPolicy,
-        is_toggling_split_tunneling: bool,
-    ) -> Result<()> {
+    fn flush_states(&mut self, policy: &FirewallPolicy) -> Result<()> {
         self.pf
             .get_states()?
             .into_iter()
             .filter(|state| {
                 // If we can't parse a state for whatever reason, err on the safe side and keep it
-                Self::should_delete_state(policy, state, is_toggling_split_tunneling)
-                    .unwrap_or(false)
+                Self::should_delete_state(policy, state).unwrap_or(false)
             })
             .for_each(|state| {
                 if let Err(error) = self.pf.kill_state(&state) {
@@ -124,11 +112,7 @@ impl Firewall {
     /// Clearing the VPN server connection seems to interrupt ephemeral key exchange on some
     /// machines, so we kill any state except that one as well as within-tunnel connections that
     /// should still be allowed.
-    fn should_delete_state(
-        policy: &FirewallPolicy,
-        state: &pfctl::State,
-        is_toggling_split_tunneling: bool,
-    ) -> Result<bool> {
+    fn should_delete_state(policy: &FirewallPolicy, state: &pfctl::State) -> Result<bool> {
         let allowed_tunnel_traffic = policy.allowed_tunnel_traffic();
         let tunnel_ips = policy
             .tunnel()
@@ -178,36 +162,33 @@ impl Firewall {
             return Ok(true);
         };
 
-        // If split tunneling is being turned on/off, ALL in-tunnel states need to be flushed
-        // because the state will need to be routed through a different tun device.
-        let should_delete =
-            if !is_toggling_split_tunneling && tunnel_ips.contains(&local_address.ip()) {
-                // Tunnel traffic: Clear states except those allowed in the tunnel.
-                // Ephemeral peer exchange becomes unreliable otherwise, when multihop is enabled.
-                match allowed_tunnel_traffic {
-                    AllowedTunnelTraffic::None => true,
-                    AllowedTunnelTraffic::All => false,
-                    AllowedTunnelTraffic::One(endpoint) => endpoint.address != remote_address,
-                    AllowedTunnelTraffic::Two(endpoint1, endpoint2) => {
-                        endpoint1.address != remote_address && endpoint2.address != remote_address
-                    }
+        let should_delete = if tunnel_ips.contains(&local_address.ip()) {
+            // Tunnel traffic: Clear states except those allowed in the tunnel.
+            // Ephemeral peer exchange becomes unreliable otherwise, when multihop is enabled.
+            match allowed_tunnel_traffic {
+                AllowedTunnelTraffic::None => true,
+                AllowedTunnelTraffic::All => false,
+                AllowedTunnelTraffic::One(endpoint) => endpoint.address != remote_address,
+                AllowedTunnelTraffic::Two(endpoint1, endpoint2) => {
+                    endpoint1.address != remote_address && endpoint2.address != remote_address
                 }
-            } else {
-                let mut should_delete = true;
-                for peer in peers {
-                    let peer = peer.endpoint;
+            }
+        } else {
+            let mut should_delete = true;
+            for peer in peers {
+                let peer = peer.endpoint;
 
-                    // Clear all states except traffic destined for some VPN endpoint.
-                    // Ephemeral peer exchange becomes unreliable otherwise.
-                    should_delete &=
-                        peer.address != remote_address || as_pfctl_proto(peer.protocol) != proto;
+                // Clear all states except traffic destined for some VPN endpoint.
+                // Ephemeral peer exchange becomes unreliable otherwise.
+                should_delete &=
+                    peer.address != remote_address || as_pfctl_proto(peer.protocol) != proto;
 
-                    if !should_delete {
-                        break;
-                    }
+                if !should_delete {
+                    break;
                 }
-                should_delete
-            };
+            }
+            should_delete
+        };
 
         Ok(should_delete)
     }
@@ -366,7 +347,6 @@ impl Firewall {
                 allow_lan,
                 allowed_endpoint,
                 allowed_tunnel_traffic,
-                redirect_interface,
             } => {
                 let mut rules = vec![];
                 for peer in peer_endpoints {
@@ -379,29 +359,9 @@ impl Firewall {
                 rules.append(&mut self.get_block_dns_rules()?);
 
                 if let Some(tunnel) = tunnel {
-                    match redirect_interface {
-                        Some(redirect_interface) => {
-                            enable_forwarding();
-
-                            if !allowed_tunnel_traffic.all() {
-                                log::warn!(
-                                    "Split tunneling does not respect the 'allowed tunnel traffic' setting"
-                                );
-                            }
-                            rules.append(
-                                &mut self.get_split_tunnel_rules(
-                                    &tunnel.interface,
-                                    redirect_interface,
-                                )?,
-                            );
-                        }
-                        None => {
-                            rules.extend(self.get_allow_tunnel_rules(
-                                &tunnel.interface,
-                                allowed_tunnel_traffic,
-                            )?);
-                        }
-                    }
+                    rules.extend(
+                        self.get_allow_tunnel_rules(&tunnel.interface, allowed_tunnel_traffic)?,
+                    );
                 }
 
                 if *allow_lan {
@@ -415,7 +375,6 @@ impl Firewall {
                 tunnel,
                 allow_lan,
                 dns_config,
-                redirect_interface,
             } => {
                 let mut rules = vec![];
 
@@ -442,21 +401,13 @@ impl Firewall {
                     rules.append(&mut self.get_allow_lan_rules()?);
                 }
 
-                if let Some(redirect_interface) = redirect_interface {
-                    enable_forwarding();
-
-                    rules.append(
-                        &mut self.get_split_tunnel_rules(&tunnel.interface, redirect_interface)?,
-                    );
-                } else {
-                    if *NAT_WORKAROUND {
-                        rules.push(self.route_everything_to(&tunnel.interface)?);
-                    }
-                    rules.extend(self.get_allow_tunnel_rules(
-                        tunnel.interface.as_str(),
-                        &AllowedTunnelTraffic::All,
-                    )?);
+                if *NAT_WORKAROUND {
+                    rules.push(self.route_everything_to(&tunnel.interface)?);
                 }
+                rules.extend(self.get_allow_tunnel_rules(
+                    tunnel.interface.as_str(),
+                    &AllowedTunnelTraffic::All,
+                )?);
 
                 Ok(rules)
             }
@@ -764,29 +715,6 @@ impl Firewall {
         Ok(rules)
     }
 
-    fn get_split_tunnel_rules(
-        &self,
-        from_interface: &str,
-        to_interface: &str,
-    ) -> Result<Vec<pfctl::FilterRule>> {
-        let tunnel_rule = self
-            .create_rule_builder(FilterRuleAction::Pass)
-            .quick(true)
-            .direction(pfctl::Direction::In)
-            .keep_state(pfctl::StatePolicy::None)
-            .interface(from_interface)
-            .build()?;
-        let allow_rule = self
-            .create_rule_builder(FilterRuleAction::Pass)
-            .quick(true)
-            .direction(pfctl::Direction::Out)
-            .keep_state(pfctl::StatePolicy::Keep)
-            .interface(to_interface)
-            .build()?;
-        let redir_rule = self.route_everything_to(to_interface)?;
-        Ok(vec![tunnel_rule, allow_rule, redir_rule])
-    }
-
     fn get_allow_dhcp_client_rules(&self) -> Result<Vec<pfctl::FilterRule>> {
         let mut dhcp_rule_builder = self.create_rule_builder(FilterRuleAction::Pass);
         dhcp_rule_builder.quick(true).proto(pfctl::Proto::Udp);
@@ -1012,44 +940,4 @@ enum RuleLogging {
     Pass,
     Drop,
     All,
-}
-
-fn enable_forwarding() {
-    if let Err(error) = enable_forwarding_for_family(true) {
-        log::error!("Failed to enable forwarding (IPv4): {error}");
-    }
-    if let Err(error) = enable_forwarding_for_family(false) {
-        log::error!("Failed to enable forwarding (IPv6): {error}");
-    }
-}
-
-fn enable_forwarding_for_family(ipv4: bool) -> io::Result<()> {
-    if ipv4 {
-        log::trace!("Enabling forwarding (IPv4)");
-    } else {
-        log::trace!("Enabling forwarding (IPv6)");
-    }
-
-    let mut val: c_int = 1;
-
-    let option = if ipv4 {
-        c"net.inet.ip.forwarding"
-    } else {
-        c"net.inet6.ip6.forwarding"
-    };
-
-    // SAFETY: The strings are null-terminated.
-    let result = unsafe {
-        sysctlbyname(
-            option.as_ptr(),
-            ptr::null_mut(),
-            ptr::null_mut(),
-            (&raw mut val).cast::<c_void>(),
-            std::mem::size_of_val(&val),
-        )
-    };
-    if result != 0 {
-        return Err(io::Error::from_raw_os_error(result));
-    }
-    Ok(())
 }
