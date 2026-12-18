@@ -7,7 +7,7 @@
     <string name="account_number">Número de cuenta</string>
     <string name="account_time_notification_channel_description">Muestra avisos cuando el tiempo de la cuenta está a punto de caducar</string>
     <string name="account_time_notification_channel_name">Recordatorios de tiempo de la cuenta</string>
-    <string name="add">Agregar</string>
+    <string name="add">Añadir</string>
     <string name="add_30_days_time_x">Añadir 30 días (%s)</string>
     <string name="add_90_days_time_x">Añadir 90 días (%s)</string>
     <string name="add_a_server">Añadir un servidor</string>
@@ -71,6 +71,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">La configuración del modo de bloqueo y de la conexión automática puede encontrarse en la configuración del sistema Android, siga esta guía para habilitar uno o ambos.</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. Para activar la conexión automática, haga clic en el botón situado junto a «VPN siempre activa».</string>
     <string name="auto_connect_carousel_second_slide_top_text">La conexión automática se llama VPN siempre activa en la configuración del sistema Android y asegura estar conectado constantemente al túnel de la VPN y conectarse automáticamente después de cada reinicio.</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. Para habilitar el modo de bloqueo, haga clic en el botón situado junto a «Bloquear conexiones sin VPN».<br /><br /><b>Advertencia: Este ajuste bloquea las aplicaciones divididas y la opción Uso compartido de la red local.</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">El modo de bloqueo se llama «Bloquear conexiones sin VPN» en la configuración del sistema Android. Ayuda a minimizar las filtraciones, sin embargo, posee algunas limitaciones conocidas sobre las que puede leer más información</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">aquí</string>
     <string name="automatic">Automático</string>
@@ -134,13 +135,13 @@
     <string name="create_new_account_warning_paragraph1">Ya tiene un número de cuenta guardado. Al crear una nueva cuenta, el número de cuenta guardado se eliminará de este dispositivo. Esto no se puede deshacer.</string>
     <string name="create_new_account_warning_paragraph2">¿Quiere crear una nueva cuenta?</string>
     <string name="create_new_list">Crear nueva lista</string>
-    <string name="created_x">Se creó el: %s</string>
+    <string name="created_x">Creado: %s</string>
     <string name="creating_new_account">Creando cuenta…</string>
     <string name="critical_error">Error crítico (precisa su atención)</string>
     <string name="current_device">Dispositivo actual</string>
     <string name="current_method">Actual: %s</string>
     <string name="custom_dns_disable_mode_subtitle">Deshabilite todos los «%s» de arriba para activar este ajuste.</string>
-    <string name="custom_dns_hint">Escriba la IP</string>
+    <string name="custom_dns_hint">Introducir IP</string>
     <string name="custom_list_error_list_exists">Este nombre ya se está utilizando.</string>
     <string name="custom_list_error_list_is_empty">Escriba un nombre</string>
     <string name="custom_lists">Listas personalizadas</string>
@@ -217,7 +218,7 @@
     <string name="direct_info_message_part1">Con el método «Directo», la aplicación se comunica con un servidor de API de Mullvad directamente sin ningún proxy intermediario.</string>
     <string name="direct_info_message_part2">Esto puede resultar útil cuando no se vea afectado por la censura.</string>
     <string name="direct_only_removed_first_paragraph">El ajuste secundario de DAITA «Conexión directa» se ha eliminado y la función se ha simplificado para evitar el bloqueo de conexiones. En su lugar, con DAITA activado, se puede usar esta opción con el ajuste de salto múltiple.</string>
-    <string name="direct_only_removed_second_paragraph">Cuando el salto múltiple se establece en «Cuando sea necesario», es posible que la aplicación use un servidor adicional para garantizar que pueda conectarse mediante DAITA a la ubicación seleccionada.</string>
+    <string name="direct_only_removed_second_paragraph">Cuando el salto múltiple se establece en «Cuando sea necesario», la aplicación podría usar un servidor adicional para garantizar la conexión mediante DAITA a la ubicación seleccionada.</string>
     <string name="direct_only_removed_third_paragraph">Cuando el salto múltiple se establece en «Siempre» o «Nunca», tendrá que seleccionar de forma manual un servidor DAITA.</string>
     <string name="direct_only_removed_title">Opción «Conexión directa» eliminada</string>
     <string name="disable_multihop">Deshabilitar salto múltiple</string>
@@ -267,7 +268,7 @@
     <string name="entry_and_exit_are_same">El retransmisor de entrada es el mismo que el retransmisor de salida</string>
     <string name="entry_filter">Filtro de entrada</string>
     <string name="entry_filters_overridden_info">Los filtros se invalidan al usar una ubicación automática</string>
-    <string name="entry_set_to_automatic_first_paragraph">El modo de salto múltiple «Siempre» ahora incluye una ubicación «Automática» para la selección del servidor de entrada.</string>
+    <string name="entry_set_to_automatic_first_paragraph">El modo de salto múltiple «Siempre» ahora incluye la opción «Automática» para seleccionar la ubicación del servidor de entrada.</string>
     <string name="entry_set_to_automatic_title">Entrada de salto múltiple establecida en «Automática»</string>
     <string name="error_occurred">Se produjo un error.</string>
     <string name="error_state">NO SE HA PODIDO CONECTAR</string>

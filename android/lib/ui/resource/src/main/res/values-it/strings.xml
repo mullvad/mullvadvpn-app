@@ -432,7 +432,7 @@
     <string name="none">Niente</string>
     <string name="not_found">Non trovato</string>
     <string name="notification_settings">Impostazioni di notifica</string>
-    <string name="number_of_providers">Provider: %d</string>
+    <string name="number_of_providers">Fornitori: %d</string>
     <string name="number_parentheses">(%d)</string>
     <string name="off">Off</string>
     <string name="on">On</string>

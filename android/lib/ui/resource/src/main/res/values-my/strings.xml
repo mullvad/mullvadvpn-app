@@ -71,6 +71,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">အော်တို ချိတ်ဆက်မှုနှင့် လော့ခ်ဒေါင်းစနစ် ဆက်တင်များကို Android စနစ် ဆက်တင်များတွင် ရှာတွေ့နိုင်ပြီး တစ်ခု သို့မဟုတ် နှစ်ခုလုံးကို ဖွင့်ရန် ဤလမ်းညွှန်ချက်ကို လိုက်နာပါ။</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. အော်တို ချိတ်ဆက်မှုကို ဖွင့်ရန် \"အမြဲဖွင့် VPN\" ဘေးရှိ ဖွင့်/ပိတ် ခလုတ်ကို နှိပ်ပါ။</string>
     <string name="auto_connect_carousel_second_slide_top_text">Android စနစ် ဆက်တင်တွင် အော်တိုချိတ်ဆက်မှုကို အမြဲဖွင့် VPN ဟုခေါ်ပြီး VPN Tunnel ကို အမြဲချိတ်ဆက်ထားကြောင်း သေချာစေပြီး အစမှ ပြန်ဖွင့်ပြီးနောက် အော်တို ချိတ်ဆက်ပါသည်။</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. လော့ခ်ဒေါင်းစနစ်ကို ဖွင့်ရန် \"VPN မသုံးဘဲ ချိတ်ဆက်မှုများကို ပိတ်ဆို့ရန်\"ဘေးရှိ ဖွင့်/ပိတ်ခလုတ်ကို နှိပ်ပါ။.<br /><br /><b>သတိပေးချက်- ဤဆက်တင်သည် Split အက်ပ်များနှင့် လိုကယ် ကွန်ရက် ဝေမျှမှု လုပ်ဆောင်ချက်ကို တားမြစ်ပါသည်။</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">လော့ခ်ဒေါင်းစနစ်ကို Android စနစ်ဆက်တင်များတွင် \"VPN မသုံးဘဲ ချိတ်ဆက်မှုများကို ပိတ်ဆို့ရန်\"ဟု ခေါ်ဆိုပါသည်။ ၎င်းသည် ပေါက်ကြားမှုများကို လျှော့ချနိုင်အောင် ကူညီပေးနိုင်သော်လည်း အများသိ အကန့်အသတ်များရှိပြီး ၎င်းတို့အကြောင်းကို ဖော်ပြပါတွင် ဖတ်ရှုနိုင်သည်</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">ဤနေရာတွင် ပိုမိုဖတ်ရှုနိုင်ပါသည်</string>
     <string name="automatic">အလိုအလျောက်</string>
@@ -93,7 +94,7 @@
     <string name="buy_credit">ခရက်ဒစ် ဝယ်ရန်</string>
     <string name="cancel">မလုပ်တော့ပါ</string>
     <string name="changelog_empty">ဤဗားရှင်းအတွက် မည်သည့်အပြောင်းအလဲမှတ်တမ်းကိုမျှ မထည့်ထားပါ</string>
-    <string name="changelog_title">အသစ်ထူးသော အကြောင်းအရာ</string>
+    <string name="changelog_title">အသစ်ပါလာသော အကြောင်းအရာများ</string>
     <string name="cipher">ဝှက်စာ</string>
     <string name="clear_input">ထည့်သွင်းမှုကို ရှင်းရန်</string>
     <string name="click_here">ဤနေရာကိုနှိပ်ပါ</string>
@@ -133,13 +134,13 @@
     <string name="create_new_account_warning_paragraph1">သင့်တွင် အကောင့်နံပါတ်တစ်ခု သိမ်းထားပြီးသားဖြစ်သောကြောင့် အကောင့်သစ်ဖွင့်လျှင် သိမ်းထားသော အကောင့်နံပါတ်ကို ဤစက်မှ ဖြုတ်ပစ်ပါမည်။ ၎င်းကို ပြန်ယူ၍မရပါ။</string>
     <string name="create_new_account_warning_paragraph2">အကောင့်သစ် ဖွင့်လိုပါသလား။</string>
     <string name="create_new_list">စာရင်းသစ် ဖန်တီးမည်</string>
-    <string name="created_x">ဖန်တီးချိန်- %s</string>
+    <string name="created_x">ဖန်တီးသည့် အချိန်- %s</string>
     <string name="creating_new_account">အကောင့် ဖန်တီးနေဆဲ...</string>
     <string name="critical_error">အလွန်အရေးပါသည့် ချို့ယွင်းချက် (သင့်အာရုံစိုက်မှု လိုအပ်ပါသည်)</string>
     <string name="current_device">လက်ရှိစက်</string>
     <string name="current_method">လက်ရှိ- %s</string>
     <string name="custom_dns_disable_mode_subtitle">ဤဆက်တင်ကိုဖွင့်ရန် အထက်ရှိ \"%s\" အားလုံးကို ပိတ်ပါ။</string>
-    <string name="custom_dns_hint">IP ဖြည့်ပါ</string>
+    <string name="custom_dns_hint">IP ရိုက်ထည့်ရန်</string>
     <string name="custom_list_error_list_exists">အမည်သည် ရှိနှင့်ပြီး ဖြစ်သည်။</string>
     <string name="custom_list_error_list_is_empty">အမည် တစ်ခု ထည့်ပေးပါ</string>
     <string name="custom_lists">စိတ်ကြိုက်စာရင်းများ</string>
@@ -215,9 +216,9 @@
     <string name="direct">တိုက်ရိုက်</string>
     <string name="direct_info_message_part1">\"တိုက်ရိုက်\" နည်းလမ်းဖြင့်ဆိုလျှင် အက်ပ်သည် ကြားခံ ပရောက်စီများ မပါဘဲ Mullvad API ဆာဗာနှင့် တိုက်ရိုက် ဆက်သွယ်ပါသည်။</string>
     <string name="direct_info_message_part2">သင့်အပေါ် စိစစ်ဖြတ်တောက်မှု၏ အကျိုးသက်ရောက်ခြင်း မရှိသည့်အခါ ၎င်းသည် အသုံးဝင်နိုင်ပါသည်။</string>
-    <string name="direct_only_removed_first_paragraph">ချိတ်ဆက်မှုများ ပိတ်ဆို့ခံရခြင်းမရှိစေရန် DAITA ဆက်တင်အခွဲ “တိုက်ရိုက်သာ” ကို ဖယ်ရှားပြီး ရိုးရှင်းအောင် ပြုလုပ်ထားသည်။ ယင်းအစား DAITA ကို ဖွင့်ထားပါက multihop ဆက်တင်ဖြင့် ဤရွေးချယ်မှုကို ပြုလုပ်နိုင်သည်။</string>
-    <string name="direct_only_removed_second_paragraph">multihop ကို “လိုအပ်သည့်အခါ လုပ်ဆောင်ရန်” ဟု သတ်မှတ်ထားချိန်တွင် သင်ရွေးချယ်ထားသော တည်နေရာသို့ DAITA အသုံးပြု၍ ချိတ်ဆက်ထားကြောင်း သေချာစေရန် အက်ပ်က ထပ်ဆောင်းဆာဗာကို အသုံးပြုနိုင်သည်။</string>
-    <string name="direct_only_removed_third_paragraph">multihop ကို “အမြဲတမ်း” သို့မဟုတ် “ဘယ်တော့မှ” ဟု သတ်မှတ်ထားချိန်တွင် DAITA ဆာဗာတစ်ခုကို ကိုယ်တိုင် ရွေးချယ်ရမည်။</string>
+    <string name="direct_only_removed_first_paragraph">ချိတ်ဆက်မှုများ ပိတ်ဆို့ခံရခြင်းမရှိစေရန် DAITA ဆက်တင်အခွဲဖြစ်သော “တိုက်ရိုက်သာ” ကို ဖယ်ရှားပြီး ရိုးရှင်းအောင် ပြုလုပ်ထားသည်။ ယင်းအစား DAITA ကို ဖွင့်ထားပါက Multihop ဆက်တင်ဖြင့် ဤရွေးချယ်မှုကို ပြုလုပ်နိုင်သည်။</string>
+    <string name="direct_only_removed_second_paragraph">Multihop ကို “လိုအပ်သည့်အခါ လုပ်ဆောင်ရန်” ဟု သတ်မှတ်ထားချိန်တွင် သင်ရွေးချယ်ထားသော တည်နေရာသို့ DAITA အသုံးပြု၍ အသေအချာ ချိတ်ဆက်ရန် အက်ပ်က ထပ်ဆောင်းဆာဗာတစ်ခုကို အသုံးပြုနိုင်သည်။</string>
+    <string name="direct_only_removed_third_paragraph">Multihop ကို “အမြဲတမ်း” သို့မဟုတ် “ဘယ်တော့မှ” ဟု သတ်မှတ်ထားချိန်တွင် DAITA ဆာဗာတစ်ခုကို ကိုယ်တိုင် ရွေးချယ်ရမည်။</string>
     <string name="direct_only_removed_title">\"တိုက်ရိုက်သာ\" ကို ဖယ်ရှားထားသည်</string>
     <string name="disable_multihop">မာလ်တီဟော့ပ်ကို ပိတ်ရန်</string>
     <string name="disable_recents">လတ်တလောအရာများကို ပိတ်ပါ</string>
@@ -484,7 +485,7 @@
     <string name="removed_provider">%s (ဖယ်ရှားထား)</string>
     <string name="rented">အငှား</string>
     <string name="rented_only">အငှားသီးသန့်</string>
-    <string name="report_a_problem">ပြဿနာ ရီပို့တ်လုပ်ရန်</string>
+    <string name="report_a_problem">ပြဿနာကို ရီပို့(တ်)လုပ်ရန်</string>
     <string name="report_problem_message_is_empty">မက်ဆေ့ချ် တစ်ခု ထည့်ပေးပါ</string>
     <string name="reset_to_default_button">ပုံသေသို့ ပြန်လည်သတ်မှတ်ရန်</string>
     <string name="retry">ပြန်ကြိုးစားကြည့်ရန်</string>

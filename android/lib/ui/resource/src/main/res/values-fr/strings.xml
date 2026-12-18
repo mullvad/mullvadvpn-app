@@ -134,7 +134,7 @@
     <string name="create_new_account_warning_paragraph1">Vous avez déjà un numéro de compte enregistré. Si vous créez un nouveau compte, le numéro de compte enregistré sera supprimé de cet appareil. Cette action est irréversible.</string>
     <string name="create_new_account_warning_paragraph2">Voulez-vous créer un nouveau compte ?</string>
     <string name="create_new_list">Créer une nouvelle liste</string>
-    <string name="created_x">Créé : %s</string>
+    <string name="created_x">Création : %s</string>
     <string name="creating_new_account">Création du compte…</string>
     <string name="critical_error">Erreur critique (votre attention est requise)</string>
     <string name="current_device">Appareil actuel</string>
@@ -262,7 +262,7 @@
     <string name="encrypted_dns_proxy_info_message_part2">Si vous n\'êtes pas connecté à notre VPN, le proxy DNS chiffré utilisera votre propre IP non VPN lors de la connexion. Les serveurs DoH sont hébergés par l\'un des fournisseurs suivants : Quad 9 ou Cloudflare.</string>
     <string name="endpoint">Point de terminaison</string>
     <string name="enter_value_placeholder">Saisir le MTU</string>
-    <string name="enter_voucher_code">Saisissez un code de bon</string>
+    <string name="enter_voucher_code">Saisir un code de bon</string>
     <string name="entry">Entrée</string>
     <string name="entry_and_exit_are_same">Le relai d\'entrée est le même que le relai de sortie</string>
     <string name="entry_filter">Filtre d\'entrée</string>
@@ -432,7 +432,7 @@
     <string name="none">Aucun</string>
     <string name="not_found">Introuvable</string>
     <string name="notification_settings">Paramètres de notifications</string>
-    <string name="number_of_providers">Fournisseurs : %d</string>
+    <string name="number_of_providers">Fournisseurs : %d</string>
     <string name="number_parentheses">(%d)</string>
     <string name="off">Désactivé</string>
     <string name="on">Activé</string>

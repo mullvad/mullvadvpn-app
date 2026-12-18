@@ -232,7 +232,7 @@
     <string name="dismiss">Jätä huomiotta</string>
     <string name="divier_or">tai</string>
     <string name="dns_content_blockers">DNS-sisällönestotoiminnot</string>
-    <string name="dns_content_blockers_subtitle">Ota nämä asetukset käyttöön poistamalla \"%s\" käytöstä alta.</string>
+    <string name="dns_content_blockers_subtitle">Poista \"%s\" käytöstä alla näiden asetusten aktivoimiseksi.</string>
     <string name="dns_settings">DNS-asetukset</string>
     <string name="dns_settings_description_first_item">Estää laitetta ottamasta yhteyttä tiettyihin verkkotunnuksiin ja sivustoihin, jotka tunnetaan mainosten, haittaohjelmien, seurantaohjelmien tai muiden vastaavien jakelijoina.</string>
     <string name="dns_settings_description_second_item">Voit käyttää sisäänrakennettuja sisällönestotoimintojamme tai mukautettua DNS-palvelinta. Tämä saattaa aiheuttaa ongelmia tietyillä verkkosivustoilla sekä tietyissä palveluissa ja sovelluksissa.</string>
@@ -487,7 +487,7 @@
     <string name="removed_provider">%s (poistettu)</string>
     <string name="rented">Vuokrattu</string>
     <string name="rented_only">Vain vuokratut</string>
-    <string name="report_a_problem">Raportoi ongelma</string>
+    <string name="report_a_problem">Ilmoita ongelmasta</string>
     <string name="report_problem_message_is_empty">Syötä viesti</string>
     <string name="reset_to_default_button">Palauta oletusarvo</string>
     <string name="retry">Yritä uudelleen</string>
