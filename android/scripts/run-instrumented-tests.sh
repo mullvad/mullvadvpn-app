@@ -294,7 +294,7 @@ echo "### Run instrumented test command ###"
 if [[ "$USE_ORCHESTRATOR" == "true" ]]; then
     INSTRUMENTATION_COMMAND="\
     CLASSPATH=\$(pm path androidx.test.services) app_process / androidx.test.services.shellexecutor.ShellMain \
-    am instrument -r -w \
+    am instrument -r -w --no-window-animation \
     -e targetInstrumentation $TEST_PACKAGE_NAME/androidx.test.runner.AndroidJUnitRunner \
     -e clearPackageData true \
     -e runnerBuilder de.mannodermaus.junit5.AndroidJUnit5Builder \
@@ -302,7 +302,7 @@ if [[ "$USE_ORCHESTRATOR" == "true" ]]; then
     androidx.test.orchestrator/androidx.test.orchestrator.AndroidTestOrchestrator"
 else
     INSTRUMENTATION_COMMAND="\
-    am instrument -w \
+    am instrument -w --no-window-animation \
     -e runnerBuilder de.mannodermaus.junit5.AndroidJUnit5Builder \
     ${OPTIONAL_TEST_ARGUMENTS:-""} \
     -e additionalTestOutputDir $DEVICE_TEST_ATTACHMENTS_PATH \
