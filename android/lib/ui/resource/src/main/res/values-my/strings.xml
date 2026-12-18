@@ -81,6 +81,7 @@
     <string name="automatic_entry_warning">သတိပြုရန်- ဤလုပ်ဆောင်ချက်သည် အဝင်ပွိုင့်အဖြစ် အသုံးပြုနေသောဆာဗာအတွက် စစ်ထုတ်မှုဆက်တင်များကို လျစ်လျူရှုပါမည်။</string>
     <string name="automatic_with_country">အလိုအလျောက် (%s)</string>
     <string name="back">နောက်သို့</string>
+    <string name="back_with_icon"> %1$s နောက်သို့</string>
     <string name="block_ads_title">ကြောငြာများ</string>
     <string name="block_adult_content_title">လူကြီး အကြောင်းအရာ</string>
     <string name="block_gambling_title">လောင်းကစား</string>
@@ -267,7 +268,7 @@
     <string name="entry_and_exit_are_same">ထပ်ဆင့်ဝင်ပေါက်နှင့် ထပ်ဆင့်ထွက်ပေါက် တူနေသည်</string>
     <string name="entry_filter">အဝင်နေရာ စစ်ထုတ်ချက်</string>
     <string name="entry_filters_overridden_info">အလိုအလျောက် တည်နေရာကို အသုံးပြုသည့်အခါ စစ်ထုတ်ချက်များကို ပယ်ဖျက်သည်</string>
-    <string name="entry_set_to_automatic_first_paragraph">ယခုအခါ multihop မုဒ် “အမြဲတမ်း” တွင် အဝင်ဆာဗာ ရွေးချယ်မှုအတွက် “အလိုအလျောက်” တည်နေရာ ပါဝင်လာပါပြီ။</string>
+    <string name="entry_set_to_automatic_first_paragraph">ယခုအခါ Multihop မုဒ် “အမြဲတမ်း” တွင် အဝင်ဆာဗာ ရွေးချယ်မှုအတွက် “အလိုအလျောက်” တည်နေရာ ပါဝင်လာပါပြီ။</string>
     <string name="entry_set_to_automatic_title">Multihop အဝင်နေရာကို “အလိုအလျောက်” ဟု သတ်မှတ်လိုက်ပြီ</string>
     <string name="error_occurred">ချို့ယွင်းချက် ဖြစ်ပေါ်ခဲ့ပါသည်။</string>
     <string name="error_state">ချိတ်ဆက်မှု မအောင်မြင်ခဲ့ပါ</string>
@@ -285,7 +286,7 @@
     <string name="failed_to_send_details">ဖောင်မှ ထွက်ပြီး နောက်မှ ထပ်ကြိုးစားကြည့်ပါ၊ သင်ဖြည့်ထားသည့် အချက်အလက်များသည် ဤတွင် ဆက်ရှိနေပါမည်။</string>
     <string name="failed_to_set_current_test_error">လက်ရှိသို့ သတ်မှတ်၍ မရခဲ့ပါ - API နှင့် ချိတ်၍မရပါ</string>
     <string name="failed_to_set_current_unknown_error">လက်ရှိသို့ သတ်မှတ်၍ မရခဲ့ပါ - အကြောင်းအရင်း မသိပါ</string>
-    <string name="faqs_and_guides">မေးလေ့ရှိသည့် မေးခွန်းများ&amp; လမ်းညွှန်များ</string>
+    <string name="faqs_and_guides">မေးလေ့ရှိသည့် မေးခွန်းများနှင့် လမ်းညွှန်များ</string>
     <string name="feature_custom_dns">စိတ်ကြိုက် DNS</string>
     <string name="feature_indicators_show_more">နောက်ထပ် %1$s ...</string>
     <string name="feature_quantum_resistant">Quantum ခုခံမှု</string>

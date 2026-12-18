@@ -135,7 +135,7 @@
     <string name="create_new_account_warning_paragraph1">Zaten kayıtlı bir hesap numaranız var. Yeni bir hesap oluşturduğunuzda kayıtlı hesap numarası bu cihazdan kaldırılır. Bu işlem geri alınamaz.</string>
     <string name="create_new_account_warning_paragraph2">Yeni bir hesap oluşturmak istiyor musunuz?</string>
     <string name="create_new_list">Yeni liste oluştur</string>
-    <string name="created_x">Oluşturulma tarihi: %s</string>
+    <string name="created_x">Oluşturma tarihi: %s</string>
     <string name="creating_new_account">Hesap oluşturuluyor...</string>
     <string name="critical_error">Kritik hata (Lütfen dikkatli olun)</string>
     <string name="current_device">Mevcut cihaz</string>
@@ -174,7 +174,7 @@
     <string name="daita_description_slide_1_first_paragraph">Dikkat: Bu, ağ trafiğini artırır ve hızı, gecikmeyi ve pil kullanımını da olumsuz bir şekilde etkiler. Sınırlı planlarda dikkatli kullanın.</string>
     <string name="daita_description_slide_1_second_paragraph">%1$s (%2$s), şifrelenmiş VPN trafiğinizdeki kalıpları gizler.</string>
     <string name="daita_description_slide_1_third_paragraph">Gelişmiş yapay zeka kullanarak cihazınıza gelen ve giden veri paketlerinin trafiğini (trafik şifrelenmiş olsa bile) analiz etmek mümkündür.</string>
-    <string name="daita_description_slide_2_first_paragraph">Bir gözlemci bu veri paketlerini izliyorsa %1$s, ziyaret ettiğiniz web sitelerini veya iletişim kurduğunuz alıcıları gözlemcinin tespit etmesini önemli ölçüde zorlaştırır.</string>
+    <string name="daita_description_slide_2_first_paragraph">Bir gözlemci bu veri paketlerini izliyorsa %1$s, ziyaret ettiğiniz web sitelerini veya iletişim kurduğunuz alıcıları tespit etmesini önemli ölçüde zorlaştırır.</string>
     <string name="daita_description_slide_2_second_paragraph">%1$s, dikkatli bir şekilde ağ paraziti ekleyerek ve tüm ağ paketlerini aynı boyuta getirerek sizi izlenmekten korur.</string>
     <string name="days_were_added_30">Hesabınıza 30gün eklendi.</string>
     <string name="days_were_added_90">Hesabınıza 90 gün eklendi.</string>
@@ -240,7 +240,7 @@
     <string name="dns_settings_description_warning"><b>Dikkat: DNS ayarları hemen geçerli olmayabilir.</b></string>
     <string name="dns_settings_issues_first_paragraph">DNS ayarları hemen etkili olmayabilir.</string>
     <string name="dns_settings_issues_second_paragraph">Mullvad’ın DNS ayarlarıyla çakışabileceği için Özel DNS’i %s bölümünden kapatın.</string>
-    <string name="domain_fronting_info_message_part1">Uygulama, %s erişim yöntemi sayesinde bir CDN üzerinden Mullvad API’sine ulaşır. Uygulama trafiği bu sırada yoğun internet trafiğine karıştığından uygulamanın sansürlenmesi zorlaşır.</string>
+    <string name="domain_fronting_info_message_part1">Uygulama, %s erişim yöntemi sayesinde bir CDN üzerinden Mullvad API’sine ulaşır. Uygulama trafiği bu sırada yoğun internet trafiğine karıştığından trafiğin sansürlenmesi zorlaşır.</string>
     <string name="domain_fronting_info_message_part2">Bu özellik, doğrudan erişimin ve diğer yöntemlerin sansür nedeniyle engellendiği durumlarda kullanışlı olabilir.</string>
     <string name="duplicate_address_warning">Bu adres zaten girilmiş.</string>
     <string name="edit_configuration">%s için ayarları düzenleyin</string>

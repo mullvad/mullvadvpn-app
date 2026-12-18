@@ -504,7 +504,7 @@
     <string name="sent_contact">เราจะติดต่อคุณไปทาง %1$s ในกรณีจำเป็น</string>
     <string name="sent_thanks">ขอบคุณ!</string>
     <string name="separate_filters_title">แยกตัวกรอง</string>
-    <string name="separate_filters_title_first_paragraph">ชสามารถตั้งค่าตัวกรองแยกกันสำหรับตำแหน่งขาเข้าและขาออกได้แล้วในขณะนี้</string>
+    <string name="separate_filters_title_first_paragraph">สามารถตั้งค่าตัวกรองแยกกันสำหรับตำแหน่งขาเข้าและขาออกได้แล้วในขณะนี้</string>
     <string name="separate_filters_title_second_paragraph">ตัวกรองปัจจุบันของคุณถูกนำไปใช้กับทั้งตำแหน่งขาเข้าและขาออก</string>
     <string name="server">เซิร์ฟเวอร์</string>
     <string name="server_ip_override">โอเวอร์ไรด์ IP เซิร์ฟเวอร์</string>

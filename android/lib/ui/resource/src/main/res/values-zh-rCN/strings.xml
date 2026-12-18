@@ -219,7 +219,7 @@
     <string name="direct_info_message_part2">当您不受审查影响时，此方法可能很有用。</string>
     <string name="direct_only_removed_first_paragraph">DAITA 子设置“仅直连”已被移除并简化，以避免阻止连接。现在，在启用 DAITA 的情况下，您可以通过多跳设置来配置此选项。</string>
     <string name="direct_only_removed_second_paragraph">当多跳设为“按需”时，应用可能会使用附加服务器，以确保您能使用 DAITA 连接到所选位置。</string>
-    <string name="direct_only_removed_third_paragraph">当多跳设为“始终”或“从不”时，您必须手动选择一个 DAITA 服务器。</string>
+    <string name="direct_only_removed_third_paragraph">当多跳设为“始终”或“从不”时，您必须手动选择 DAITA 服务器。</string>
     <string name="direct_only_removed_title">“仅直连”已移除</string>
     <string name="disable_multihop">停用多跳</string>
     <string name="disable_recents">停用最近使用</string>
@@ -232,7 +232,7 @@
     <string name="dismiss">关闭</string>
     <string name="divier_or">或者</string>
     <string name="dns_content_blockers">DNS 内容阻止程序</string>
-    <string name="dns_content_blockers_subtitle">禁用下方的“%s”以激活这些设置。</string>
+    <string name="dns_content_blockers_subtitle">停用下方的“%s”以激活这些设置。</string>
     <string name="dns_settings">DNS 设置</string>
     <string name="dns_settings_description_first_item">阻止设备与已知的分发广告、恶意软件、跟踪器等内容的特定域或网站联系。</string>
     <string name="dns_settings_description_second_item">您可以使用我们内置的内容阻止程序，也可以使用自定义 DNS 服务器。这可能会导致某些网站、服务和应用出现问题。</string>

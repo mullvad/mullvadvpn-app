@@ -434,7 +434,7 @@
     <string name="none">なし</string>
     <string name="not_found">見つかりませんでした</string>
     <string name="notification_settings">通知設定</string>
-    <string name="number_of_providers">プロバイダー: %d</string>
+    <string name="number_of_providers">プロバイダ数: %d</string>
     <string name="number_parentheses">(%d)</string>
     <string name="off">オフ</string>
     <string name="on">オン</string>
@@ -488,7 +488,7 @@
     <string name="removed_provider">%s (削除済み)</string>
     <string name="rented">レンタルサーバー</string>
     <string name="rented_only">レンタルサーバーのみ</string>
-    <string name="report_a_problem">問題を報告する</string>
+    <string name="report_a_problem">問題を報告</string>
     <string name="report_problem_message_is_empty">メッセージを入力してください</string>
     <string name="reset_to_default_button">デフォルトにリセット</string>
     <string name="retry">再試行</string>

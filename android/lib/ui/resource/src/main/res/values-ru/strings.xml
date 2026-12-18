@@ -232,7 +232,7 @@
     <string name="dismiss">Закрыть</string>
     <string name="divier_or">или</string>
     <string name="dns_content_blockers">DNS-блокировщики контента</string>
-    <string name="dns_content_blockers_subtitle">Чтобы активировать эти параметры, отключите параметр «%s».</string>
+    <string name="dns_content_blockers_subtitle">Чтобы активировать эти настройки, отключите параметр «%s».</string>
     <string name="dns_settings">Настройки DNS</string>
     <string name="dns_settings_description_first_item">Блокирует обращения устройства к доменам и сайтам, известным распространением рекламы, вредоносного ПО, трекеров и другого нежелательного контента.</string>
     <string name="dns_settings_description_second_item">Используйте наши встроенные блокировщики контента или известный вам DNS-сервер. Однако учтите, что при этом некоторые сайты, сервисы и приложения могут работать некорректно.</string>
@@ -433,7 +433,7 @@
     <string name="none">Нет</string>
     <string name="not_found">Не найдено</string>
     <string name="notification_settings">Настройки уведомлений</string>
-    <string name="number_of_providers">Провайдеры: %d</string>
+    <string name="number_of_providers">провайдеры: %d</string>
     <string name="number_parentheses">(%d)</string>
     <string name="off">Выкл.</string>
     <string name="on">Вкл.</string>
@@ -572,7 +572,7 @@
     <string name="toggle_vpn">Включение VPN</string>
     <string name="top_bar_device_name">Имя устройства: %s</string>
     <string name="top_bar_time_left">Осталось времени: %s</string>
-    <string name="try_again">Повторить попытку</string>
+    <string name="try_again">Повторить</string>
     <string name="type">Тип</string>
     <string name="udp">UDP</string>
     <string name="udp_over_tcp">UDP через TCP</string>
