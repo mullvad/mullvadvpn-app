@@ -5961,6 +5961,7 @@ dependencies = [
  "duplicate",
  "either",
  "futures",
+ "gotatun",
  "hickory-proto",
  "hickory-server",
  "insta",
@@ -5976,7 +5977,6 @@ dependencies = [
  "parking_lot",
  "pcap",
  "pfctl",
- "pnet_packet 0.35.0",
  "rand 0.10.4",
  "regex-lite",
  "serde",
@@ -6008,6 +6008,7 @@ dependencies = [
  "windows-service",
  "windows-sys 0.61.2",
  "wmi",
+ "zerocopy",
 ]
 
 [[package]]
@@ -6291,6 +6292,7 @@ dependencies = [
  "talpid-dbus",
  "talpid-error",
  "talpid-net",
+ "talpid-netstack",
  "talpid-routing",
  "talpid-tunnel",
  "talpid-tunnel-config-client",

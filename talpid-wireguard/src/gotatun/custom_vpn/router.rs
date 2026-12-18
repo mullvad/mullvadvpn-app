@@ -238,7 +238,7 @@ fn to_table_network(net: &IpNetwork) -> ip_network::IpNetwork {
 mod tests {
     use super::super::{
         fragment::tests::fragment_v6,
-        packet::tests::udp_packet,
+        packet::test_utils::udp_packet,
         test_util::{ChannelIpRecv, ChannelIpSend},
     };
     use super::*;
