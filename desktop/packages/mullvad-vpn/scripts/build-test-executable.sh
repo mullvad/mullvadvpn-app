@@ -38,7 +38,7 @@ function build_test_executable {
     local output="../../../dist/$output_name"
     local node_copy_path="$temp_dir/node$bin_suffix"
     local node_path
-    node_path="$(volta which node || which node)"
+    node_path="$(which node)"
 
     # pack assets
     cp "$node_path" "$node_copy_path"

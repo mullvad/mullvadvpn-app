@@ -55,6 +55,7 @@ RUN chmod +x /node-grpc-bindings/entrypoint/container-entrypoint-generate-bindin
 
 COPY package-lock.json /node-grpc-bindings/bindings-dependencies
 COPY packages/management-interface/package.json /node-grpc-bindings/bindings-dependencies
+COPY .nvmrc /node-grpc-bindings/bindings-dependencies
 
 # === Install build dependencies ===
 
@@ -77,17 +78,6 @@ RUN apt-get update -y && \
     apt-get install -y --mark-auto build-essential cmake curl file g++ git jq && \
     rm -rf /var/lib/apt/lists/*
 
-# === Install node and npm dependencies using volta ===
-
-    # Install volta
-RUN curl https://get.volta.sh | bash && \
-    # Source bashrc to read the paths added by volta
-    . ~/.bashrc && \
-    # Install node/npm
-    volta install node && \
-    # Install node dependencies
-    cd /node-grpc-bindings/bindings-dependencies && \
-    npm ci
 
 # === Clone grpc-node repository ===
 
@@ -98,23 +88,55 @@ RUN cd /node-grpc-bindings/ && \
 
 # === Build grpc-tools (grpc-node) ===
 
-    # Source bashrc to read the paths added by volta
-RUN . ~/.bashrc && \
-    cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
+RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
     # Compile the protoc/grpc_node binaries and copy them to the
     # node-bindings-dependencies folder.
     #
     # This cmake command is based on the build script in the grpc-tools
     # package (grpc-node/packages/node-grpc-bindings/build_binaries.sh), but is
     # stripped down to only build for the current platform/arch.
-    cmake . && cmake --build . --target clean && cmake --build . -- -j 12 && \
+    cmake . && cmake --build . --target clean && cmake --build . -- -j 12
+
+# === Install node using nvm ===
+
+ARG NVM_SH=/root/.nvm/nvm.sh
+
+# Pin and verify nvm version. nvm publishes no checksums, so compute it from ${NVM_URL}
+ARG NVM_VERSION=0.41.0
+ARG NVM_SHA256=532560c9ecc6ef484279fcc1c600e9346537bc7913b891ffd0ec0caca5072694
+ARG NVM_ARCHIVE_NAME=nvm.tar.gz
+
+ARG NVM_URL=https://github.com/nvm-sh/nvm/archive/refs/tags/v$NVM_VERSION.tar.gz
+
+RUN curl --proto '=https' --tlsv1.2 -sSfL -o $NVM_ARCHIVE_NAME "$NVM_URL" && \
+    # Validate SHA signature
+    echo "$NVM_SHA256  $NVM_ARCHIVE_NAME" | sha256sum -c - && \
+    mkdir -p $(dirname $NVM_SH) && \
+    tar -xzf $NVM_ARCHIVE_NAME --strip-components=1 -C $(dirname $NVM_SH) && \
+    rm $NVM_ARCHIVE_NAME
+
+# === Make nvm available from bash ===
+
+ENV BASH_ENV=/root/.bash_env
+RUN touch "$BASH_ENV" \
+    && echo '[ -s "$NVM_SH" ] && . "$NVM_SH"' >> "$BASH_ENV" \
+    && echo '. "$BASH_ENV"' >> "$HOME/.bashrc"
+
+# === Install node modules ===
+
+RUN cd /node-grpc-bindings/bindings-dependencies && \ 
+    # Install node version specified in `.nvmrc`, set it as the default version
+    # used on the system and then use its bundled npm version to install the
+    # npm dependencies
+    /bin/bash -c 'nvm install && nvm alias default "$(nvm version)" && npm ci'
+
+RUN cd /node-grpc-bindings/grpc-node/packages/grpc-tools && \
     # Note: protoc is a symlink to a versioned file, hence why we need the -L flag.
     cp -L "deps/protobuf/protoc" "/node-grpc-bindings/bindings-dependencies/protoc" && \
     cp "grpc_node_plugin" "/node-grpc-bindings/bindings-dependencies/grpc_node_plugin" && \
     # 2. Gather all google protobuf files in the bin folder in the
     # grpc-tools package.
-    node "copy_well_known_protos.js" && \
-    cp -r "bin/google" "/node-grpc-bindings/bindings-dependencies/google" && \
+    bash -c 'node "copy_well_known_protos.js"' && \
     # 3. Copy the "bin" files defined in grpc-tools package.json
     # (grpc-node/packages/node-grpc-bindings/package.json)
     #
@@ -130,4 +152,4 @@ RUN apt-get autoremove -y
 
 # Note that this command will not work if the associated volumes are
 # not attached when the container is run.
-ENTRYPOINT ["/bin/bash", "-c", ". ~/.bashrc && /node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]
+ENTRYPOINT ["/bin/bash", "-c", "/node-grpc-bindings/entrypoint/container-entrypoint-generate-bindings.sh"]

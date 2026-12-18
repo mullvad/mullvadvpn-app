@@ -7,32 +7,11 @@ These are instructions on how to build the app on desktop platforms. See the
   - Install default targets and components needed for your platform:
     ```bash
     ./scripts/setup-rust android|ios|windows|linux|macos
-     ```
+    ```
   - (Optional) Run the following to install a git `post-checkout` hook that will automatically
     run the `setup-rust` script when the Rust version specified in the `rust-toolchain.toml` file changes:
     ```bash
-    .scripts/setup-rust install-hook
-    ```
-
-- You need Node.js and npm. You can find the exact versions in the `volta` section of
-  `desktop/package.json`. The toolchain is managed by volta. This is optional if using `--daemon-only`.
-
-  - Linux
-
-    Follow instructions on [volta.sh](https://volta.sh/)
-
-  - macOS
-
-    ```bash
-    brew install volta && volta setup
-    ````
-
-  - Windows
-
-    ```bash
-    winget install Volta.Volta
-    # (may require restarting shell/cmd first)
-    volta setup
+    ./scripts/setup-rust install-hook
     ```
 
 - **`bash` must be installed and available in PATH on all platforms**. This is required for building
@@ -41,6 +20,16 @@ These are instructions on how to build the app on desktop platforms. See the
   - Linux: Bash is typically installed by default, otherwise refer to your distribution for instructions on how to install it.
   - macOS: The default installed version (3.2.5) is not supported. Install a newer version via Homebrew: `brew install bash`
   - Windows: Install [Git for Windows] which includes Git Bash and other required unix utilities.
+
+- You need Node.js and npm. You can find the exact version of `node` in the `desktop/.nvmrc` file and
+  the version of `npm` required is the one bundled by the `node` version. The toolchain is managed by
+  `nvm`. This is optional if using `--daemon-only`.
+  - First install `nvm`
+    - macOS/Linux/WSL
+      Follow instructions on the Github page for [nvm](https://github.com/nvm-sh/nvm)
+    - Windows
+      Follow the same installation instructions as for macOS/Linux/WSL in `Git bash` [Git for Windows]
+  - Run `nvm install`, this will need to be executed every time the `node` version in `.nvmrc` is updated.
 
 - Install `podman`: https://podman.io/
   - Used to generate gRPC bindings for the Electron app.
