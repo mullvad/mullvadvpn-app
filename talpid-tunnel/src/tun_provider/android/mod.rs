@@ -141,6 +141,16 @@ impl AndroidTunProvider {
         self.open_tun_forced()
     }
 
+    /// Opens a new tunnel if none exists, without updating its configuration. Doesn't return
+    /// a handle to it. Use this to block traffic while a replacement tunnel configuration
+    /// is prepared.
+    pub fn ensure_open_tun(&mut self) -> Result<(), Error> {
+        if self.current_tunnel.is_none() {
+            self.open_tun_forced()?;
+        }
+        Ok(())
+    }
+
     /// Returns an open tunnel with the current configuration
     pub fn open_tun_forced(&mut self) -> Result<VpnServiceTun, Error> {
         let config = VpnServiceConfig::new(self.config.clone());

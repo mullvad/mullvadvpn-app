@@ -118,7 +118,7 @@ export type ErrorStateDetails =
 export type AfterDisconnect = 'nothing' | 'block' | 'reconnect';
 
 export type RelayProtocol = 'tcp' | 'udp';
-export type EndpointObfuscationType = 'udp2tcp' | 'shadowsocks' | 'quic' | 'lwo';
+export type EndpointObfuscationType = 'udp2tcp' | 'shadowsocks' | 'quic' | 'lwo' | 'direct';
 
 export type Constraint<T> = 'any' | { only: T };
 export type LiftedConstraint<T> = 'any' | T;
@@ -147,7 +147,6 @@ export interface ITunnelEndpoint {
   address: string;
   protocol: RelayProtocol;
   quantumResistant: boolean;
-  obfuscationEndpoint?: IObfuscationEndpoint;
   entryEndpoint?: IEndpoint;
   daita: boolean;
 }
@@ -219,6 +218,7 @@ export type DaemonAppUpgradeEvent = DaemonAppUpgradeEventStatus | DaemonAppUpgra
 
 export interface ITunnelStateRelayInfo {
   endpoint: ITunnelEndpoint;
+  obfuscation: IObfuscationEndpoint[];
   location?: ILocation;
 }
 

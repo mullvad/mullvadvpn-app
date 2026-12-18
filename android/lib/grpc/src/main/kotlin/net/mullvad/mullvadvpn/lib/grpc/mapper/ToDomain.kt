@@ -65,7 +65,6 @@ import mullvad_daemon.management_interface.TunnelState
 import mullvad_daemon.management_interface.VoucherSubmission
 import mullvad_daemon.management_interface.WireguardConstraints
 import mullvad_daemon.management_interface.WireguardEndpointData
-import mullvad_daemon.management_interface.single
 import mullvad_daemon.relay_selector.DiscardedRelay
 import mullvad_daemon.relay_selector.IncompatibleConstraints
 import mullvad_daemon.relay_selector.RelayPartitions
@@ -169,9 +168,14 @@ internal fun TunnelState.toDomain(): ModelTunnelState =
         null -> error("TunnelState not be set")
     }
 
-private fun TunnelState.Connecting.toDomain(): ModelTunnelState.Connecting =
+internal fun TunnelState.Connecting.toDomain(): ModelTunnelState.Connecting =
     ModelTunnelState.Connecting(
-        endpoint = relay_info?.tunnel_endpoint?.toDomain(),
+        endpoint =
+            relay_info
+                ?.tunnel_endpoint
+                ?.toDomain(
+                    obfuscation_multiplexer?.endpoints.orEmpty().map { it.toDomain() },
+                ),
         location = relay_info?.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
@@ -182,7 +186,12 @@ private fun TunnelState.Disconnected.toDomain(): ModelTunnelState.Disconnected =
 @Suppress("UnsafeCallOnNullableType")
 private fun TunnelState.Connected.toDomain(): ModelTunnelState.Connected =
     ModelTunnelState.Connected(
-        endpoint = relay_info!!.tunnel_endpoint!!.toDomain(),
+        endpoint =
+            relay_info!!
+                .tunnel_endpoint!!
+                .toDomain(
+                    listOfNotNull(selected_obfuscation?.toDomain()),
+                ),
         location = relay_info.location?.toDomain(),
         featureIndicators = feature_indicators?.toDomain().orEmpty(),
     )
@@ -249,7 +258,9 @@ internal fun GeoIpLocation.toDomain(): ModelGeoIpLocation =
         entryLocation = entry_location?.toDomain() as? ModelGeoLocationId.Hostname,
     )
 
-internal fun TunnelEndpoint.toDomain(): ModelTunnelEndpoint =
+internal fun TunnelEndpoint.toDomain(
+    obfuscation: List<ModelObfuscationEndpoint>,
+): ModelTunnelEndpoint =
     ModelTunnelEndpoint(
         endpoint =
             ModelEndpoint(address = address.toInetSocketAddress(), protocol = protocol.toDomain()),
@@ -261,11 +272,10 @@ internal fun TunnelEndpoint.toDomain(): ModelTunnelEndpoint =
                 )
             },
         quantumResistant = quantum_resistant,
-        obfuscation = obfuscation?.type?.single?.toDomain(),
+        obfuscation = obfuscation,
         daita = daita,
     )
 
-@Suppress("UnsafeCallOnNullableType")
 internal fun ObfuscationEndpoint.toDomain(): ModelObfuscationEndpoint =
     ModelObfuscationEndpoint(
         endpoint =
@@ -291,6 +301,7 @@ internal fun ObfuscationEndpoint.ObfuscationType.toDomain(): ModelObfuscationTyp
         ObfuscationEndpoint.ObfuscationType.SHADOWSOCKS -> ModelObfuscationType.Shadowsocks
         ObfuscationEndpoint.ObfuscationType.QUIC -> ModelObfuscationType.Quic
         ObfuscationEndpoint.ObfuscationType.LWO -> ModelObfuscationType.Lwo
+        ObfuscationEndpoint.ObfuscationType.DIRECT -> ModelObfuscationType.Direct
     }
 
 internal fun TransportProtocol.toDomain(): ModelTransportProtocol =

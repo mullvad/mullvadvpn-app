@@ -121,6 +121,7 @@ describe('System notifications', () => {
           quantumResistant: false,
           daita: false,
         },
+        obfuscation: [],
       },
     };
 
@@ -155,6 +156,7 @@ describe('System notifications', () => {
           quantumResistant: false,
           daita: false,
         },
+        obfuscation: [],
       },
     };
     const connectingState: TunnelState = { state: 'connecting', featureIndicators: undefined };

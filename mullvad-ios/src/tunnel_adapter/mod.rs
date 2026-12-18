@@ -198,14 +198,11 @@ impl ActiveConnection {
     /// Replace the obfuscation proxy and point the ingress device at the new one.
     /// No-op when obfuscation need not rebind sockets.
     async fn restart_obfuscation(&mut self) -> Result<(), TunnelError> {
-        self.obfuscation.replace(None).await;
         let obfuscation = create_obfuscation(&self.params)
             .await
             .map_err(TunnelError::ObfuscationProxyError)?;
         self.obfuscation
-            .replace(obfuscation.map(|obfuscation| {
-                obfuscation.with_client_public_key(self.ingress_public_key.clone())
-            }))
+            .replace(obfuscation.with_client_public_key(self.ingress_public_key.clone()))
             .await;
         Ok(())
     }
@@ -462,9 +459,7 @@ impl IosTunnelAdapter {
             PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
         let obfuscation = ObfuscatingTransports::new(
             udp.clone(),
-            obfuscation
-                .map(|obfuscation| obfuscation.with_client_public_key(ingress_public_key.clone())),
-            params.ingress_peer().endpoint,
+            obfuscation.with_client_public_key(ingress_public_key.clone()),
         );
 
         // 4. Build the user-traffic device(s) behind an IpMuxRecv and IpMuxSend (TUN + smoltcp).
@@ -507,7 +502,7 @@ impl IosTunnelAdapter {
     async fn negotiate_pq(
         params: &TunnelParameters,
         udp: &BoundUdpTransports,
-        obfuscation: Option<RunningObfuscation>,
+        obfuscation: RunningObfuscation,
     ) -> Result<Option<NegotiatedPeers>, TunnelError> {
         if !(params.enable_pq || params.enable_daita) {
             return Ok(None);
@@ -543,12 +538,11 @@ impl IosTunnelAdapter {
             separate_exit_key: true,
         };
 
-        let ingress_endpoint = params.ingress_peer().endpoint;
         let ingress_transport = |client_public_key: &PublicKey| {
             let obfuscation = obfuscation
                 .clone()
-                .map(|obfuscation| obfuscation.with_client_public_key(client_public_key.clone()));
-            MaybeObfuscatingTransportFactory::new(udp.clone(), obfuscation, ingress_endpoint)
+                .with_client_public_key(client_public_key.clone());
+            MaybeObfuscatingTransportFactory::new(udp.clone(), obfuscation)
         };
         negotiate_ephemeral_peers(&negotiation_config, negotiate, ingress_transport)
             .await

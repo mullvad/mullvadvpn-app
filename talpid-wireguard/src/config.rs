@@ -1,7 +1,6 @@
 use ipnetwork::IpNetwork;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use talpid_types::net::{GenericTunnelOptions, obfuscation::Obfuscators, wireguard};
-use tunnel_obfuscation::multiplexer::Transport;
+use talpid_types::net::{GenericTunnelOptions, wireguard};
 
 /// Name to use for the tunnel device
 #[cfg(target_os = "linux")]
@@ -29,10 +28,6 @@ pub struct Config {
     /// Enable IPv6 routing rules
     #[cfg(target_os = "linux")]
     pub enable_ipv6: bool,
-    /// Obfuscator config to be used for reaching the relay.
-    pub obfuscator_config: Option<Obfuscators>,
-    /// MTU including obfuscation overhead.
-    pub obfuscation_mtu: u16,
     /// Enable quantum-resistant PSK exchange
     pub quantum_resistant: bool,
     /// Enable DAITA
@@ -61,16 +56,13 @@ impl Config {
     /// Constructs a Config from parameters
     pub fn from_parameters(
         params: &wireguard::TunnelParameters,
-        default_mtu: u16,
-        obfuscation_mtu: u16,
+        mtu: u16,
     ) -> Result<Config, Error> {
         Self::new(
             &params.connection,
             &params.options,
             &params.generic_options,
-            &params.obfuscation,
-            default_mtu,
-            obfuscation_mtu,
+            mtu,
             #[cfg(feature = "custom-vpn")]
             params.custom_vpn.clone(),
         )
@@ -81,14 +73,12 @@ impl Config {
         connection: &wireguard::ConnectionConfig,
         wg_options: &wireguard::TunnelOptions,
         generic_options: &GenericTunnelOptions,
-        obfuscator_config: &Option<Obfuscators>,
-        default_mtu: u16,
-        obfuscation_mtu: u16,
+        mtu: u16,
         #[cfg(feature = "custom-vpn")] custom_vpn: Option<wireguard::CustomVpnConfig>,
     ) -> Result<Config, Error> {
         let mut tunnel = connection.tunnel.clone();
 
-        let mtu = wg_options.mtu.unwrap_or(default_mtu);
+        let mtu = wg_options.mtu.unwrap_or(mtu);
 
         if tunnel.addresses.is_empty() {
             return Err(Error::InvalidTunnelIpError);
@@ -112,8 +102,6 @@ impl Config {
             fwmark: connection.fwmark,
             #[cfg(target_os = "linux")]
             enable_ipv6: generic_options.enable_ipv6,
-            obfuscator_config: obfuscator_config.to_owned(),
-            obfuscation_mtu,
             quantum_resistant: wg_options.quantum_resistant,
             daita: wg_options.daita,
             routes: Vec::new(),
@@ -146,21 +134,6 @@ impl Config {
         Ok(config)
     }
 
-    /// Derive [crate::obfuscation::ObfuscationSettings] from the current config state.
-    ///
-    /// This is computed on demand so that it always reflects the current
-    /// private key (which may change during ephemeral peer negotiation).
-    pub fn obfuscation_settings(&self) -> Option<crate::obfuscation::ObfuscationSettings> {
-        self.obfuscator_config.as_ref().map(|obfuscator_config| {
-            crate::obfuscation::settings_from_config(
-                self.tunnel.private_key.public_key(),
-                self.entry_peer.public_key.clone(),
-                obfuscator_config,
-                self.obfuscation_mtu,
-            )
-        })
-    }
-
     /// Return whether the config connects to an exit peer from another remote peer.
     pub fn is_multihop(&self) -> bool {
         self.exit_peer.is_some()
@@ -183,23 +156,6 @@ impl Config {
         self.entry_peer.psk = entry_psk;
         if let Some(exit_peer) = &mut self.exit_peer {
             exit_peer.psk = exit_psk;
-        }
-        self
-    }
-
-    /// Return this config, reaching the entry relay only through `transport`.
-    ///
-    /// This is the single obfuscator of `transport`, or no obfuscation at all if it is direct.
-    pub fn with_transport(mut self, transport: &Transport) -> Self {
-        match transport {
-            Transport::Direct(endpoint) => {
-                self.entry_peer.endpoint = *endpoint;
-                self.obfuscator_config = None;
-            }
-            Transport::Obfuscated(settings) => {
-                let obfuscator_config = crate::obfuscation::config_from_single_settings(settings);
-                self.obfuscator_config = Some(Obfuscators::Single(obfuscator_config));
-            }
         }
         self
     }

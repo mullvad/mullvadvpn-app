@@ -9,10 +9,8 @@ use futures::{FutureExt, StreamExt};
 use talpid_error::ErrorExt;
 use talpid_routing::RouteManagerHandle;
 use talpid_tunnel::tun_provider::TunProvider;
-use talpid_tunnel::{
-    EventHook, SelectedObfuscation, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand,
-};
-use talpid_types::net::obfuscation::Obfuscators;
+use talpid_tunnel::{EventHook, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand};
+use talpid_types::net::TunnelEndpoint;
 use talpid_types::net::{
     AllowedClients, AllowedEndpoint, AllowedTunnelTraffic, wireguard::TunnelParameters,
 };
@@ -607,30 +605,29 @@ impl ConnectingState {
             Some((
                 TunnelEvent::Up {
                     metadata,
-                    selected_obfuscation,
+                    selected_endpoint,
                 },
                 _,
             )) => {
-                let mut tunnel_parameters = self.tunnel_parameters;
-
-                // While connecting, the parameters may list several candidate transports. Now
-                // that the tunnel is up, replace them with the one it committed to, so that
-                // everything derived from the parameters -- the firewall policy and the
-                // endpoint we broadcast -- refers to the transport that is actually in use.
-                if let Some(selected_obfuscation) = selected_obfuscation {
-                    tunnel_parameters.obfuscation = match selected_obfuscation {
-                        SelectedObfuscation::Direct => None,
-                        SelectedObfuscation::Obfuscated(config) => {
-                            Some(Obfuscators::Single(config))
-                        }
+                let (entry_endpoint, endpoint) =
+                    match self.tunnel_parameters.connection.get_exit_endpoint() {
+                        Some(exit) => (Some(selected_endpoint.endpoint), exit),
+                        None => (None, selected_endpoint.endpoint),
                     };
-                }
+                let tunnel_endpoint = TunnelEndpoint {
+                    tunnel_interface: Some(metadata.interface.clone()),
+                    daita: self.tunnel_parameters.options.daita,
+                    endpoint,
+                    obfuscation: selected_endpoint,
+                    entry_endpoint,
+                    quantum_resistant: self.tunnel_parameters.options.quantum_resistant,
+                };
 
                 NewState(ConnectedState::enter(
                     shared_values,
                     metadata,
                     self.tunnel_events,
-                    tunnel_parameters,
+                    tunnel_endpoint,
                     self.tunnel_close_event,
                     self.command_tx,
                 ))

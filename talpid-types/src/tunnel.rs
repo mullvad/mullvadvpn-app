@@ -1,6 +1,6 @@
 #[cfg(target_os = "android")]
 use crate::android::InetNetwork;
-use crate::net::{IpVersion, TunnelEndpoint};
+use crate::net::{IpVersion, ObfuscationEndpoint, ObfuscationMultiplexer, TunnelEndpoint};
 use serde::{Deserialize, Serialize};
 use std::fmt;
 #[cfg(target_os = "android")]
@@ -20,9 +20,9 @@ pub enum TunnelStateTransition {
     /// No connection is established and network is unsecured.
     Disconnected {},
     /// Network is secured but tunnel is still connecting.
-    Connecting(TunnelEndpoint),
+    Connecting(TunnelEndpoint<ObfuscationMultiplexer>),
     /// Tunnel is connected.
-    Connected(TunnelEndpoint),
+    Connected(TunnelEndpoint<ObfuscationEndpoint>),
     /// Disconnecting tunnel.
     Disconnecting(ActionAfterDisconnect),
     /// Tunnel is disconnected but usually secured by blocking all connections.
