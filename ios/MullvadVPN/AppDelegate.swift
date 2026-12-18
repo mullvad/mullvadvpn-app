@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import BackgroundTasks
+import DependencyContainer
 import MullvadLogging
 import MullvadMockData
 import MullvadREST
@@ -29,43 +30,75 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     private let operationQueue = AsyncOperationQueue.makeSerial()
 
-    private(set) var tunnelStore: TunnelStore?
-    nonisolated(unsafe) private(set) var tunnelManager: TunnelManager?
-
-    private var proxyFactory: ProxyFactoryProtocol!
-    private(set) var apiProxy: APIQuerying!
-    private(set) var accountsProxy: RESTAccountHandling!
-    nonisolated(unsafe) private(set) var devicesProxy: DeviceHandling!
-
-    private(set) var addressCacheUpdateScheduler: AddressCacheUpdateScheduler!
-    nonisolated(unsafe) private(set) var relayCacheTracker: RelayCacheTracker!
-    nonisolated(unsafe) private(set) var storePaymentManager: StorePaymentManager!
+    private var tunnelStore: TunnelStore?
+    private var addressCacheUpdateScheduler: AddressCacheUpdateScheduler!
     private var settingsObserver: TunnelBlockObserver!
     private var migrationManager: MigrationManager!
-
-    let settingsManager = SettingsManager()
-    nonisolated(unsafe) private(set) var accessMethodRepository: AccessMethodRepository!
-
-    nonisolated(unsafe) private(set) var appPreferences = AppPreferences()
-    private(set) var shadowsocksLoader: ShadowsocksLoader!
-    private(set) lazy var ipOverrideRepository = IPOverrideRepository(settingsStore: settingsManager.store)
-    private(set) var relaySelector: RelaySelectorWrapper!
-    private(set) var launchArguments = LaunchArguments()
-    var apiContext: ApiContext!
-    var accessMethodReceiver: MullvadAccessMethodReceiver!
+    private var shadowsocksLoader: ShadowsocksLoader!
     private var shadowsocksCacheCleaner: ShadowsocksCacheCleaner!
-    let breadcrumbsProvider = BreadcrumbsProvider()
-    let inAppLogObserver = InAppLogBlockObserver()
     private var appResetManager: AppResetManager!
-
-    let notificationSettingsListener = NotificationSettingsListener()
-    private var notificationSettingsUpdater: NotificationSettingsUpdater!
-
-    let migratedSettingsListener = MigratedSettingsListener()
     private var migratedSettingsUpdater: MigratedSettingsUpdater!
-
-    nonisolated(unsafe) private(set) var logRedactor: LogRedacting!
+    private var notificationSettingsUpdater: NotificationSettingsUpdater!
     private let containerURL = ApplicationConfiguration.containerURL
+
+    private var launchArguments: LaunchArguments {
+        Container.main.launchArguments()
+    }
+    private var tunnelManager: TunnelManager {
+        Container.main.tunnelManager()
+    }
+    private var proxyFactory: ProxyFactoryProtocol {
+        Container.main.proxyFactory()
+    }
+    private var apiProxy: APIQuerying {
+        Container.main.apiProxy()
+    }
+    private var accountsProxy: RESTAccountHandling {
+        Container.main.accountsProxy()
+    }
+    private var devicesProxy: DeviceHandling {
+        Container.main.devicesProxy()
+    }
+    private var relayCacheTracker: any RelayCacheTrackerProtocol {
+        Container.main.relayCacheTracker()
+    }
+    private var storePaymentManager: StorePaymentManager {
+        Container.main.storePaymentManager()
+    }
+    private var settingsManager: SettingsManager {
+        Container.main.settingsManager()
+    }
+    private var accessMethodRepository: any AccessMethodRepositoryProtocol {
+        Container.main.accessMethodRepository()
+    }
+    private var appPreferences: AppPreferences {
+        Container.main.appPreferences()
+    }
+    private var ipOverrideRepository: IPOverrideRepositoryProtocol {
+        Container.main.ipOverrideRepository()
+    }
+    private var relaySelector: any RelaySelectorProtocol {
+        Container.main.relaySelector()
+    }
+    private var apiContext: ApiContextProtocol {
+        Container.main.apiContext()
+    }
+    private var breadcrumbsProvider: BreadcrumbsProvider {
+        Container.main.breadcrumbsProvider()
+    }
+    private var inAppLogObserver: InAppLogBlockObserver {
+        Container.main.inAppLogObserver()
+    }
+    private var notificationSettingsListener: any NotificationSettingsPropagation {
+        Container.main.notificationSettingsListener()
+    }
+    private var migratedSettingsListener: any MigratedSettingsPropagation {
+        Container.main.migratedSettingsListener()
+    }
+    private var logRedactor: LogRedacting {
+        Container.main.logRedactor()
+    }
+
     /// A checkpoint for the `UIWindowSceneDelegate` to safely run.
     public var doneStarting = false
 
@@ -93,10 +126,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) async {
+        // set UIApplication to be able to access it from outside the main actor
+        UIApplicationContainer.start()
         application.accessibilityLanguage = Locale.current.language.languageCode?.identifier
 
         if let overriddenLaunchArguments = try? ProcessInfo.processInfo.decode(LaunchArguments.self) {
-            launchArguments = overriddenLaunchArguments
+            Container.main.launchArguments.override { overriddenLaunchArguments }
         }
 
         let resetManager = AppResetManager(launchArguments: launchArguments, settingsManager: settingsManager)
@@ -140,34 +175,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
         shadowsocksCacheCleaner = ShadowsocksCacheCleaner(cache: shadowsocksCache)
 
-        accessMethodRepository = AccessMethodRepository(
-            shadowsocksCiphers: ShadowsocksCipherService().getCiphers(),
-            settingsStore: settingsManager.store
-        )
-        let opaqueAccessMethodSettingsWrapper = initAccessMethodSettingsWrapper(
-            methods: accessMethodRepository.fetchAll()
-        )
-
-        apiContext = ApiContext(
-            host: REST.defaultAPIHostname,
-            address: REST.defaultAPIEndpoint.description,
-            amIMullvadHostIpv4: "ipv4.\(REST.amIMullvadHostname)",
-            amIMullvadHostIpv6: "ipv6.\(REST.amIMullvadHostname)",
-            domain: REST.encryptedDNSHostname,
-            domainFronting: REST.domainFronting,
-            sigsumTrustedKeys: REST.sigsumTrustedKeys,
-            shadowsocksProvider: shadowsocksLoader,
-            accessMethodWrapper: opaqueAccessMethodSettingsWrapper,
-            accessMethodChangeListeners: [accessMethodRepository, shadowsocksCacheCleaner]
-        )
-
-        accessMethodReceiver = MullvadAccessMethodReceiver(
-            apiContext: apiContext,
-            validShadowsocksCiphers: accessMethodRepository.shadowsocksCiphers,
-            accessMethodsDataSource: accessMethodRepository.accessMethodsPublisher,
-            requestDataSource: accessMethodRepository.requestAccessMethodPublisher
-        )
-
         let backgroundTaskProvider = BackgroundTaskProvider(
             backgroundTimeRemaining: application.backgroundTimeRemaining,
             application: application
@@ -175,59 +182,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
         let store = TunnelStore(application: backgroundTaskProvider)
         tunnelStore = store
-        if launchArguments.target == .screenshots {
-            proxyFactory = await MockProxyFactory.makeProxyFactory(
-                apiTransportProvider: REST.AnyAPITransportProvider {
-                    let monitor = await self.makeApiTransportMonitor(store: store)
-                    return await monitor.makeTransport()
-                }
-            )
-        } else {
-            proxyFactory = await REST.ProxyFactory.makeProxyFactory(
-                apiTransportProvider: REST.AnyAPITransportProvider {
-                    let monitor = await self.makeApiTransportMonitor(store: store)
-                    return await monitor.makeTransport()
-                }
-            )
-        }
-        apiProxy = proxyFactory.createAPIProxy()
-        accountsProxy = proxyFactory.createAccountsProxy()
-        devicesProxy = proxyFactory.createDevicesProxy()
-
-        relaySelector = RelaySelectorWrapper(
-            relayCache: ipOverrideWrapper
-        )
-        relayCacheTracker = RelayCacheTracker(
-            relayCache: ipOverrideWrapper,
-            backgroundTaskProvider: backgroundTaskProvider,
-            apiProxy: apiProxy
-        )
-
-        let manager = await TunnelManager(
-            backgroundTaskProvider: backgroundTaskProvider,
-            tunnelStore: store,
-            relayCacheTracker: relayCacheTracker,
-            accountsProxy: accountsProxy,
-            devicesProxy: devicesProxy,
-            apiProxy: apiProxy,
-            relaySelector: relaySelector,
-            settingsManager: settingsManager
-        )
-        tunnelManager = manager
 
         settingsObserver = TunnelBlockObserver(
-            didLoadConfiguration: { [weak self] tunnelManager in
-                guard let self else { return }
+            didLoadConfiguration: { tunnelManager in
                 // Redact legacy numbers that do not match the account number regex.
-                logRedactor.addCustomString(tunnelManager.deviceState.accountData?.number ?? "")
+                Container
+                    .main.logRedactor().addCustomString(
+                        tunnelManager.deviceState.accountData?.number ?? ""
+                    )
             },
             didUpdateTunnelSettings: { _, settings in
                 tunnelSettingsListener.onNewSettings?(settings)
             })
-        manager.addObserver(settingsObserver)
+        Container.main.tunnelManager().addObserver(settingsObserver)
 
         #if NEVER_IN_PRODUCTION
-            await manager.setOnInAppLogHandler { [weak self] entries in
+            await tunnelManager.setOnInAppLogHandler { [weak self] entries in
                 DispatchQueue.main.async {
                     entries.forEach { self?.inAppLogObserver.didAddLogEntry($0) }
                 }
@@ -255,19 +225,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         setupNotifications(
             tunnelSettings: tunnelSettings,
             tunnelSettingsUpdater: tunnelSettingsUpdater,
-            manager: manager
+            manager: tunnelManager
         )
         addApplicationNotifications(application: application)
 
-        storePaymentManager = StorePaymentManager(
-            interactor: StorePaymentManagerInteractor(
-                tunnelManager: manager,
-                apiProxy: apiProxy,
-                accountProxy: accountsProxy
-            )
+        await startInitialization(
+            application: application,
+            manager: tunnelManager
         )
-
-        await startInitialization(application: application, manager: manager)
 
         // Pre-warm @Observable infrastructure for LocationNode to avoid first-render lag
         // in SelectLocationView. SwiftUI's observation system has initialization overhead
@@ -279,11 +244,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     func makeApiTransportMonitor(store: TunnelStore) -> APITransportMonitor {
         let apiRequestFactory = MullvadApiRequestFactory(
-            apiContext: apiContext,
+            apiContext: Container.main.apiContext(),
             encoder: REST.Coding.makeJSONEncoder()
         )
         return APITransportMonitor(
-            tunnelManager: tunnelManager,
+            tunnelManager: Container.main.tunnelManager(),
             tunnelStore: store,
             requestFactory: apiRequestFactory
         )
@@ -291,7 +256,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     private func setUpSimulatorHost(
         apiTransportProvider: APITransportProvider,
-        relaySelector: RelaySelectorWrapper
+        relaySelector: RelaySelectorProtocol
     ) {
         #if targetEnvironment(simulator)
             // Configure mock tunnel provider on simulator
@@ -329,9 +294,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     @objc private func didBecomeActive(_ notification: Notification) {
         Task {
-            if let tunnelManager {
-                await tunnelManager.startPeriodicPrivateKeyRotation()
-            }
+            await tunnelManager.startPeriodicPrivateKeyRotation()
         }
         relayCacheTracker.startPeriodicUpdates()
         addressCacheUpdateScheduler.startPeriodicUpdates()
@@ -339,7 +302,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     @objc private func willResignActive(_ notification: Notification) {
         withExtendedBackgroundTime { [weak self] in
-            await self?.tunnelManager?.stopPeriodicPrivateKeyRotation()
+            await self?.tunnelManager.stopPeriodicPrivateKeyRotation()
         }
         relayCacheTracker.stopPeriodicUpdates()
         addressCacheUpdateScheduler.stopPeriodicUpdates()
@@ -398,7 +361,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
             using: .main
         ) { task in
             Task { [weak self = self] in
-                let handle = await self?.tunnelManager?.rotatePrivateKey { error in
+                let handle = await self?.tunnelManager.rotatePrivateKey { error in
                     await self?.scheduleKeyRotationTask()
                     task.setTaskCompleted(success: error == nil)
                 }
@@ -456,7 +419,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
 
     private func scheduleKeyRotationTask() async {
-        guard let date = await tunnelManager?.getNextKeyRotationDate() else { return }
+        guard let date = await tunnelManager.getNextKeyRotationDate() else { return }
         do {
             let request = BGProcessingTaskRequest(identifier: BackgroundTask.privateKeyRotation.identifier)
             request.requiresNetworkConnectivity = true
@@ -492,10 +455,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         let header = "MullvadVPN version \(Bundle.main.productVersion)"
         let loggerBuilder = LoggerBuilder.shared
 
-        // Create the Rust-backed log redactor with container paths
-        let redactor = RustLogRedactor(containerPaths: [ApplicationConfiguration.containerURL.path])
-        self.logRedactor = redactor
-
         loggerBuilder.addFileOutput(
             fileURL: ApplicationConfiguration.newLogFileURL(for: .mainApp, in: ApplicationConfiguration.containerURL),
             header: header
@@ -507,7 +466,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
                 observer: inAppLogObserver
             )
         #endif
-        loggerBuilder.install(redactor)
+        loggerBuilder.install(logRedactor)
 
         // Initialize Rust logging to forward to Swift Logger
         RustLogging.initialize(logger: Logger(label: "Rust"))
@@ -712,13 +671,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     private func doResolveDeprecatedSettings(manager: TunnelManager) async {
         let resetVisibility: @Sendable () -> Void = {
-            self.appPreferences.migratedSettingsState = MigratedSettingsState(
+            Container.main.appPreferences().migratedSettingsState = MigratedSettingsState(
                 preMigrationSettings: nil,
                 lastInstalledVersion: Bundle.main.productVersion,
                 lastMigratedVersion: MigratedVersion.current.rawValue,
                 hasCompletedMigrationWizard: true,
                 shouldShowMigratedSettingsMenuItem: false)
-            self.migratedSettingsListener.onMigratedSettingsHandler?(.noChanges)
+            Container.main.migratedSettingsListener().onMigratedSettingsHandler?(.noChanges)
         }
 
         let settingsResolver = DeprecatedSettingsResolver(

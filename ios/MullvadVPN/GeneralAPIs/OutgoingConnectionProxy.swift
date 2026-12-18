@@ -20,9 +20,9 @@ protocol OutgoingConnectionHandling {
 }
 
 final class OutgoingConnectionProxy: OutgoingConnectionHandling {
-    let apiContext: ApiContext
+    let apiContext: ApiContextProtocol
 
-    init(apiContext: ApiContext) {
+    init(apiContext: ApiContextProtocol) {
         self.apiContext = apiContext
     }
 

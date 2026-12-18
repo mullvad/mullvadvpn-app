@@ -15,10 +15,11 @@ import MullvadTypes
 
 struct APITransportMonitor: APITransportProviderProtocol, Sendable {
     private let tunnelManager: TunnelManager?
-    private let tunnelStore: TunnelStore
+    private let tunnelStore: any TunnelStoreProtocol
     private let requestFactory: MullvadApiRequestFactory
 
-    init(tunnelManager: TunnelManager?, tunnelStore: TunnelStore, requestFactory: MullvadApiRequestFactory) {
+    init(tunnelManager: TunnelManager?, tunnelStore: any TunnelStoreProtocol, requestFactory: MullvadApiRequestFactory)
+    {
         self.tunnelManager = tunnelManager
         self.tunnelStore = tunnelStore
         self.requestFactory = requestFactory
