@@ -169,6 +169,7 @@ android {
     }
 
     testOptions {
+        animationsDisabled = true
         unitTests.all { test ->
             test.testLogging {
                 test.outputs.upToDateWhen { false }

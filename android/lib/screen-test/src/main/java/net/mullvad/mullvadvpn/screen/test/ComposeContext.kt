@@ -1,5 +1,7 @@
 package net.mullvad.mullvadvpn.screen.test
 
+import android.os.Build
+import android.view.inspector.WindowInspector
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.DeviceConfigurationOverride
@@ -13,6 +15,8 @@ import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowInsetsCompat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // The previously used ComposeContext in android-test-compose hides the ComposeUiTest that
 // accessibility checks need.
@@ -31,8 +35,28 @@ class ComposeContext(private val test: ComposeUiTest) : ComposeUiTest by test {
                 composable()
             }
         }
+        // Needed to avoid empty screenshots and flaky results in the first check.
+        waitForWindowsToRedraw()
         // Accessibility checks are automatically run before actions. But here we also explicitly
         // check the initial content since some cases might otherwise be missed.
         onRoot().tryPerformAccessibilityChecks()
+    }
+
+    private fun waitForWindowsToRedraw() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+        val drawn = runOnUiThread {
+            val windowViews = WindowInspector.getGlobalWindowViews()
+            val latch = CountDownLatch(windowViews.size)
+            windowViews.forEach {
+                it.viewTreeObserver.registerFrameCommitCallback(latch::countDown)
+                it.invalidate()
+            }
+            latch
+        }
+        drawn.await(DRAW_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+    }
+
+    companion object {
+        private const val DRAW_TIMEOUT_SECONDS = 5L
     }
 }
