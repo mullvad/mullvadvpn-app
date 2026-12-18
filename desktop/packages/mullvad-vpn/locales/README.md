@@ -66,7 +66,7 @@ root-directory:
 ./scripts/localization prepare
 ```
 
-It will sync `messages.pot` with localization strings in the desktop app and Android app, and will
+It will sync `messages.pot` with localization strings in the desktop app, and will
 update `relay-localizations.pot`. The changes to each file will also be committed individually.
 
 ## Uploading translations template to Crowdin
