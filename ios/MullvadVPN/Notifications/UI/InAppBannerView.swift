@@ -1,0 +1,130 @@
+// This Source Code Form is subject to the terms of the GPLv3 License.
+// You can obtain a copy of the license at https://www.gnu.org/licenses/gpl-3.0.en.html.
+//
+// This file incorporates work covered by the following copyright and
+// permission notice:
+//
+//   Copyright (c) Mullvad VPN AB. All rights reserved.
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
+// the SwiftUI implementation of NotificationBannerView. Perhaps it will usurp its predecessor's name by the time it is complete?
+
+import MullvadTypes
+import SwiftUI
+
+struct InAppBannerView: View {
+
+    enum TrailingItem {
+        case close((() -> Void)?)
+    }
+
+    var title: String
+    var message: AttributedString
+    var style: NotificationBannerStyle = .error
+    var trailingItem: TrailingItem?
+    var onTap: (() -> Void)?
+
+    private var tap: some Gesture {
+        TapGesture(count: 1).onEnded { _ in
+            self.onTap?()
+        }
+    }
+
+    var body: some View {
+        HStack {
+            content
+            if let trailingItem {
+                trailingView(for: trailingItem)
+            }
+        }
+        .padding(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        .background(BlurView(style: .dark))
+        .gesture(tap)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    var content: some View {
+        VStack {
+            HStack {
+                Circle()
+                    .foregroundStyle(style.color)
+                    .frame(width: 10.5)
+                    .accessibilityValue(style.accessibilityValue)
+                Text(title)
+                    .lineLimit(1)
+                    .font(.mullvadTinySemiBold)
+                    .foregroundStyle(Color.InAppNotification.title)
+                Spacer()
+            }
+            HStack {
+                Spacer().frame(width: 18)
+                Text(message)
+                    .multilineTextAlignment(.leading)
+                    .font(.mullvadTiny)
+                    .foregroundStyle(Color.InAppNotification.bodyText)
+
+                Spacer()
+
+            }
+        }
+    }
+
+    func trailingView(for item: TrailingItem) -> some View {
+        switch item {
+        case .close(let handler):
+            VStack {
+                Button {
+                    handler?()
+                } label: {
+                    ResizableImageView(image: Image.mullvadIconClose)
+                        .frame(width: 18, height: 18)
+                }
+            }
+        }
+    }
+
+    static func fromNotification(_ notification: InAppNotificationDescriptor) -> InAppBannerView {
+        InAppBannerView(
+            title: notification.title,
+            message: AttributedString(notification.body),
+            style: notification.style,
+            // assumption: all actions are a close button with a handler.
+            // If other buttons are brought in, this will need to be extended.
+            trailingItem: notification.button.map { .close($0.handler) },
+            onTap: notification.tapAction.flatMap { $0.handler }
+        )
+    }
+}
+
+private extension NotificationBannerStyle {
+    var color: Color {
+        switch self {
+        case .success:
+            return Color.InAppNotification.Indicator.success
+        case .warning:
+            return Color.InAppNotification.Indicator.warning
+        case .error:
+            return Color.InAppNotification.Indicator.error
+        }
+    }
+
+    var accessibilityValue: LocalizedStringKey {
+        switch self {
+        case .success: "Success"
+        case .warning: "Warning"
+        case .error: "Error"
+        }
+    }
+}
+
+#Preview {
+    InAppBannerView(
+        title: "TITLE",
+        message: "Some kind of error occurred, please proceed to fix this.",
+        style: .error,
+        trailingItem: .close({ print("Close!") }),
+        onTap: { print("Tap!") }
+    )
+}

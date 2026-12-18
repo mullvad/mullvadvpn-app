@@ -110,6 +110,7 @@
 		4424CDD32CDBD4A6009D8C9F /* SingleChoiceList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4424CDD22CDBD4A6009D8C9F /* SingleChoiceList.swift */; };
 		44297AAF305AD88100552263 /* ProblemReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44297AAE305AD87B00552263 /* ProblemReportView.swift */; };
 		44297AB1305AF0DF00552263 /* View+Scrollable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44297AB0305AF0D800552263 /* View+Scrollable.swift */; };
+		44367CCB30C06A80000D7DDE /* InAppBannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44367CCA30C06A7B000D7DDE /* InAppBannerView.swift */; };
 		443D35B83052E9CC00D85D8B /* ActionThrottleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 443D35B73052E9C600D85D8B /* ActionThrottleTests.swift */; };
 		4441E492306121BF00620048 /* ProblemReportViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4441E491306121B700620048 /* ProblemReportViewModel.swift */; };
 		4449B4A02FA8DFE50030C2B3 /* UIStackView+Initializer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4449B49F2FA8DFD00030C2B3 /* UIStackView+Initializer.swift */; };
@@ -1999,6 +2000,7 @@
 		4424CDD22CDBD4A6009D8C9F /* SingleChoiceList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SingleChoiceList.swift; sourceTree = "<group>"; };
 		44297AAE305AD87B00552263 /* ProblemReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemReportView.swift; sourceTree = "<group>"; };
 		44297AB0305AF0D800552263 /* View+Scrollable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "View+Scrollable.swift"; sourceTree = "<group>"; };
+		44367CCA30C06A7B000D7DDE /* InAppBannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InAppBannerView.swift; sourceTree = "<group>"; };
 		443D35B73052E9C600D85D8B /* ActionThrottleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionThrottleTests.swift; sourceTree = "<group>"; };
 		4441E491306121B700620048 /* ProblemReportViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemReportViewModel.swift; sourceTree = "<group>"; };
 		4449B49F2FA8DFD00030C2B3 /* UIStackView+Initializer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIStackView+Initializer.swift"; sourceTree = "<group>"; };
@@ -4127,6 +4129,7 @@
 		58B26E20294351A600D5980C /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				44367CCA30C06A7B000D7DDE /* InAppBannerView.swift */,
 				587B753C2666468F00DEF7E9 /* NotificationController.swift */,
 				587B753E2668E5A700DEF7E9 /* NotificationContainerView.swift */,
 				587B753A2666467500DEF7E9 /* NotificationBannerView.swift */,
@@ -7302,6 +7305,7 @@
 				A98502032B627B120061901E /* LocalNetworkProbe.swift in Sources */,
 				F95A28312E8A8FC300C3F75D /* LocationContext.swift in Sources */,
 				7A6F2FA92AFD0842006D0856 /* CustomDNSDataSource.swift in Sources */,
+				44367CCB30C06A80000D7DDE /* InAppBannerView.swift in Sources */,
 				7A81C3F62F6C26F3008D7ADC /* ListItem.swift in Sources */,
 				5892A45E265FABFF00890742 /* EmptyTableViewHeaderFooterView.swift in Sources */,
 				7A0EAEA42D06DF8C00D3EB8B /* ConnectionViewViewModel.swift in Sources */,
