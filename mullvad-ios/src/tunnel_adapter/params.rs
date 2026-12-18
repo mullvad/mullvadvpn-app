@@ -57,6 +57,7 @@ pub struct PeerParameters {
 }
 
 /// Obfuscation configuration for the tunnel.
+// TODO: callback trait for currently used socket
 #[cfg_attr(test, derive(Debug))]
 pub struct TransportParameters {
     pub endpoint: SocketAddr,
