@@ -265,7 +265,7 @@
     <string name="encrypted_dns_proxy_info_message_part2">Als u niet verbonden bent met onze VPN, gebruikt de versleutelde DNS-proxy uw eigen niet-VPN IP-adres bij het verbinden. De DoH-servers worden gehost door een van de volgende aanbieders: Quad9 of Cloudflare.</string>
     <string name="endpoint">Eindpunt</string>
     <string name="enter_value_placeholder">Voer MTU in</string>
-    <string name="enter_voucher_code">Voer vouchercode in</string>
+    <string name="enter_voucher_code">Vouchercode invoeren</string>
     <string name="entry">Ingang</string>
     <string name="entry_and_exit_are_same">De ingangsrelais is hetzelfde als de uitgangsrelais</string>
     <string name="entry_filter">Ingangsfilter</string>
@@ -489,7 +489,7 @@
     <string name="removed_provider">%s (verwijderd)</string>
     <string name="rented">Gehuurd</string>
     <string name="rented_only">Alleen gehuurde</string>
-    <string name="report_a_problem">Een probleem rapporteren</string>
+    <string name="report_a_problem">Een probleem melden</string>
     <string name="report_problem_message_is_empty">Voer een bericht in</string>
     <string name="reset_to_default_button">Standaardwaarde herstellen</string>
     <string name="retry">Opnieuw proberen</string>
@@ -574,7 +574,7 @@
     <string name="toggle_vpn">VPN in-/uitschakelen</string>
     <string name="top_bar_device_name">Apparaatnaam: %s</string>
     <string name="top_bar_time_left">Resterende tijd: %s</string>
-    <string name="try_again">Probeer het opnieuw</string>
+    <string name="try_again">Opnieuw proberen</string>
     <string name="type">Type</string>
     <string name="udp">UDP</string>
     <string name="udp_over_tcp">UDP-over-TCP</string>

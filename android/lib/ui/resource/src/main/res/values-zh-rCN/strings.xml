@@ -35,6 +35,7 @@
     <string name="always_on_vpn_error_notification_title">“始终开启 VPN”已分配给 %s</string>
     <string name="android_16_upgrade_warning_dialog_first_message">在 Android 16 上更新 VPN 应用后，设备可能会出现 VPN 应用无法连接互联网的情况。</string>
     <string name="android_16_upgrade_warning_dialog_second_message">请重新启动您的设备，然后再次尝试连接。如果仍然无法连接，请用瑞典语或英语发送电子邮件至 %s。</string>
+    <string name="android_16_upgrade_warning_message">Android 16 存在已知问题。请重启您的设备并重试。如需了解详情，</string>
     <string name="android_16_upgrade_warning_title">无法连接？</string>
     <string name="anti_censorship">反审查</string>
     <string name="anti_censorship_info_first_paragraph">这些方法在您无法连接到 Mullvad 时可能会有所帮助。选择“自动”时，应用将尝试所有方法，直到其中一种方法生效。</string>
@@ -70,6 +71,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">自动连接和锁定模式设置可以在 Android 系统设置中找到，请按照本指南启用其中一项或两项。</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. 要启用自动连接，请点击“始终开启 VPN”旁边的开关。</string>
     <string name="auto_connect_carousel_second_slide_top_text">自动连接在 Android 系统设置中称为“始终开启 VPN”，此功能可确保您始终连接到 VPN 隧道并在重新启动后自动连接。</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. 要启用锁定模式，请点击“屏蔽未使用 VPN 的所有连接”旁边的开关。<br /><br /><b>警告：此设置会屏蔽分割应用和“本地网络共享”功能。</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">在 Android 系统设置中，锁定模式被称为“屏蔽未使用 VPN 的所有连接”。该模式可以最大限度地减少泄露，但是也有一些已知的限制，要了解详情，请点击</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">（点击此处）</string>
     <string name="automatic">自动</string>
@@ -382,6 +384,7 @@
     <string name="mullvad_owned_only">仅 Mullvad 自有</string>
     <string name="multihop">多跳</string>
     <string name="multihop_description_slide_1_first_paragraph">多跳技术会将您的流量传输到一个 WireGuard 服务器并从另一个服务器传出，从而提高追踪难度。这会导致延迟增加，但会提高在线匿名性。多跳提供三种不同模式供您选择：\n“按需”、“始终”和“从不”。</string>
+    <string name="multihop_description_slide_2_first_paragraph"><b>按需</b>\n并非我们的所有位置/服务器都支持应用中的每项功能。如果您的所选位置/服务器不支持已启用的功能，应用将自动通过兼容的服务器进行多跳。</string>
     <string name="multihop_description_slide_2_second_paragraph">这可以确保您的连接不会因不兼容的设置而被阻止。</string>
     <string name="multihop_description_slide_2_third_paragraph">这将通过 %1$s 符号进行指示。</string>
     <string name="multihop_description_slide_3_first_paragraph"><b>始终</b>\n多跳已启用。您的连接会先经过入口服务器，再通过所选位置传出。</string>

@@ -95,7 +95,7 @@
     <string name="buy_credit">Köp kredit</string>
     <string name="cancel">Avbryt</string>
     <string name="changelog_empty">Ingen ändringslogg har lagts till för versionen</string>
-    <string name="changelog_title">Vad är nytt</string>
+    <string name="changelog_title">Nyheter</string>
     <string name="cipher">Chiffrering</string>
     <string name="clear_input">Rensa inmatning</string>
     <string name="click_here">klicka här</string>
@@ -217,7 +217,7 @@
     <string name="direct">Direkt</string>
     <string name="direct_info_message_part1">Med metoden \"Direkt\" kommunicerar appen med en Mullvad API-server direkt utan mellanliggande proxyservrar.</string>
     <string name="direct_info_message_part2">Detta kan vara användbart när du inte påverkas av censurering.</string>
-    <string name="direct_only_removed_first_paragraph">Det underställda DAITA-alternativet \"Endast direkt\" har tagits bort och förenklats för att undvika blockerade anslutningar. När DAITA är aktiverat kan du istället välja det här alternativet med multihoppinställningen.</string>
+    <string name="direct_only_removed_first_paragraph">Det underställda DAITA-alternativet \"Endast direkt\" har tagits bort och förenklats för att undvika att anslutningarna blockeras. När DAITA är aktiverat kan du istället välja det här alternativet med multihoppinställningen.</string>
     <string name="direct_only_removed_second_paragraph">När multihopp är inställt på \"Vid behov\" kan appen använda en extra server för att se till att du ansluter till din valda plats via DAITA.</string>
     <string name="direct_only_removed_third_paragraph">När multihopp är inställt på \"Alltid\" eller \"Aldrig\" måste du välja DAITA-server manuellt.</string>
     <string name="direct_only_removed_title">\"Endast direkt\" har tagits bort</string>

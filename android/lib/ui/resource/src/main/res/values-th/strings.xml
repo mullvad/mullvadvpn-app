@@ -71,6 +71,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">การตั้งค่าการเชื่อมต่ออัตโนมัติและโหมดล็อกดาวน์ อยู่ในการตั้งค่าระบบ Android โปรดทำตามคำแนะนำนี้ เพื่อเปิดใช้งานโหมดใดโหมดหนึ่ง หรือทั้งสองโหมด</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. ในการเปิดใช้การเชื่อมต่ออัตโนมัติ ให้คลิกปุ่มเปิด/ปิดที่อยู่ถัดจาก \"VPN เปิดอยู่เสมอ\"</string>
     <string name="auto_connect_carousel_second_slide_top_text">การเชื่อมต่ออัตโนมัติเรียกว่า Always-on VPN ในการตั้งค่าระบบ Android ซึ่งจะช่วยให้คุณมั่นใจได้ว่า คุณเชื่อมต่อกับช่องทาง VPN อย่างต่อเนื่อง และมีการเชื่อมต่ออัตโนมัติหลังจากรีสตาร์ต</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. ในการเปิดโหมดล็อกดาวน์ ให้คลิกปุ่มเปิด/ปิดที่อยู่ถัดจาก \"ปิดกั้นการเชื่อมต่อที่ไม่ใช้ VPN\"<br /><br /><b>คำเตือน: การตั้งค่านี้จะบล็อกแอปที่มีการแยก และคุณลักษณะการแชร์เครือข่ายท้องถิ่น</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">โหมดล็อกดาวน์ถูกเรียกว่า \"ปิดกั้นการเชื่อมต่อที่ไม่ใช้ VPN\" ในการตั้งค่าระบบ Android ซึ่งจะช่วยลดการรั่วไหล แต่ก็มีข้อจำกัดบางประการ ซึ่งคุณสามารถอ่านข้อมูลเพิ่มเติมเกี่ยวกับเรื่องดังกล่าวได้</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">ที่นี่</string>
     <string name="automatic">อัตโนมัติ</string>
@@ -134,7 +135,7 @@
     <string name="create_new_account_warning_paragraph1">คุณมีหมายเลขบัญชีที่บันทึกไว้แล้ว การสร้างบัญชีใหม่จะเป็นการลบหมายเลขบัญชีที่บันทึกไว้ออกจากอุปกรณ์นี้ การดำเนินการนี้ไม่สามารถย้อนกลับได้</string>
     <string name="create_new_account_warning_paragraph2">คุณต้องการสร้างบัญชีใหม่หรือไม่</string>
     <string name="create_new_list">สร้างรายการใหม่</string>
-    <string name="created_x">สร้างแล้ว: %s</string>
+    <string name="created_x">วันที่สร้าง: %s</string>
     <string name="creating_new_account">กำลังสร้างบัญชี...</string>
     <string name="critical_error">ข้อผิดพลาดร้ายแรง (คุณจำเป็นต้องตรวจสอบ)</string>
     <string name="current_device">อุปกรณ์ปัจจุบัน</string>
@@ -231,7 +232,7 @@
     <string name="dismiss">ละทิ้ง</string>
     <string name="divier_or">หรือ</string>
     <string name="dns_content_blockers">ตัวบล็อกเนื้อหา DNS</string>
-    <string name="dns_content_blockers_subtitle">ปิดใช้งาน \"%s\" ด้านล่าง เพื่อเปิดใช้การตั้งค่าเหล่านี้</string>
+    <string name="dns_content_blockers_subtitle">ปิดใช้งาน \"%s\" ด้านล่างเพื่อเปิดใช้งานการตั้งค่าเหล่านี้</string>
     <string name="dns_settings">การตั้งค่า DNS</string>
     <string name="dns_settings_description_first_item">ป้องกันไม่ให้อุปกรณ์ติดต่อกับโดเมนหรือเว็บไซต์บางแห่งที่ขึ้นชื่อเรื่องการเผยแพร่โฆษณา มัลแวร์ ตัวติดตาม และอื่นๆ</string>
     <string name="dns_settings_description_second_item">คุณสามารถใช้ตัวบล็อกเนื้อหาในตัวของเรา หรือใช้เซิร์ฟเวอร์ DNS แบบกำหนดเองก็ได้ ซึ่งอาจทำให้เกิดปัญหาในเว็บไซต์ บริการ และแอปพลิเคชันบางรายการ</string>
@@ -570,7 +571,7 @@
     <string name="to_create_a_custom_list">หากต้องการสร้างรายการที่กำหนดเอง ให้กด \"+\"</string>
     <string name="toggle_vpn">เปิด/ปิด VPN</string>
     <string name="top_bar_device_name">ชื่ออุปกรณ์: %s</string>
-    <string name="top_bar_time_left">เวลาที่เหลือ: %s</string>
+    <string name="top_bar_time_left">เหลือเวลา: %s</string>
     <string name="try_again">ลองอีกครั้ง</string>
     <string name="type">ประเภท</string>
     <string name="udp">UDP</string>

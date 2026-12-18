@@ -94,7 +94,7 @@
     <string name="buy_credit">Kjøp kreditt</string>
     <string name="cancel">Avbryt</string>
     <string name="changelog_empty">Det ble ikke lagt til noen endringslogg for denne versjonen</string>
-    <string name="changelog_title">Nytt</string>
+    <string name="changelog_title">Dette er nytt</string>
     <string name="cipher">Chiffer</string>
     <string name="clear_input">Fjern inndata</string>
     <string name="click_here">klikk her</string>
@@ -140,7 +140,7 @@
     <string name="current_device">Gjeldende enhet</string>
     <string name="current_method">Gjeldende: %s</string>
     <string name="custom_dns_disable_mode_subtitle">Deaktiver alle «%s» ovenfor for å aktivere denne innstillingen.</string>
-    <string name="custom_dns_hint">Angi IP</string>
+    <string name="custom_dns_hint">Skriv inn IP</string>
     <string name="custom_list_error_list_exists">Navn allerede i bruk.</string>
     <string name="custom_list_error_list_is_empty">Skriv inn et navn</string>
     <string name="custom_lists">Tilpassede lister</string>
@@ -285,7 +285,7 @@
     <string name="failed_to_send_details">Hvis du avslutter skjemaet og prøver igjen senere, vil informasjonen du allerede har lagt inn fortsatt være der.</string>
     <string name="failed_to_set_current_test_error">Kunne ikke angi til gjeldende – API ikke tilgjengelig</string>
     <string name="failed_to_set_current_unknown_error">Kunne ikke angi til gjeldende – ukjent årsak</string>
-    <string name="faqs_and_guides">Vanlige spørsmål og veiledninger</string>
+    <string name="faqs_and_guides">Ofte stilte spørsmål og veiledninger</string>
     <string name="feature_custom_dns">Tilpasset DNS</string>
     <string name="feature_indicators_show_more">%1$s til …</string>
     <string name="feature_quantum_resistant">Kvantemotstand</string>

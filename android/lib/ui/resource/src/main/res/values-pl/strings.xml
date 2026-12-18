@@ -71,6 +71,7 @@
     <string name="auto_connect_carousel_first_slide_top_text">Ustawienia trybu automatycznego łączenia i trybu Lockdown można znaleźć w ustawieniach systemu Android. Aby włączyć jeden lub oba tryby, postępuj zgodnie z niniejszym poradnikiem.</string>
     <string name="auto_connect_carousel_second_slide_bottom_text">2. Aby włączyć automatyczne łączenie, kliknij przełącznik obok opcji Zawsze włączony VPN.</string>
     <string name="auto_connect_carousel_second_slide_top_text">Automatyczne łączenie w ustawieniach systemu Android nazywa się „Zawsze włączony VPN” i zapewnia stałe połączenie z tunelem VPN oraz automatyczne łączenie po ponownym uruchomieniu.</string>
+    <string name="auto_connect_carousel_third_slide_bottom_text"><![CDATA[3. Aby włączyć tryb Lockdown, kliknij przełącznik obok opcji Blokuj połączenia bez VPN.<br /><br /><b>Ostrzeżenie: to ustawienie blokuje aplikacje dzielące i funkcję udostępniania sieci lokalnej.</b>]]></string>
     <string name="auto_connect_carousel_third_slide_top_text">Tryb Lockdown w ustawieniach systemu Android nazywa się Blokuj połączenia bez pośrednictwa sieci VPN. Pomaga zminimalizować wycieki, jednak ma pewne znane ograniczenia, o których można przeczytać więcej</string>
     <string name="auto_connect_carousel_third_slide_top_text_website_link">tutaj</string>
     <string name="automatic">Automatycznie</string>
@@ -231,7 +232,7 @@
     <string name="dismiss">Odrzuć</string>
     <string name="divier_or">Lub</string>
     <string name="dns_content_blockers">Funkcje blokowania treści DNS</string>
-    <string name="dns_content_blockers_subtitle">Aby aktywować te ustawienia, wyłącz opcję „%s” poniżej.</string>
+    <string name="dns_content_blockers_subtitle">Wyłącz poniżej funkcję „%s”, aby aktywować te ustawienia.</string>
     <string name="dns_settings">Ustawienia DNS</string>
     <string name="dns_settings_description_first_item">Uniemożliwia urządzeniu kontakt z określonymi domenami lub witrynami internetowymi, które rozpowszechniają reklamy, złośliwe oprogramowanie itd.</string>
     <string name="dns_settings_description_second_item">Możesz skorzystać z naszych wbudowanych funkcji blokowania treści albo użyć niestandardowego serwera DNS. Może to powodować problemy podczas korzystania z niektórych witryn internetowych, usług i aplikacji.</string>
@@ -570,7 +571,7 @@
     <string name="to_create_a_custom_list">Aby utworzyć listę niestandardową, naciśnij przycisk „+”</string>
     <string name="toggle_vpn">Przełącz VPN</string>
     <string name="top_bar_device_name">Nazwa urządzenia: %s</string>
-    <string name="top_bar_time_left">Pozostały czas: %s</string>
+    <string name="top_bar_time_left">Pozostało: %s</string>
     <string name="try_again">Spróbuj ponownie</string>
     <string name="type">Typ</string>
     <string name="udp">UDP</string>
