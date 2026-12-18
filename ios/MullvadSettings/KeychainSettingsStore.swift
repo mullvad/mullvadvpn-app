@@ -35,7 +35,7 @@ final public class KeychainSettingsStore: SettingsStore, Sendable {
 
     private func addItem(_ item: SettingsKey, data: Data) throws {
         var query = createDefaultAttributes(item: item)
-        query.merge(createAccessAttributes()) { current, _ in
+        query.merge(createAccessAttributes(item: item)) { current, _ in
             current
         }
         query[kSecValueData] = data
@@ -50,7 +50,11 @@ final public class KeychainSettingsStore: SettingsStore, Sendable {
         let query = createDefaultAttributes(item: item)
         let status = SecItemUpdate(
             query as CFDictionary,
-            [kSecValueData: data] as CFDictionary
+            [
+                kSecValueData: data,
+                // Also applies the current accessibility to items that were added by older versions of the app.
+                kSecAttrAccessible: accessibility(for: item),
+            ] as CFDictionary
         )
 
         if status != errSecSuccess {
@@ -98,10 +102,20 @@ final public class KeychainSettingsStore: SettingsStore, Sendable {
         ]
     }
 
-    private func createAccessAttributes() -> [CFString: Any] {
+    private func createAccessAttributes(item: SettingsKey) -> [CFString: Any] {
         [
             kSecAttrAccessGroup: accessGroup,
-            kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlock,
+            kSecAttrAccessible: accessibility(for: item),
         ]
+    }
+
+    /// Returns when `item` can be read, and whether a backup can transfer it to another device.
+    ///
+    /// Device state holds the device identifier and WireGuard keys, so it must stay on this device. Otherwise two
+    /// phones would use the same Mullvad device.
+    private func accessibility(for item: SettingsKey) -> CFString {
+        item == .deviceState
+            ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            : kSecAttrAccessibleAfterFirstUnlock
     }
 }

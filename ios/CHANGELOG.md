@@ -29,6 +29,7 @@ Line wrap the file at 100 chars.                                              Th
 
 ### Fixed
 - Fix issue where app takes 30 seconds to start.
+- Fix device identifier and WireGuard keys being included in backups restored to a new device.
 
 ## [2026.7]
 ### Changed
