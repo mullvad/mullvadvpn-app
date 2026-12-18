@@ -21,12 +21,14 @@ import net.mullvad.mullvadvpn.di.vpnServiceModule
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_CONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_DISCONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_RECONNECT_ACTION
+import net.mullvad.mullvadvpn.lib.common.util.prepareVpnSafe
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.DisconnectReason
 import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.pushnotification.NotificationChannelFactory
 import net.mullvad.mullvadvpn.lib.pushnotification.NotificationManager
+import net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate.TunnelStateNotificationProvider
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.talpid.TalpidVpnService
 import org.koin.android.ext.android.getKoin
@@ -43,6 +45,7 @@ class MullvadVpnService : TalpidVpnService() {
     private lateinit var apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder
     private lateinit var connectionProxy: ConnectionProxy
     private lateinit var daemonConfig: DaemonConfig
+    private lateinit var tunnelStateNotificationProvider: TunnelStateNotificationProvider
 
     private lateinit var foregroundNotificationHandler: ForegroundNotificationManager
 
@@ -69,6 +72,7 @@ class MullvadVpnService : TalpidVpnService() {
             migrateSplitTunneling = get()
             apiEndpointFromIntentHolder = get()
             connectionProxy = get()
+            tunnelStateNotificationProvider = get()
         }
 
         keyguardManager = requireNotNull(getSystemService<KeyguardManager>())
@@ -115,9 +119,24 @@ class MullvadVpnService : TalpidVpnService() {
                 Logger.i("Keyguard is locked, ignoring command")
             }
 
-            intent.isFromSystem() || intent?.action == KEY_CONNECT_ACTION -> {
+            intent.isFromSystem() -> {
                 foregroundNotificationHandler.startForeground()
                 lifecycleScope.launch { connectionProxy.connectWithoutPermissionCheck() }
+            }
+            intent?.action == KEY_CONNECT_ACTION -> {
+                lifecycleScope.launch {
+                    prepareVpnSafe()
+                        .onRight {
+                            foregroundNotificationHandler.startForeground()
+                            connectionProxy.connectWithoutPermissionCheck()
+                        }
+                        .onLeft { prepareError ->
+                            // User lacked permission to connect, update the notification with the
+                            // relevant permission
+                            Logger.i("Not connecting: VPN permission not granted")
+                            tunnelStateNotificationProvider.onPrepareError(prepareError)
+                        }
+                }
             }
 
             intent?.action == KEY_RECONNECT_ACTION -> {

@@ -326,7 +326,10 @@ private fun ErrorState.message(onClickShowWireguardPortSettings: () -> Unit): An
     return when {
         cause is ErrorStateCause.NoRelaysMatchSelectedPort ->
             cause.message(onClickShowWireguardPortSettings)
-        isBlocking -> cause.errorMessageId().formatWithHtml()
+        cause is ErrorStateCause.OtherAlwaysOnApp ||
+            cause is ErrorStateCause.OtherLegacyAlwaysOnApp ||
+            cause is ErrorStateCause.NotPrepared ||
+            isBlocking -> cause.errorMessageId().formatWithHtml()
         else -> stringResource(R.string.failed_to_block_internet).formatWithHtml()
     }
 }
@@ -341,8 +344,7 @@ private fun ErrorStateCause.errorMessageId(): String =
         is ErrorStateCause.StartTunnelError -> stringResource(R.string.start_tunnel_error)
         is ErrorStateCause.IsOffline -> stringResource(R.string.is_offline)
         is ErrorStateCause.TunnelParameterError -> stringResource(error.errorMessageId())
-        is ErrorStateCause.NotPrepared ->
-            stringResource(R.string.vpn_permission_error_notification_message)
+        is ErrorStateCause.NotPrepared -> stringResource(R.string.vpn_permission_denied_error)
         is ErrorStateCause.OtherAlwaysOnApp ->
             stringResource(R.string.always_on_vpn_error_notification_content, appName)
         is ErrorStateCause.OtherLegacyAlwaysOnApp ->

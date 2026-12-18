@@ -88,7 +88,6 @@ val appModule = module {
         }
     single {
         TunnelStateNotificationProvider(
-            androidContext(),
             get(),
             get(),
             get(),
