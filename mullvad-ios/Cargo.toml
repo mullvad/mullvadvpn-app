@@ -37,6 +37,7 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "ti
 tonic = { workspace = true }
 tower = { workspace = true }
 tunnel-obfuscation = { path = "../tunnel-obfuscation", features = ["gotatun"] }
+uniffi = { workspace = true }
 zerocopy = "0.8"
 
 # Only used by the FFI exports, which are not compiled for macOS.
@@ -54,7 +55,6 @@ shadowsocks = { workspace = true }
 talpid-future = { path = "../talpid-future" }
 tracing = "0.1"
 tracing-subscriber = { workspace = true }
-uniffi = { workspace = true }
 
 [target.'cfg(target_os = "macos")'.build-dependencies]
 cbindgen = { version = "0.28.0", default-features = false }

@@ -47,13 +47,13 @@ public struct GotaTunConfig: Sendable {
     public let ipv6Address: IPv6Address
     public let mtu: UInt16
     /// IPv4 gateway address for the tunnel (e.g. "10.64.0.1").
-    public let ipv4Gateway: String
+    public let ipv4Gateway: IPv4Address
     /// Client (device) public key, derived from privateKey.
     public let clientPublicKey: Data
     public let exitPeerPublicKey: Data
-    public let exitPeerEndpoint: String
+    public let exitPeerEndpoints: [AnyIPEndpoint]
     public let entryPeerPublicKey: Data?
-    public let entryPeerEndpoint: String?
+    public let entryPeerEndpoints: [AnyIPEndpoint]?
     public let isPostQuantum: Bool
     public let isDaitaEnabled: Bool
     /// How long to wait for the tunnel to establish connectivity (seconds).

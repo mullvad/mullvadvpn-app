@@ -22,7 +22,7 @@ pub struct TunnelParameters {
     pub establish_timeout_secs: u32,
     pub enable_pq: bool,
     pub enable_daita: bool,
-    pub obfuscation: ObfuscationParameters,
+    pub transports: Vec<TransportParameters>,
 }
 
 impl TunnelParameters {
@@ -57,9 +57,15 @@ pub struct PeerParameters {
 }
 
 /// Obfuscation configuration for the tunnel.
+// TODO: callback trait for currently used socket
 #[cfg_attr(test, derive(Debug))]
-pub enum ObfuscationParameters {
-    Off,
+pub struct TransportParameters {
+    pub endpoint: SocketAddr,
+    pub kind: TransportKind,
+}
+#[cfg_attr(test, derive(Debug))]
+pub enum TransportKind {
+    Direct,
     UdpOverTcp,
     Shadowsocks,
     Quic { hostname: String, token: String },
@@ -69,35 +75,39 @@ pub enum ObfuscationParameters {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+    use std::net::ToSocketAddrs;
 
-    pub(crate) fn peer(endpoint: &str) -> PeerParameters {
+    pub(crate) fn peer<A: ToSocketAddrs>(endpoint: A) -> PeerParameters {
         PeerParameters {
             public_key: [7u8; 32],
-            endpoint: endpoint.parse().unwrap(),
+            endpoint: endpoint.to_socket_addrs().unwrap().next().unwrap(),
             allowed_ips: vec!["0.0.0.0/0".parse().unwrap()],
         }
     }
 
-    pub(crate) fn params() -> TunnelParameters {
+    pub(crate) fn params<A: ToSocketAddrs + Copy>(exit_peer: A) -> TunnelParameters {
         TunnelParameters {
             tun_fd: -1,
             private_key: [0u8; 32],
             ipv4_addr: Ipv4Addr::new(10, 0, 0, 2),
             ipv6_addr: "fd00::2".parse().unwrap(),
             mtu: 1280,
-            exit_peer: peer("1.2.3.4:51820"),
+            exit_peer: peer(exit_peer),
             entry_peer: None,
             ipv4_gateway: Ipv4Addr::new(10, 64, 0, 1),
             establish_timeout_secs: 4,
             enable_pq: false,
             enable_daita: false,
-            obfuscation: ObfuscationParameters::Off,
+            transports: vec![TransportParameters {
+                kind: TransportKind::Direct,
+                endpoint: exit_peer.to_socket_addrs().unwrap().next().unwrap(),
+            }],
         }
     }
 
     #[test]
     fn establish_timeout_clamps_to_at_least_one_second() {
-        let mut p = params();
+        let mut p = params("1.2.3.4:51820");
         p.establish_timeout_secs = 0;
         assert_eq!(p.establish_timeout(), Duration::from_secs(1));
         p.establish_timeout_secs = 7;
@@ -106,7 +116,7 @@ pub(crate) mod tests {
 
     #[test]
     fn smoltcp_mtu_subtracts_wireguard_overhead_and_saturates() {
-        let mut p = params();
+        let mut p = params("1.2.3.4:51820");
         p.mtu = 1280;
         assert_eq!(p.smoltcp_mtu(), 1280 - WIREGUARD_OVERHEAD);
         p.mtu = 10; // smaller than the overhead

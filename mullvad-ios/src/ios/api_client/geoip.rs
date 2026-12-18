@@ -1,6 +1,6 @@
 use crate::{
     api_client::{ApiContext, retry_request, retry_strategy::RetryStrategy},
-    type_bridges::{AmIMullvadResponse, AnyError},
+    type_bridges::{AnyError, api::AmIMullvadResponse},
 };
 use mullvad_api::rest::RequestServiceHandle;
 use mullvad_types::location::AmIMullvad;

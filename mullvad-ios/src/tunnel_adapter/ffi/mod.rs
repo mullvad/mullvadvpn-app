@@ -6,14 +6,16 @@
 //! [`GotaTunTunnel::start`]; the object owns the running [`IosTunnelAdapter`] and
 //! stops it on drop.
 
-use std::net::{Ipv4Addr, Ipv6Addr};
 use std::sync::Arc;
 
 use ipnetwork::IpNetwork;
 
+use crate::type_bridges::{UniIpv4Addr, UniIpv6Addr, UniSocketAddr};
+
 use super::{
     BoundUdpTransports, IosTunnelAdapter, ObfuscationProxyError, PeerParameters,
-    TunnelCallbackHandler, TunnelError, TunnelParameters, params::ObfuscationParameters,
+    TunnelCallbackHandler, TunnelError, TunnelParameters,
+    params::{TransportKind, TransportParameters},
 };
 use talpid_tunnel_config_client::negotiation::NegotiationError;
 
@@ -22,8 +24,8 @@ use talpid_tunnel_config_client::negotiation::NegotiationError;
 pub struct GotaTunPeer {
     /// Peer's WireGuard public key (32 bytes).
     pub public_key: Vec<u8>,
-    /// Peer endpoint as "ip:port".
-    pub endpoint: String,
+    /// Peer endpoint.
+    pub endpoints: Vec<UniSocketAddr>,
 }
 
 /// Full tunnel configuration.
@@ -32,9 +34,9 @@ pub struct GotaTunConfig {
     /// WireGuard private key (32 bytes).
     pub private_key: Vec<u8>,
     /// Tunnel interface IPv4 address (e.g. "10.64.0.2").
-    pub ipv4_address: String,
+    pub ipv4_address: UniIpv4Addr,
     /// Tunnel interface IPv6 address.
-    pub ipv6_address: String,
+    pub ipv6_address: UniIpv6Addr,
     /// Tunnel MTU.
     pub mtu: u16,
     /// Exit peer (always present).
@@ -42,25 +44,38 @@ pub struct GotaTunConfig {
     /// Entry peer for multihop, or `None` for singlehop.
     pub entry_peer: Option<GotaTunPeer>,
     /// Gateway IPv4 address used for connectivity pings (e.g. "10.64.0.1").
-    pub ipv4_gateway: String,
+    pub ipv4_gateway: UniIpv4Addr,
     /// How long to wait for the tunnel to establish connectivity (seconds).
     pub establish_timeout_secs: u32,
     /// Enable post-quantum key exchange.
     pub enable_pq: bool,
     /// Enable DAITA.
     pub enable_daita: bool,
-    /// Obfuscation method for the ingress relay.
-    pub obfuscation: GotaTunObfuscation,
+    /// Transport methods for the ingress relay. Can be direct or obfuscated.
+    pub transports: Vec<GotaTunTransport>,
 }
 
 /// Obfuscation method applied to the ingress relay connection.
 #[derive(uniffi::Enum)]
-pub enum GotaTunObfuscation {
-    Off,
-    UdpOverTcp,
-    Shadowsocks,
-    Quic { hostname: String, token: String },
-    Lwo { server_public_key: Vec<u8> },
+pub enum GotaTunTransport {
+    Direct {
+        endpoint: UniSocketAddr,
+    },
+    UdpOverTcp {
+        endpoint: UniSocketAddr,
+    },
+    Shadowsocks {
+        endpoint: UniSocketAddr,
+    },
+    Quic {
+        endpoint: UniSocketAddr,
+        hostname: String,
+        token: String,
+    },
+    Lwo {
+        endpoint: UniSocketAddr,
+        server_public_key: Vec<u8>,
+    },
 }
 
 /// Error returned when starting a tunnel.
@@ -144,7 +159,6 @@ impl TunnelCallbackHandler for CallbackBridge {
 pub struct GotaTunTunnel {
     adapter: IosTunnelAdapter,
 }
-
 #[uniffi::export]
 impl GotaTunTunnel {
     /// Start a tunnel with the given TUN file descriptor, config, and callbacks.
@@ -198,16 +212,6 @@ fn key32(bytes: &[u8], what: &str) -> Result<[u8; 32], GotaTunFfiError> {
     })
 }
 
-fn parse<T>(value: &str, what: &str) -> Result<T, GotaTunFfiError>
-where
-    T: std::str::FromStr,
-    T::Err: std::fmt::Display,
-{
-    value
-        .parse()
-        .map_err(|e| GotaTunFfiError::InvalidConfig(format!("invalid {what} '{value}': {e}")))
-}
-
 /// The full IPv4 + IPv6 internet, used as the exit peer's allowed IPs.
 fn catch_all_ips() -> Vec<IpNetwork> {
     vec!["0.0.0.0/0".parse().unwrap(), "::/0".parse().unwrap()]
@@ -217,25 +221,53 @@ fn build_peer(
     peer: &GotaTunPeer,
     allowed_ips: Vec<IpNetwork>,
 ) -> Result<PeerParameters, GotaTunFfiError> {
+    let UniSocketAddr(endpoint) =
+        peer.endpoints
+            .first()
+            .copied()
+            .ok_or(GotaTunFfiError::InvalidConfig(
+                "no endpoint address was given".to_string(),
+            ))?;
+
     Ok(PeerParameters {
         public_key: key32(&peer.public_key, "peer public key")?,
-        endpoint: parse(&peer.endpoint, "peer endpoint")?,
+        endpoint,
         allowed_ips,
     })
 }
 
 fn build_obfuscation(
-    obfuscation: GotaTunObfuscation,
-) -> Result<ObfuscationParameters, GotaTunFfiError> {
+    obfuscation: GotaTunTransport,
+) -> Result<TransportParameters, GotaTunFfiError> {
     Ok(match obfuscation {
-        GotaTunObfuscation::Off => ObfuscationParameters::Off,
-        GotaTunObfuscation::UdpOverTcp => ObfuscationParameters::UdpOverTcp,
-        GotaTunObfuscation::Shadowsocks => ObfuscationParameters::Shadowsocks,
-        GotaTunObfuscation::Quic { hostname, token } => {
-            ObfuscationParameters::Quic { hostname, token }
-        }
-        GotaTunObfuscation::Lwo { server_public_key } => ObfuscationParameters::Lwo {
-            server_public_key: key32(&server_public_key, "LWO server public key")?,
+        GotaTunTransport::Direct { endpoint } => TransportParameters {
+            endpoint: endpoint.0,
+            kind: TransportKind::Direct,
+        },
+        GotaTunTransport::UdpOverTcp { endpoint } => TransportParameters {
+            endpoint: endpoint.0,
+            kind: TransportKind::UdpOverTcp,
+        },
+        GotaTunTransport::Shadowsocks { endpoint } => TransportParameters {
+            endpoint: endpoint.0,
+            kind: TransportKind::Shadowsocks,
+        },
+        GotaTunTransport::Quic {
+            endpoint,
+            hostname,
+            token,
+        } => TransportParameters {
+            endpoint: endpoint.0,
+            kind: TransportKind::Quic { hostname, token },
+        },
+        GotaTunTransport::Lwo {
+            endpoint,
+            server_public_key,
+        } => TransportParameters {
+            endpoint: endpoint.0,
+            kind: TransportKind::Lwo {
+                server_public_key: key32(&server_public_key, "LWO server public key")?,
+            },
         },
     })
 }
@@ -254,18 +286,23 @@ fn build_tunnel_parameters(
         .map(|peer| build_peer(peer, vec![IpNetwork::from(exit_peer.endpoint.ip())]))
         .transpose()?;
 
+    let mut obfuscations = Vec::new();
+    for obfuscation in config.transports {
+        obfuscations.push(build_obfuscation(obfuscation)?);
+    }
+
     Ok(TunnelParameters {
         tun_fd,
         private_key: key32(&config.private_key, "private key")?,
-        ipv4_addr: parse::<Ipv4Addr>(&config.ipv4_address, "IPv4 address")?,
-        ipv6_addr: parse::<Ipv6Addr>(&config.ipv6_address, "IPv6 address")?,
+        ipv4_addr: config.ipv4_address.0,
+        ipv6_addr: config.ipv6_address.0,
         mtu: config.mtu,
         exit_peer,
         entry_peer,
-        ipv4_gateway: parse::<Ipv4Addr>(&config.ipv4_gateway, "IPv4 gateway")?,
+        ipv4_gateway: config.ipv4_gateway.0,
         establish_timeout_secs: config.establish_timeout_secs,
         enable_pq: config.enable_pq,
         enable_daita: config.enable_daita,
-        obfuscation: build_obfuscation(config.obfuscation)?,
+        transports: obfuscations,
     })
 }
