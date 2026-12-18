@@ -893,13 +893,8 @@ mod tests {
         tun: &std::os::unix::net::UnixStream,
         enable_pq: bool,
     ) -> (IosTunnelAdapter, Arc<CountingCallback>) {
-        let mut params = super::params::tests::params();
+        let mut params = super::params::tests::params("127.0.0.1:1");
         params.tun_fd = tun.as_raw_fd();
-        params.exit_peer.endpoint = "127.0.0.1:1".parse().unwrap();
-        params.transports = vec![TransportParameters {
-            endpoint: params.exit_peer.endpoint,
-            kind: TransportKind::Direct,
-        }];
         params.enable_pq = enable_pq;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
         let (concrete, dynamic) = callback();
@@ -960,13 +955,8 @@ mod tests {
             None
         };
 
-        let mut params = super::params::tests::params();
+        let mut params = super::params::tests::params(relay.local_addr().unwrap());
         params.tun_fd = tun.as_raw_fd();
-        params.exit_peer.endpoint = relay.local_addr().unwrap();
-        params.transports = vec![TransportParameters {
-            endpoint: params.exit_peer.endpoint,
-            kind: TransportKind::Direct,
-        }];
         // Outlast the test, so that the adapter only stops when told to.
         params.establish_timeout_secs = 30;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
