@@ -130,7 +130,7 @@ and then invokes the lambda that can call methods on the page.
 ```bash
 ./gradlew :app:connectedOssDebugAndroidTest
 ```
-The Compose UI tests also run accessibility checks on Android 14 and later. Issues listed in
+The Compose UI tests need Android 15 or later and also run accessibility checks. Issues listed in
 `lib/screen-test/src/main/assets/accessibility-baseline.txt` don't fail the tests. To record a new
 baseline, build the APKs and run the tests with recording enabled:
 ```bash
