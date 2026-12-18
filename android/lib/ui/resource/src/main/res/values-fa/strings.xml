@@ -381,13 +381,13 @@
     <string name="mullvad_owned_only">فقط متعلق به Mullvad</string>
     <string name="multihop">مولتی‌هاپ</string>
     <string name="multihop_description_slide_1_first_paragraph">قابلیت اتصال مالتی‌هاپ، ترافیک اینترنت شما را از طریق یک سرور WireGuard وارد و از طریق سرور دیگری خارج می‌کند، که ردیابی آن را دشوارتر می‌سازد. این قابلیت باعث افزایش ناشناسی در فضای آنلاین می‌شود، اما در مقابل ممکن است تأخیر اتصال را افزایش دهد. قابلیت مالتی‌هاپ دارای سه حالت مختلف برای انتخاب است: در صورت نیاز، همیشه و هرگز.</string>
-    <string name="multihop_description_slide_2_first_paragraph"><b>در صورت نیاز</b>
+    <string name="multihop_description_slide_2_first_paragraph"><b>در صورت نیاز</b>\n
 همه مکان‌ها/سرورهای ما از تمام قابلیت‌های برنامه پشتیبانی نمی‌کنند. اگر مکان/سرور انتخاب‌شده از قابلیت‌هایی که فعال کرده‌اید پشتیبانی نکند، برنامه به‌طور خودکار مالتی‌هاپ را از طریق سروری سازگار برقرار می‌کند. </string>
     <string name="multihop_description_slide_2_second_paragraph">با این کار، اتصال شما به‌دلیل ناسازگاری تنظیمات مسدود نمی‌شود.</string>
     <string name="multihop_description_slide_2_third_paragraph">این مورد با نماد %1$s مشخص خواهد شد.</string>
-    <string name="multihop_description_slide_3_first_paragraph"><b>همیشه</b>
+    <string name="multihop_description_slide_3_first_paragraph"><b>همیشه</b>\n
 مالتی‌هاپ فعال است. اتصال شما ابتدا از یک سرور ورودی عبور می‌کند و سپس از مکان انتخاب‌شده خارج می‌شود.</string>
-    <string name="multihop_description_slide_4_first_paragraph"><b>هیچ وقت</b>
+    <string name="multihop_description_slide_4_first_paragraph"><b>هیچ وقت</b>\n
 مالتی‌هاپ غیرفعال است. برای برقراری اتصال، مکان انتخاب‌شده باید از همه تنظیمات فعال پشتیبانی کند.</string>
     <string name="multihop_entry_disabled_description">در حال حاضر، در صورت نیاز، یک سرور ورودی به‌طور خودکار انتخاب می‌شود تا از برقراری اتصال اطمینان حاصل شود. برای انتخاب دستی یک سرور ورودی، لطفاً حالت چندگامی را روی وضعیت «همیشه» قرار دهید.</string>
     <string name="multihop_is_disabled">قابلیت مولتی‌هاپ غیرفعال است</string>
