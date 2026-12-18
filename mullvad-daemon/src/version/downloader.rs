@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use talpid_error::ErrorExt;
 use tokio::fs;
 use tokio::sync::broadcast;
+use tokio::task::block_in_place;
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -19,7 +20,7 @@ pub enum Error {
     GetDownloadDir(#[from] mullvad_paths::Error),
 
     #[error("Failed to create download directory")]
-    CreateDownloadDir(#[source] std::io::Error),
+    CreateDownloadDir(#[source] mullvad_paths::Error),
 
     #[error("Failed to clean up download directory")]
     RemoveDownloadDir(#[source] std::io::Error),
@@ -133,23 +134,24 @@ where
     Ok(bin_path)
 }
 
+#[expect(clippy::unused_async)]
 async fn create_download_dir() -> Result<PathBuf> {
-    let download_dir = mullvad_paths::cache_dir()?.join("mullvad-update");
-    log::trace!("Download directory: {download_dir:?}");
-    fs::create_dir_all(&download_dir)
-        .await
-        .map_err(Error::CreateDownloadDir)?;
-    Ok(download_dir)
+    block_in_place(|| {
+        let download_dir = mullvad_paths::cache_dir()?.join("mullvad-update");
+        log::trace!("Download directory: {download_dir:?}");
+        mullvad_paths::create_dir_if_not_exists(&download_dir).map_err(Error::CreateDownloadDir)?;
+        Ok(download_dir)
+    })
 }
 
 /// Remove the download directory
-pub async fn clear_download_dir() -> Result<PathBuf> {
-    let download_dir = mullvad_paths::get_cache_dir()?.join("mullvad-update");
+pub async fn clear_download_dir() -> Result<()> {
+    let download_dir = block_in_place(mullvad_paths::cache_dir)?.join("mullvad-update");
     log::info!("Cleaning up download directory: {}", download_dir.display());
     match fs::remove_dir_all(&download_dir).await {
-        Ok(()) => Ok(download_dir),
-        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(download_dir),
-        Err(err) => Err(Error::CreateDownloadDir(err)),
+        Ok(()) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(Error::RemoveDownloadDir(err)),
     }
 }
 

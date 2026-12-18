@@ -360,6 +360,7 @@ mod windows {
         }
 
         if !destination_settings_dir.exists() {
+            // TODO: create_dir_all is risky
             fs::create_dir_all(destination_settings_dir)
                 .await
                 .map_err(Error::Io)?;
