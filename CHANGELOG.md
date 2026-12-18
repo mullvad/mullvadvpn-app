@@ -55,6 +55,7 @@ Line wrap the file at 100 chars.                                              Th
 - Prevent local DNS resolver from hitting file descriptor limit when hundreds of DNS queries are
   in-flight. This could cause several other issues like firewall state failing.
 - Fix split tunneling corrupting fragmented IPv4 TCP and UDP packets.
+- Fix packets being dropped soon after processes had been started when split tunneling was enabled.
 
 ### Security
 - Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
