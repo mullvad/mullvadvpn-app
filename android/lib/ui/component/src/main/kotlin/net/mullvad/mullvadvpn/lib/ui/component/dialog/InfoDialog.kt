@@ -96,7 +96,7 @@ fun InfoDialog(
                     Icon(
                         modifier = Modifier.fillMaxWidth().height(Dimens.dialogIconHeight),
                         imageVector = Icons.Rounded.Info,
-                        contentDescription = "",
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurface,
                     )
                 }

@@ -32,6 +32,8 @@ private fun PreviewNotificationBannerTv() {
             onClickDismissAndroid16UpgradeWarning = {},
             onClickShowMultihopMigrationWizard = {},
             onClickDismissMigrateMultihopWarning = {},
+            onClickLearnMoreAboutPrivacy = {},
+            onClickDismissOnboardingComplete = {},
         )
     }
 }
@@ -52,6 +54,8 @@ fun NotificationBannerTv(
     onClickDismissAndroid16UpgradeWarning: () -> Unit,
     onClickShowMultihopMigrationWizard: (MultihopMigrationData) -> Unit,
     onClickDismissMigrateMultihopWarning: () -> Unit,
+    onClickLearnMoreAboutPrivacy: () -> Unit,
+    onClickDismissOnboardingComplete: () -> Unit,
 ) {
     AnimatedNotificationBanner(
         modifier = modifier,
@@ -79,5 +83,7 @@ fun NotificationBannerTv(
         onClickDismissAndroid16UpgradeWarning = onClickDismissAndroid16UpgradeWarning,
         onClickShowMultihopMigrationWizard = onClickShowMultihopMigrationWizard,
         onClickDismissMigrateMultihopWarning = onClickDismissMigrateMultihopWarning,
+        onClickLearnMoreAboutPrivacy = onClickLearnMoreAboutPrivacy,
+        onClickDismissOnboardingComplete = onClickDismissOnboardingComplete,
     )
 }
