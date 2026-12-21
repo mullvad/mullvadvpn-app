@@ -36,7 +36,7 @@ enum AppStorageKey: String {
     case migratedSettingsState
 }
 
-public final class AppPreferences: AppPreferencesDataSource, @unchecked Sendable {
+public final class AppPreferences: AppPreferencesDataSource {
     @PrimitiveStorage(key: AppStorageKey.hasDoneFirstTimeLaunch.rawValue, container: .standard)
     public var hasDoneFirstTimeLaunch: Bool = false
 
