@@ -150,6 +150,7 @@ const SLEEP_CYCLE_RESET_THRESHOLD: Duration = Duration::from_secs(120);
 
 /// Callbacks from the tunnel adapter to Swift.
 pub trait TunnelCallbackHandler: Send + Sync + 'static {
+    fn on_transport_selected(&self, transport: &Transport);
     fn on_connected(&self);
     fn on_timeout(&self);
     fn on_error(&self, error: TunnelError);
@@ -422,7 +423,7 @@ impl IosTunnelAdapter {
         callback: &dyn TunnelCallbackHandler,
         rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
     ) -> Result<(), TunnelError> {
-        let Some(mut connection) = Self::connect(params, udp, rx).await? else {
+        let Some(mut connection) = Self::connect(params, udp, rx, callback).await? else {
             return Ok(());
         };
         let result = connection.run(rx, callback).await;
@@ -439,6 +440,7 @@ impl IosTunnelAdapter {
     /// which is useful in testing.
     async fn select_transport<T>(
         params: &TunnelParameters,
+        callback: &dyn TunnelCallbackHandler,
         command: impl AsyncFnOnce(RunningObfuscation) -> T,
     ) -> Result<(T, Selected), TunnelError> {
         let transports = transport_settings(params).map_err(TunnelError::ObfuscationProxyError)?;
@@ -465,6 +467,7 @@ impl IosTunnelAdapter {
         // While the multiplexer is picking a transport, we need to drive a connection concurrently through it.
         let (command, multiplexer) = join!(command_output, multiplexer_output);
         let selected = multiplexer?;
+        callback.on_transport_selected(&selected.config);
         Ok((command, selected))
     }
 
@@ -474,6 +477,7 @@ impl IosTunnelAdapter {
         params: TunnelParameters,
         udp: BoundUdpTransports,
         rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
+        callback: &dyn TunnelCallbackHandler,
     ) -> Result<Option<ActiveConnection>, TunnelError> {
         let params = Arc::new(params);
 
@@ -854,6 +858,8 @@ mod tests {
         fn on_error(&self, error: TunnelError) {
             self.errors.lock().unwrap().push(error);
         }
+
+        fn on_transport_selected(&self, _transport: &Transport) {}
     }
 
     fn callback() -> (Arc<CountingCallback>, Arc<dyn TunnelCallbackHandler>) {
