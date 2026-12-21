@@ -28,6 +28,10 @@ public enum Scope: Sendable {
 public final class Container {
     public static let main = Container()
 
+    /// Prefer `Container.main` in app code. Separate instances are useful in tests,
+    /// where cached singletons and overrides must not leak between test cases.
+    public init() {}
+
     // Recursive, because a recipe usually resolves its own dependencies.
     private let lock = NSRecursiveLock()
     private var overrides: [RecipeKey: Any] = [:]
@@ -103,9 +107,7 @@ public final class Container {
     }
 
     private func locked<T>(_ body: () -> T) -> T {
-        lock.lock()
-        defer { lock.unlock() }
-        return body()
+        lock.withLock(body)
     }
 }
 

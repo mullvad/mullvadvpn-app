@@ -15,7 +15,7 @@ import Foundation
 /// Usage:
 ///
 ///     extension RuntimeContext {
-///         static let preview = RuntimeContext("preview") {
+///         static let preview = RuntimeContext {
 ///             ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
 ///         }
 ///     }

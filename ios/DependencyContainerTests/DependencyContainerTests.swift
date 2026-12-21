@@ -1,30 +1,32 @@
-//// This Source Code Form is subject to the terms of the GPLv3 License.
-//// You can obtain a copy of the license at https://www.gnu.org/licenses/gpl-3.0.en.html.
-////
-//// This file incorporates work covered by the following copyright and
-//// permission notice:
-////
-////   Copyright (c) Mullvad VPN AB. All rights reserved.
-////
-//// SPDX-License-Identifier: GPL-3.0-only
+// This Source Code Form is subject to the terms of the GPLv3 License.
+// You can obtain a copy of the license at https://www.gnu.org/licenses/gpl-3.0.en.html.
+//
+// This file incorporates work covered by the following copyright and
+// permission notice:
+//
+//   Copyright (c) Mullvad VPN AB. All rights reserved.
+//
+// SPDX-License-Identifier: GPL-3.0-only
 
 import DependencyContainer
 import Foundation
 import Testing
-import Synchronization
 
 struct DependencyContainerTests {
+    // Swift Testing runs tests in parallel, so each test gets its own container
+    // instead of sharing (and overriding recipes on) `Container.main`.
+    let container = Container()
 
     @Test func singletonsAreReused() {
-        let first = Container.main.singletonService()
-        let second = Container.main.singletonService()
+        let first = container.singletonService()
+        let second = container.singletonService()
 
         #expect(first.id == second.id)
     }
 
     @Test func uniquesAreUnique() {
-        let first = Container.main.interactor()
-        let second = Container.main.interactor()
+        let first = container.interactor()
+        let second = container.interactor()
 
         #expect(first !== second)
     }
@@ -32,25 +34,25 @@ struct DependencyContainerTests {
     @Test func sharedsAreRebuildAfterLastRelease() {
         var firstId: String!
         do {
-            let first = Container.main.sharedService()
-            let second = Container.main.sharedService()
+            let first = container.sharedService()
+            let second = container.sharedService()
             firstId = first.id
             let secondId = second.id
 
             #expect(firstId == secondId)
         }
-        let third = Container.main.sharedService()
+        let third = container.sharedService()
 
         #expect(firstId != third.id)
     }
 
     @Test func overridesWork() {
-        let firstId = Container.main.singletonService().id
+        let firstId = container.singletonService().id
         let mockId = UUID().uuidString
-        Container.main.singletonService.override {
+        container.singletonService.override {
             MockService(id: mockId)
         }
-        let secondId = Container.main.singletonService().id
+        let secondId = container.singletonService().id
 
         #expect(secondId == mockId)
         #expect(secondId != firstId)
@@ -58,8 +60,8 @@ struct DependencyContainerTests {
 
     // This is not really a feature, but expected behavior.
     @Test func sharedStructsActLikeUnique() {
-        let first = Container.main.sharedStructService()
-        let second = Container.main.sharedStructService()
+        let first = container.sharedStructService()
+        let second = container.sharedStructService()
 
         #expect(first.id != second.id)
     }
