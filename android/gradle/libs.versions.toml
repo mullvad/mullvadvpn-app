@@ -12,7 +12,7 @@ android-gradle-aapt = "16666295"
 android-gradle-plugin = "9.5.3"
 # Other
 android-billingclient = "9.1.0"
-androidx-activitycompose = "1.13.0"
+androidx-activitycompose = "1.13.1"
 androidx-appcompat = "1.8.0"
 androidx-core = "1.19.1"
 androidx-coresplashscreen = "1.2.0"
