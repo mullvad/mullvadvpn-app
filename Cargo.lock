@@ -3617,6 +3617,7 @@ dependencies = [
  "talpid-error",
  "talpid-logging",
  "talpid-platform-metadata",
+ "tempfile",
  "thiserror 2.0.19",
  "tokio",
  "tracing-subscriber",

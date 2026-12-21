@@ -840,4 +840,21 @@ mod tests {
             }
         }
     }
+
+    /// Rotated logs (`daemon.log.1`) are included before the more recent contents of `daemon.log`.
+    #[tokio::test]
+    async fn includes_rotated_logs() {
+        let dir = tempfile::tempdir().unwrap();
+        let log_path = dir.path().join("daemon.log");
+        fs::write(&log_path, "new\n").await.unwrap();
+        fs::write(dir.path().join("daemon.log.1"), "old\n")
+            .await
+            .unwrap();
+
+        let mut report = ProblemReport::new(vec![]).await;
+        report.add_log(&log_path).await;
+
+        let (_, content) = &report.logs[0];
+        assert_eq!(content, "old\nnew\n");
+    }
 }
