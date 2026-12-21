@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 
-import { colors } from '../lib/foundations';
+import { colors, Radius, spacings } from '../lib/foundations';
 import { normalText } from './common-styles';
 import FormattableTextInput from './FormattableTextInput';
 
@@ -21,4 +21,13 @@ export const StyledInput = styled(FormattableTextInput)(normalText, {
 
 export const StyledEmptyResponse = styled.span({
   height: '18px',
+});
+
+export const StyledAccountNumberMessageContainer = styled.div({
+  flex: 1,
+  backgroundColor: colors.darkerBlue10Alpha80,
+  borderRadius: Radius.radius12,
+  padding: spacings.medium,
+  marginLeft: `calc(-1 * ${spacings.small})`,
+  marginRight: `calc(-1 * ${spacings.small})`,
 });
