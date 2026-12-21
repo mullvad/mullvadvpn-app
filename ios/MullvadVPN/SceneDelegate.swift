@@ -88,11 +88,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
             apiProxy: Container.main.apiProxy(),
             devicesProxy: Container.main.devicesProxy(),
             accountsProxy: Container.main.accountsProxy(),
-            outgoingConnectionService: OutgoingConnectionService(
-                outgoingConnectionProxy: OutgoingConnectionProxy(
-                    apiContext: Container.main.apiContext()
-                )
-            ),
+            outgoingConnectionService: Container.main.outgoingConnectionService(),
             appPreferences: Container.main.appPreferences(),
             accessMethodRepository: Container.main.accessMethodRepository(),
             ipOverrideRepository: Container.main.ipOverrideRepository(),

@@ -144,14 +144,12 @@ extension Container {
                 relayCache: self.ipOverrideWrapper()
             )
             let tunnelSettings = (try? self.settingsManager().readSettings()) ?? LatestTunnelSettings()
-            let tunnelSettingsListener = TunnelSettingsListener()
-            let tunnelSettingsUpdater = SettingsUpdater(listener: tunnelSettingsListener)
 
             let shadowsocksLoader = ShadowsocksLoader(
                 cache: self.shadowsocksCache(),
                 relaySelector: shadowsocksRelaySelector,
                 tunnelSettings: tunnelSettings,
-                settingsUpdater: tunnelSettingsUpdater
+                settingsUpdater: self.tunnelSettingsUpdater()
             )
             return ApiContext(
                 host: REST.defaultAPIHostname,
@@ -166,6 +164,47 @@ extension Container {
                 accessMethodChangeListeners: [
                     self.accessMethodRepository(), ShadowsocksCacheCleaner(cache: self.shadowsocksCache()),
                 ]
+            )
+        }
+    }
+
+    /// Fired by `AppDelegate` whenever `TunnelManager` reports new tunnel settings.
+    var tunnelSettingsListener: Recipe<TunnelSettingsListener> {
+        singleton { TunnelSettingsListener() }
+    }
+
+    var tunnelSettingsUpdater: Recipe<SettingsUpdater> {
+        singleton { SettingsUpdater(listener: self.tunnelSettingsListener()) }
+    }
+
+    /// Forwards access method changes made in the UI to the Rust API context.
+    /// Must be resolved and kept alive for the lifetime of the app.
+    var accessMethodReceiver: Recipe<MullvadAccessMethodReceiver> {
+        singleton {
+            let repository = self.accessMethodRepository()
+            return MullvadAccessMethodReceiver(
+                apiContext: self.apiContext(),
+                validShadowsocksCiphers: repository.shadowsocksCiphers,
+                accessMethodsDataSource: repository.accessMethodsPublisher,
+                requestDataSource: repository.requestAccessMethodPublisher
+            )
+        }
+    }
+
+    var addressCacheUpdateScheduler: Recipe<AddressCacheUpdateScheduler> {
+        singleton {
+            AddressCacheUpdateScheduler(
+                backgroundTaskProvider: self.backgroundTaskProvider(),
+                apiProxy: self.apiProxy(),
+                apiContext: self.apiContext()
+            )
+        }
+    }
+
+    var outgoingConnectionService: Recipe<OutgoingConnectionServiceHandling> {
+        singleton {
+            OutgoingConnectionService(
+                outgoingConnectionProxy: OutgoingConnectionProxy(apiContext: self.apiContext())
             )
         }
     }

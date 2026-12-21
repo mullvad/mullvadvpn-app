@@ -30,12 +30,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     private let operationQueue = AsyncOperationQueue.makeSerial()
 
-    private var tunnelStore: TunnelStore?
-    private var addressCacheUpdateScheduler: AddressCacheUpdateScheduler!
     private var settingsObserver: TunnelBlockObserver!
     private var migrationManager: MigrationManager!
-    private var shadowsocksLoader: ShadowsocksLoader!
-    private var shadowsocksCacheCleaner: ShadowsocksCacheCleaner!
+    private var accessMethodReceiver: MullvadAccessMethodReceiver!
     private var appResetManager: AppResetManager!
     private var migratedSettingsUpdater: MigratedSettingsUpdater!
     private var notificationSettingsUpdater: NotificationSettingsUpdater!
@@ -46,6 +43,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
     private var tunnelManager: TunnelManager {
         Container.main.tunnelManager()
+    }
+    private var tunnelStore: TunnelStore {
+        Container.main.tunnelStore()
+    }
+    private var addressCacheUpdateScheduler: AddressCacheUpdateScheduler {
+        Container.main.addressCacheUpdateScheduler()
     }
     private var proxyFactory: ProxyFactoryProtocol {
         Container.main.proxyFactory()
@@ -148,40 +151,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
             }
         }
 
-        let ipOverrideWrapper = IPOverrideWrapper(
-            relayCache: RelayCache(cacheDirectory: containerURL),
-            ipOverrideRepository: ipOverrideRepository
-        )
-
-        let tunnelSettingsListener = TunnelSettingsListener()
-        let tunnelSettingsUpdater = SettingsUpdater(listener: tunnelSettingsListener)
+        let tunnelSettingsListener = Container.main.tunnelSettingsListener()
 
         notificationSettingsUpdater = NotificationSettingsUpdater(listener: notificationSettingsListener)
         migratedSettingsUpdater = MigratedSettingsUpdater(listener: migratedSettingsListener)
 
-        let shadowsocksCache = ShadowsocksConfigurationCache(cacheDirectory: containerURL)
-        let shadowsocksRelaySelector = ShadowsocksRelaySelector(
-            relayCache: ipOverrideWrapper
-        )
-
         let tunnelSettings = (try? settingsManager.readSettings()) ?? LatestTunnelSettings()
 
-        shadowsocksLoader = ShadowsocksLoader(
-            cache: shadowsocksCache,
-            relaySelector: shadowsocksRelaySelector,
-            tunnelSettings: tunnelSettings,
-            settingsUpdater: tunnelSettingsUpdater
-        )
-
-        shadowsocksCacheCleaner = ShadowsocksCacheCleaner(cache: shadowsocksCache)
-
-        let backgroundTaskProvider = BackgroundTaskProvider(
-            backgroundTimeRemaining: application.backgroundTimeRemaining,
-            application: application
-        )
-
-        let store = TunnelStore(application: backgroundTaskProvider)
-        tunnelStore = store
+        // Keeps the Rust API context in sync with access method changes made in the UI.
+        accessMethodReceiver = Container.main.accessMethodReceiver()
 
         settingsObserver = TunnelBlockObserver(
             didLoadConfiguration: { tunnelManager in
@@ -194,7 +172,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
             didUpdateTunnelSettings: { _, settings in
                 tunnelSettingsListener.onNewSettings?(settings)
             })
-        Container.main.tunnelManager().addObserver(settingsObserver)
+        tunnelManager.addObserver(settingsObserver)
 
         #if NEVER_IN_PRODUCTION
             await tunnelManager.setOnInAppLogHandler { [weak self] entries in
@@ -215,16 +193,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
             relaySelector: relaySelector
         )
 
-        addressCacheUpdateScheduler = AddressCacheUpdateScheduler(
-            backgroundTaskProvider: backgroundTaskProvider,
-            apiProxy: apiProxy,
-            apiContext: apiContext
-        )
-
         registerBackgroundTasks()
         setupNotifications(
             tunnelSettings: tunnelSettings,
-            tunnelSettingsUpdater: tunnelSettingsUpdater,
+            tunnelSettingsUpdater: Container.main.tunnelSettingsUpdater(),
             manager: tunnelManager
         )
         addApplicationNotifications(application: application)
@@ -240,18 +212,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         DispatchQueue.global(qos: .userInitiated).async {
             _ = LocationNode(name: "", code: "")
         }
-    }
-
-    func makeApiTransportMonitor(store: TunnelStore) -> APITransportMonitor {
-        let apiRequestFactory = MullvadApiRequestFactory(
-            apiContext: Container.main.apiContext(),
-            encoder: REST.Coding.makeJSONEncoder()
-        )
-        return APITransportMonitor(
-            tunnelManager: Container.main.tunnelManager(),
-            tunnelStore: store,
-            requestFactory: apiRequestFactory
-        )
     }
 
     private func setUpSimulatorHost(
@@ -544,7 +504,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
 
     private func doLoadTunnelStore() async {
         do {
-            guard let tunnelStore else { throw POSIXError(.ENOSR) }
             try await tunnelStore.loadPersistentTunnels()
         } catch {
             logger.error(
