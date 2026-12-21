@@ -39,6 +39,8 @@ Line wrap the file at 100 chars.                                              Th
 - Remove dependency on `libdbus` by replacing `dbus-rs` with `zbus`.
 
 ### Fixed
+- Fix multihop with automatic entry location failing when the closest valid entry relay is also
+  selected as the exit relay.
 - Fix QUIC obfuscation losing the connection when the path MTU shrinks during a transfer.
 - Fix system-service startup being blocked by resolving the domain fronting access method.
 
