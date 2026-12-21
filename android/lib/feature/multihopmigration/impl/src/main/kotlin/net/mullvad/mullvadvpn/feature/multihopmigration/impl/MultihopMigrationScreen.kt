@@ -454,7 +454,7 @@ private fun MultihopMigrationPage(title: String, content: @Composable ColumnScop
         Icon(
             modifier = Modifier.fillMaxWidth().height(Dimens.dialogIconHeight),
             imageVector = Icons.Rounded.Info,
-            contentDescription = "",
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurface,
         )
         Spacer(modifier = Modifier.height(Dimens.cellVerticalSpacing))

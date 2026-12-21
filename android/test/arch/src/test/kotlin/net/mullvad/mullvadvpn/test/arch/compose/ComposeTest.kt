@@ -17,6 +17,14 @@ class ComposeTest {
     fun `ensure all composables do not refer to state as uiState`() =
         allAppComposeFunctions().assertFalse { it.hasParameter { it.name == "uiState" } }
 
+    // Decorative image should set content description to null rather than an empty string. See:
+    // https://developer.android.com/develop/ui/compose/accessibility/api-defaults#graphic-elements
+    @Test
+    fun `ensure content description is not empty`() =
+        Konsist.scopeFromProduction().files.assertFalse {
+            it.text.contains("contentDescription = \"\"")
+        }
+
     private fun allAppComposeFunctions() =
         Konsist.scopeFromProduction().functions().withAllAnnotationsOf(Composable::class)
 }
