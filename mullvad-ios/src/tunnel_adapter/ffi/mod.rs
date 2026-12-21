@@ -9,6 +9,7 @@
 use std::sync::Arc;
 
 use ipnetwork::IpNetwork;
+use tunnel_obfuscation::multiplexer::Transport;
 
 use crate::type_bridges::{UniIpv4Addr, UniIpv6Addr, UniSocketAddr};
 
@@ -135,6 +136,8 @@ impl std::error::Error for GotaTunFfiError {}
 /// except `on_timeout`, which may fire after `on_connected` if connectivity drops.
 #[uniffi::export(callback_interface)]
 pub trait GotaTunCallback: Send + Sync + 'static {
+    /// The tunnel can successfully connect using this transport.
+    fn on_transport_selected(&self, transport: GotaTunTransport);
     /// The tunnel is connected and traffic flows.
     fn on_connected(&self);
     /// The pinger timed out.
@@ -174,6 +177,11 @@ impl TunnelCallbackHandler for CallbackBridge {
             _ => GotaTunFfiError::Internal(format!("{error}")),
         };
         self.0.on_error(mapped_error);
+    }
+
+    fn on_transport_selected(&self, transport: &Transport) {
+        self.0
+            .on_transport_selected(GotaTunTransport::from(transport));
     }
 }
 

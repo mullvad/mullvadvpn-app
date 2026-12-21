@@ -123,6 +123,9 @@ private final class CallbackProxy: GotaTunCallback {
         self.handler = handler
     }
 
+    func onTransportSelected(transport: GotaTunTransport) {
+    }
+
     func onConnected() {
         handler.onConnected()
     }
