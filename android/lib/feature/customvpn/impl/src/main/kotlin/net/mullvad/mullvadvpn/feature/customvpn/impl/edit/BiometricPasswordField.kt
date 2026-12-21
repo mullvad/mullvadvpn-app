@@ -10,7 +10,6 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.compose.rememberAuthenticationLauncher
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -65,61 +64,58 @@ fun BiometricPasswordField(
 
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { passwordVisible = false }
 
-    Column(modifier = modifier) {
-        SecureTextField(
-            state = state,
-            modifier = modifier,
-            enabled = enabled,
-            textStyle = textStyle,
-            label = label,
-            placeholder = placeholder,
-            isError = isError,
-            colors = colors,
-            textObfuscationMode =
-                if (passwordVisible) TextObfuscationMode.Visible
-                else TextObfuscationMode.RevealLastTyped,
-            keyboardOptions = keyboardOptions,
-            supportingText = supportingText,
-            trailingIcon = {
-                val icon =
-                    if (passwordVisible) {
-                        Icons.Outlined.VisibilityOff
-                    } else {
-                        Icons.Outlined.Visibility
-                    }
-                val description =
-                    if (passwordVisible) stringResource(R.string.hide_text)
-                    else stringResource(R.string.show_text)
-
-                IconButton(
-                    onClick = {
-                        if (passwordVisible) {
-                            passwordVisible = false
-                        } else if (canAuthenticate(context)) {
-                            authLauncher.launch(
-                                biometricRequest(
-                                    title = authTitle,
-                                    authFallbacks =
-                                        arrayOf(
-                                            AuthenticationRequest.Biometric.Fallback
-                                                .DeviceCredential,
-                                        ),
-                                ) {
-                                    setSubtitle(authSubtitle)
-                                },
-                            )
-                        } else {
-                            // Note: If canAuthenticate returns false we default to letting the user
-                            // see the password.
-                            passwordVisible = true
-                        }
-                    },
-                ) {
-                    Icon(imageVector = icon, contentDescription = description)
+    SecureTextField(
+        modifier = modifier,
+        state = state,
+        enabled = enabled,
+        textStyle = textStyle,
+        label = label,
+        placeholder = placeholder,
+        isError = isError,
+        colors = colors,
+        textObfuscationMode =
+            if (passwordVisible) TextObfuscationMode.Visible
+            else TextObfuscationMode.RevealLastTyped,
+        keyboardOptions = keyboardOptions,
+        supportingText = supportingText,
+        trailingIcon = {
+            val icon =
+                if (passwordVisible) {
+                    Icons.Outlined.VisibilityOff
+                } else {
+                    Icons.Outlined.Visibility
                 }
-            },
-        )
-    }
+            val description =
+                if (passwordVisible) stringResource(R.string.hide_text)
+                else stringResource(R.string.show_text)
+
+            IconButton(
+                onClick = {
+                    if (passwordVisible) {
+                        passwordVisible = false
+                    } else if (canAuthenticate(context)) {
+                        authLauncher.launch(
+                            biometricRequest(
+                                title = authTitle,
+                                authFallbacks =
+                                    arrayOf(
+                                        AuthenticationRequest.Biometric.Fallback.DeviceCredential,
+                                    ),
+                            ) {
+                                setSubtitle(authSubtitle)
+                            },
+                        )
+                    } else {
+                        // Note: If canAuthenticate returns false we default to letting the user
+                        // see the password.
+                        passwordVisible = true
+                    }
+                },
+            ) {
+                Icon(imageVector = icon, contentDescription = description)
+            }
+        },
+    )
 }
 
 private fun canAuthenticate(context: Context): Boolean {
