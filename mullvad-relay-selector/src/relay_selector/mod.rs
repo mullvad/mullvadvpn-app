@@ -321,6 +321,7 @@ fn select_from_multihop_partitions(
             .entries
             .matches
             .iter()
+            .filter(|e| e.hostname != exit.hostname)
             .map(|e| RelayWithDistance::new_with_distance_from(e.clone(), &exit.location))
             .collect();
         candidates.sort_unstable_by(|a, b| a.distance.total_cmp(&b.distance));
@@ -330,7 +331,7 @@ fn select_from_multihop_partitions(
             .take_while(|r| r.distance <= min_distance)
             .map(|r| r.relay)
             .collect();
-        helpers::pick_random_relay_excluding(&closest, exit)
+        helpers::pick_random_relay(&closest)
             .ok_or_else(|| Error::NoRelayEntry(partitions.entries.get_all_blocking_reasons()))?
             .clone()
     } else {
