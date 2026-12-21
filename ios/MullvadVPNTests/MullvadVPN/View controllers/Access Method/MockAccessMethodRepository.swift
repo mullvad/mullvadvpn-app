@@ -26,6 +26,10 @@ final class MockAccessMethodRepository: AccessMethodRepositoryProtocol, @uncheck
             .eraseToAnyPublisher()
     }
 
+    var requestAccessMethodPublisher: AnyPublisher<PersistentAccessMethod, Never> {
+        Empty().eraseToAnyPublisher()
+    }
+
     init(accessMethods: [PersistentAccessMethod] = AccessMethodRepositoryStub.stub.fetchAll()) {
         stub = AccessMethodRepositoryStub(accessMethods: accessMethods)
     }

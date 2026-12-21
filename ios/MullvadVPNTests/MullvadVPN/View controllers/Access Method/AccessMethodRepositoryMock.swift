@@ -31,6 +31,10 @@ final class AccessMethodRepositoryMock: AccessMethodRepositoryProtocol, @uncheck
         currentAccessMethodSubject.eraseToAnyPublisher()
     }
 
+    var requestAccessMethodPublisher: AnyPublisher<PersistentAccessMethod, Never> {
+        Empty().eraseToAnyPublisher()
+    }
+
     private(set) var requestedAccessMethod: PersistentAccessMethod?
     private(set) var savedAccessMethod: PersistentAccessMethod?
     private(set) var savedNotifyingAPI: Bool?

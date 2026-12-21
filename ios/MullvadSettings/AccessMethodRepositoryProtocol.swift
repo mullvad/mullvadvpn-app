@@ -36,6 +36,9 @@ public protocol AccessMethodRepositoryProtocol: AccessMethodRepositoryDataSource
     /// Publisher that propagates a snapshot of last reachable access method upon modifications.
     var currentAccessMethodPublisher: AnyPublisher<PersistentAccessMethod, Never> { get }
 
+    /// Publisher that propagates access methods requested via `requestAccessMethod(_:)`.
+    var requestAccessMethodPublisher: AnyPublisher<PersistentAccessMethod, Never> { get }
+
     /// Add new access method.
     /// - Parameter method: persistent access method model.
     func save(_ method: PersistentAccessMethod, notifyingAPI: Bool)
