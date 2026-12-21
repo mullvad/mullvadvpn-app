@@ -105,7 +105,7 @@ class OutOfTimeViewModelTest {
             viewModel.uiSideEffect.test {
                 viewModel.onSitePaymentClick()
                 val action = awaitItem()
-                assertIs<OutOfTimeViewModel.UiSideEffect.OpenAccountView>(action)
+                assertIs<UiSideEffect.OpenAccountView>(action)
                 assertEquals(mockToken, action.token)
             }
         }
@@ -134,7 +134,7 @@ class OutOfTimeViewModelTest {
             viewModel.uiSideEffect.test {
                 outOfTimeFlow.value = false
                 val action = awaitItem()
-                assertIs<OutOfTimeViewModel.UiSideEffect.OpenConnectScreen>(action)
+                assertIs<UiSideEffect.OpenConnectScreen>(action)
             }
         }
 

@@ -28,9 +28,16 @@ class ViewModelTest {
 
     @Test
     fun `ensure public functions have no return type`() =
-        allViewModels().functions().withPublicOrDefaultModifier().assertFalse { function ->
-            function.hasReturnType()
-        }
+        allViewModels()
+            .functions()
+            .withPublicOrDefaultModifier()
+            .filter {
+                // Filter out assisted inject factories
+                it.containingDeclaration.toString() != "Factory"
+            }
+            .assertFalse { function ->
+                function.hasReturnType()
+            }
 
     private fun allViewModels() =
         Konsist.scopeFromProject().classes().withAllParentsOf(ViewModel::class)
