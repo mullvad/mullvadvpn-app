@@ -56,14 +56,16 @@ class BillingPaymentRepository(
 
         val productIdToPaymentStatus =
             purchases.purchasesList
-                .filter { it.products.isNotEmpty() }
+                .filter { it.productsList.isNotEmpty() }
                 .filter {
                     // Filter out purchases that are saved as successful. If they are returned from
                     // the billing library, it means that the play services cache is not updated,
                     // and we should trust the response from the api.
                     it.purchaseToken != userPreferenceRepository.latestSuccessfulPurchase()
                 }
-                .associate { it.products.first() to it.purchaseState.toPaymentStatus() }
+                .associate {
+                    it.productsList.first().productId to it.purchaseState.toPaymentStatus()
+                }
         emit(
             billingRepository
                 .queryProducts(listOf(ProductIds.OneMonth, ProductIds.ThreeMonths))
@@ -144,7 +146,11 @@ class BillingPaymentRepository(
                             return@flow
                         }
                 if (purchase.purchaseState == Purchase.PurchaseState.PENDING) {
-                    emit(PurchaseResult.Completed.Pending(ProductId(purchase.products.first())))
+                    emit(
+                        PurchaseResult.Completed.Pending(
+                            ProductId(purchase.productsList.first().productId),
+                        ),
+                    )
                 } else {
                     emit(PurchaseResult.VerificationStarted)
                     emit(
@@ -214,7 +220,7 @@ class BillingPaymentRepository(
     private suspend fun verifyPurchase(
         purchase: Purchase,
     ): Either<PlayPurchaseVerifyError, ProductId> = either {
-        ensure(purchase.products.isNotEmpty()) {
+        ensure(purchase.productsList.isNotEmpty()) {
             Logger.e("Purchase has no products")
             PlayPurchaseVerifyError.NoProducts
         }
@@ -229,7 +235,7 @@ class BillingPaymentRepository(
         playPurchaseRepository
             .verifyPlayPurchase(
                 PlayPurchase(
-                    productId = purchase.products.first(),
+                    productId = purchase.productsList.first().productId,
                     purchaseToken = PlayPurchasePaymentToken(purchase.purchaseToken),
                 ),
             )
@@ -241,5 +247,5 @@ class BillingPaymentRepository(
                 "Failed to verify purchase token ending with ${purchase.purchaseToken.takeLast(2)}",
             )
         }
-        .map { ProductId(purchase.products.first()) }
+        .map { ProductId(purchase.productsList.first().productId) }
 }

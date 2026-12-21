@@ -297,6 +297,8 @@ class BillingPaymentRepositoryTest {
         runTest {
             // Arrange
             val mockProductId = ProductId("MOCK")
+            val mockProduct: Purchase.Product = mockk()
+            every { mockProduct.productId } returns mockProductId.value
             val mockProductDetailsResult = mockk<ProductDetailsResult>()
             val mockProductDetails: ProductDetails = mockk()
             every { mockProductDetails.productId } returns mockProductId.value
@@ -311,7 +313,7 @@ class BillingPaymentRepositoryTest {
             val mockAccountIdentifiers: AccountIdentifiers = mockk()
             every { mockBillingPurchase.purchaseState } returns Purchase.PurchaseState.PURCHASED
             every { mockBillingResult.responseCode } returns BillingResponseCode.OK
-            every { mockBillingPurchase.products } returns listOf(mockProductId.value)
+            every { mockBillingPurchase.productsList } returns listOf(mockProduct)
             every { mockBillingPurchase.purchaseToken } returns mockPurchaseToken
             every { mockBillingPurchase.accountIdentifiers } returns mockAccountIdentifiers
             every { mockAccountIdentifiers.obfuscatedAccountId } returns "Something"
@@ -344,6 +346,8 @@ class BillingPaymentRepositoryTest {
     fun `purchaseProduct success should emit all events leading up to success`() = runTest {
         // Arrange
         val mockProductId = ProductId("MOCK")
+        val mockProduct: Purchase.Product = mockk()
+        every { mockProduct.productId } returns mockProductId.value
         val mockProductDetailsResult = mockk<ProductDetailsResult>()
         val mockProductDetails: ProductDetails = mockk()
         every { mockProductDetails.productId } returns mockProductId.value
@@ -357,7 +361,7 @@ class BillingPaymentRepositoryTest {
         val mockAccountIdentifiers: AccountIdentifiers = mockk()
         every { mockBillingPurchase.purchaseState } returns Purchase.PurchaseState.PURCHASED
         every { mockBillingResult.responseCode } returns BillingResponseCode.OK
-        every { mockBillingPurchase.products } returns listOf(mockProductId.value)
+        every { mockBillingPurchase.productsList } returns listOf(mockProduct)
         every { mockBillingPurchase.purchaseToken } returns mockPurchaseToken
         every { mockBillingPurchase.accountIdentifiers } returns mockAccountIdentifiers
         every { mockAccountIdentifiers.obfuscatedAccountId } returns "Something"
@@ -393,6 +397,8 @@ class BillingPaymentRepositoryTest {
         runTest {
             // Arrange
             val mockProductId = ProductId("MOCK")
+            val mockProduct: Purchase.Product = mockk()
+            every { mockProduct.productId } returns mockProductId.value
             val mockProductDetailsResult = mockk<ProductDetailsResult>()
             val mockProductDetails: ProductDetails = mockk()
             every { mockProductDetails.productId } returns mockProductId.value
@@ -404,7 +410,7 @@ class BillingPaymentRepositoryTest {
             val mockBillingPurchase: Purchase = mockk()
             val mockBillingResult: BillingResult = mockk()
             every { mockBillingPurchase.purchaseState } returns Purchase.PurchaseState.PENDING
-            every { mockBillingPurchase.products } returns listOf("MOCK")
+            every { mockBillingPurchase.productsList } returns listOf(mockProduct)
             every { mockBillingResult.responseCode } returns BillingResponseCode.OK
             coEvery {
                 mockBillingRepository.startPurchaseFlow(
@@ -433,13 +439,15 @@ class BillingPaymentRepositoryTest {
         runTest {
             // Arrange
             val mockProductId = ProductId("MOCK")
+            val mockProduct: Purchase.Product = mockk()
+            every { mockProduct.productId } returns mockProductId.value
             val mockPurchaseToken = "TOKEN"
             val mockBillingPurchase: Purchase = mockk()
             val mockPurchasesResult: PurchasesResult = mockk()
             val mockProductDetailsResult: ProductDetailsResult = mockk()
             val mockBillingProduct: ProductDetails = mockk()
             every { mockBillingPurchase.purchaseState } returns Purchase.PurchaseState.PURCHASED
-            every { mockBillingPurchase.products } returns listOf(mockProductId.value)
+            every { mockBillingPurchase.productsList } returns listOf(mockProduct)
             every { mockBillingPurchase.purchaseToken } returns mockPurchaseToken
             every { mockBillingProduct.productId } returns mockProductId.value
             every { mockBillingProduct.oneTimePurchaseOfferDetails?.formattedPrice } returns "5.00€"
