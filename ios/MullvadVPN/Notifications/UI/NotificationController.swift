@@ -104,6 +104,7 @@ final class NotificationController: UIViewController {
         bannerView.addConstrainedSubviews([hc.view]) {
             hc.view.pinEdgesToSuperview()
         }
+        hc.view.backgroundColor = nil
         hc.didMove(toParent: self)
         self.notificationHostingController = hc
     }
