@@ -5,17 +5,28 @@ import android.graphics.drawable.Drawable
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,8 +43,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +60,7 @@ import net.mullvad.mullvadvpn.feature.splittunneling.impl.extensions.hasValidSiz
 import net.mullvad.mullvadvpn.feature.splittunneling.impl.extensions.isBelowMaxByteSize
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.compose.unlessIsDetail
+import net.mullvad.mullvadvpn.lib.common.util.openAppDetailsSettings
 import net.mullvad.mullvadvpn.lib.model.FeatureIndicator
 import net.mullvad.mullvadvpn.lib.model.PackageName
 import net.mullvad.mullvadvpn.lib.ui.component.ScaffoldWithSmallTopBar
@@ -83,6 +100,7 @@ private fun PreviewSplitTunnelingScreen(
             onBackClick = {},
             navigateToSearch = {},
             onResolveIcon = { null },
+            onClickSystemSettings = {},
         )
     }
 }
@@ -111,6 +129,7 @@ fun SharedTransitionScope.SplitTunneling(
         onIncludeAppClick = viewModel::onIncludeAppClick,
         onBackClick = dropUnlessResumed { navigator.goBack() },
         navigateToSearch = dropUnlessResumed { navigator.navigate(SearchSplitTunnelingNavKey) },
+        onClickSystemSettings = dropUnlessResumed { context.openAppDetailsSettings() },
         onResolveIcon = { packageName -> packageManager.getApplicationIconOrNull(packageName) },
     )
 }
@@ -125,6 +144,7 @@ fun SplitTunnelingScreen(
     onBackClick: () -> Unit,
     onResolveIcon: (PackageName) -> Drawable?,
     navigateToSearch: () -> Unit,
+    onClickSystemSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
@@ -139,7 +159,7 @@ fun SplitTunnelingScreen(
                 unlessIsDetail { NavigateBackIconButton(onNavigateBack = onBackClick) }
             }
         },
-        actions = { SearchButton(onClick = navigateToSearch, enabled = state.enabled()) },
+        actions = { SearchButton(onClick = navigateToSearch, enabled = state.searchEnabled()) },
     ) { contentModifier ->
         val lazyListState = rememberLazyListState()
         LazyColumn(
@@ -160,6 +180,7 @@ fun SplitTunnelingScreen(
                     spacer()
                     loading()
                 }
+
                 is Lc.Content -> {
                     enabledToggle(
                         enabled = state.value.enabled,
@@ -171,13 +192,22 @@ fun SplitTunnelingScreen(
                         onShowSystemAppsClick = onShowSystemAppsClick,
                         enabled = state.value.enabled,
                     )
-                    appList(
-                        state = state.value,
-                        focusManager = focusManager,
-                        onExcludeAppClick = onExcludeAppClick,
-                        onIncludeAppClick = onIncludeAppClick,
-                        onResolveIcon = onResolveIcon,
-                    )
+                    if (state.value.hasApps) {
+                        appList(
+                            state = state.value,
+                            focusManager = focusManager,
+                            onExcludeAppClick = onExcludeAppClick,
+                            onIncludeAppClick = onIncludeAppClick,
+                            onResolveIcon = onResolveIcon,
+                        )
+                    } else {
+                        headerItem(
+                            key = SplitTunnelingContentKey.INCLUDED_APPLICATIONS,
+                            textId = R.string.all_applications,
+                            enabled = true,
+                        )
+                        empty(onClick = onClickSystemSettings)
+                    }
                 }
             }
         }
@@ -214,6 +244,43 @@ private fun LazyListScope.description() {
 private fun LazyListScope.loading() {
     item(key = CommonContentKey.PROGRESS, contentType = ContentType.PROGRESS) {
         MullvadCircularProgressIndicatorLarge()
+    }
+}
+
+private fun LazyListScope.empty(onClick: () -> Unit) {
+    item(key = CommonContentKey.EMPTY, contentType = ContentType.EMPTY) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                Modifier.fillMaxWidth()
+                    .defaultMinSize(minHeight = EMPTY_ITEM_MIN_HEIGHT)
+                    .clickable(onClick = onClick),
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = stringResource(R.string.info),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.width(Dimens.smallPadding))
+            Text(
+                text =
+                    buildAnnotatedString {
+                        appendLine(stringResource(R.string.split_tunneling_empty_first_paragraph))
+                        withStyle(
+                            style =
+                                SpanStyle(
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textDecoration = TextDecoration.Underline,
+                                ),
+                        ) {
+                            append(stringResource(R.string.split_tunneling_empty_second_paragraph))
+                        }
+                    },
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -379,7 +446,9 @@ internal fun LazyListScope.systemAppsToggle(
 
 private fun LazyListScope.spacer() {
     item(contentType = ContentType.SPACER) {
-        Spacer(modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing))
+        Spacer(
+            modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing),
+        )
     }
 }
 
@@ -389,22 +458,22 @@ private fun Lc<Loading, SplitTunnelingUiState>.isModal(): Boolean =
         is Lc.Content -> value.isModal
     }
 
-private fun Lc<Loading, SplitTunnelingUiState>.enabled(): Boolean =
+private fun Lc<Loading, SplitTunnelingUiState>.searchEnabled(): Boolean =
     when (this) {
         is Lc.Loading -> false
-        is Lc.Content -> value.enabled
+        is Lc.Content -> value.enabled && value.hasApps
     }
 
 fun PackageManager.getApplicationIconOrNull(packageName: PackageName): Drawable? =
     try {
         getApplicationIcon(packageName.value)
-    } catch (e: PackageManager.NameNotFoundException) {
+    } catch (_: PackageManager.NameNotFoundException) {
         // Name not found is thrown if the application is not installed
         null
-    } catch (e: IllegalArgumentException) {
+    } catch (_: IllegalArgumentException) {
         // IllegalArgumentException is thrown if the application has an invalid icon
         null
-    } catch (e: OutOfMemoryError) {
+    } catch (_: OutOfMemoryError) {
         // OutOfMemoryError is thrown if the icon is too large
         null
     }
@@ -412,6 +481,7 @@ fun PackageManager.getApplicationIconOrNull(packageName: PackageName): Drawable?
 object CommonContentKey {
     const val DESCRIPTION = "description"
     const val PROGRESS = "progress"
+    const val EMPTY = "empty"
 }
 
 private inline fun <T> LazyListScope.itemsIndexedWithDivider(
@@ -440,3 +510,5 @@ internal object SplitTunnelingContentKey {
     const val SHOW_SYSTEM_APPLICATIONS = "show_system"
     const val INCLUDED_APPLICATIONS = "included"
 }
+
+private val EMPTY_ITEM_MIN_HEIGHT = 48.dp
