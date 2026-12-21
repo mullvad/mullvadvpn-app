@@ -1159,6 +1159,31 @@ mod relay_query {
         }
     }
 
+    /// The Multihop "Always" mode will pick among the closest relays to the exit for the entry.
+    /// Test that this selection excludes the exit itself.
+    #[test]
+    fn multihop_auto_entry_skips_exit_before_closest_selection() {
+        let mut relay_list = RelayListBuilder::new();
+        relay_list.add_relay("first");
+        relay_list.add_location("tc", "other-city");
+        let second = relay_list.add_relay("second");
+        second.inner.location.latitude = 50.0;
+
+        let relay_selector = RelaySelector::from(relay_list);
+        let query = RelayQueryBuilder::new()
+            .multihop()
+            .location(GeographicLocationConstraint::country("tc"))
+            .build();
+
+        let relay = relay_selector
+            .get_relay_by_query(&query)
+            .expect("expected a valid multihop configuration");
+        assert_matches!(
+            relay.inner,
+            WireguardConfig::Multihop { entry, exit } if entry.hostname != exit.hostname
+        );
+    }
+
     /// Country-level multihop must not silently fall back onto an `include_in_country = false`
     /// relay. With one `=false` relay (`se-sto-wg-009`) and one `=true` relay (`se-sto-wg-204`)
     /// in Stockholm, a country-level query has only one country-selectable relay and so
