@@ -95,19 +95,22 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     ) -> [GotaTunTransport] {
         switch config.obfuscationMethod {
         case .off:
-            return ingressPeer.endpoints.map { .direct(endpoint: $0) }
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .direct) }
         case .udpOverTcp:
-            return ingressPeer.endpoints.map { .udpOverTcp(endpoint: $0) }
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .udpOverTcp) }
         case .shadowsocks:
-            return ingressPeer.endpoints.map { .shadowsocks(endpoint: $0) }
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .shadowsocks) }
         case let .quic(hostname, token):
             return ingressPeer.endpoints.map {
-                .quic(endpoint: $0, hostname: hostname, token: token)
+                .init(
+                    endpoint: $0,
+                    kind: .quic(hostname: hostname, token: token)
+                )
             }
         case .lwo:
             // LWO obfuscates the handshake with the ingress relay's key.
             return ingressPeer.endpoints.map {
-                .lwo(endpoint: $0, serverPublicKey: config.entryPeerPublicKey ?? config.exitPeerPublicKey)
+                .init(endpoint: $0, kind: .lwo(serverPublicKey: config.entryPeerPublicKey ?? config.exitPeerPublicKey))
             }
         }
     }
@@ -118,6 +121,9 @@ private final class CallbackProxy: GotaTunCallback {
 
     init(_ handler: GotaTunCallbackHandler) {
         self.handler = handler
+    }
+
+    func onTransportSelected(transport: GotaTunTransport) {
     }
 
     func onConnected() {
