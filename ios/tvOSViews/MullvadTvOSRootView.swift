@@ -10,17 +10,17 @@
 
 import SwiftUI
 
-struct RootView: View {
+public struct RootView: View {
     @Environment(Navigation.self) private var navigation: Navigation
     private var viewModel: any LoggingIn
 
-    init(viewModel: any LoggingIn) {
+    public init(viewModel: any LoggingIn) {
         self.viewModel = viewModel
     }
 
     // Need to create an account
     // Need to login into an account
-    var body: some View {
+    public var body: some View {
         VStack {
             HeaderBar()
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: 200)

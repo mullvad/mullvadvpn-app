@@ -10,9 +10,11 @@
 
 import SwiftUI
 
-struct MapView: View {
+public struct MapView: View {
     @Environment(Navigation.self) private var navigation: Navigation
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         VStack {
             HeaderBar()
                 .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: 100)

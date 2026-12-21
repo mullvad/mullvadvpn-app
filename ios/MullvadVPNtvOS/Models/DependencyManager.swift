@@ -14,6 +14,7 @@ import MullvadREST
 import MullvadRustRuntime
 import MullvadSettings
 import MullvadTypes
+import tvOSViews
 
 @MainActor
 @Observable

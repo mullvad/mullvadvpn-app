@@ -10,10 +10,12 @@
 
 import SwiftUI
 
-struct AccountView: View {
+public struct AccountView: View {
     @Environment(Navigation.self) private var navigation: Navigation
 
-    var body: some View {
+    public init() {}
+
+    public var body: some View {
         VStack(alignment: .leading) {
             Group {
                 Text("Account")

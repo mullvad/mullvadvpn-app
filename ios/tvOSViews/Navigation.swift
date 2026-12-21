@@ -11,40 +11,42 @@
 import Foundation
 import SwiftUI
 
-enum NavigationState {
+public enum NavigationState {
     case loggedIn
     case loggedOut
 }
 
-enum FullScreenCover: Identifiable {
-    var id: Self { self }
+public enum FullScreenCover: Identifiable {
+    public var id: Self { self }
     case settings
     case account
 }
 
 @Observable
-final class Navigation {
-    var state: NavigationState = .loggedOut
-    var fullScreenCover: FullScreenCover?
+public final class Navigation {
+    public var state: NavigationState = .loggedOut
+    public var fullScreenCover: FullScreenCover?
 
-    func logIn() {
+    public init() {}
+
+    public func logIn() {
         state = .loggedIn
     }
 
-    func logOut() {
+    public func logOut() {
         dismissFullScreenCover()
         state = .loggedOut
     }
 
-    func openAccount() {
+    public func openAccount() {
         fullScreenCover = .account
     }
 
-    func openSettings() {
+    public func openSettings() {
         fullScreenCover = .settings
     }
 
-    func dismissFullScreenCover() {
+    public func dismissFullScreenCover() {
         fullScreenCover = nil
     }
 }
