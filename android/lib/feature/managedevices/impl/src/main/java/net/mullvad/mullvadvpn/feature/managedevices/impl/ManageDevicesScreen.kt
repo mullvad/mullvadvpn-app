@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -73,12 +72,9 @@ private typealias StateLce = Lce<Unit, ManageDevicesUiState, GetDeviceListError>
 @Composable
 fun ManageDevices(accountNumber: AccountNumber, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<ManageDevicesViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(ManageDevicesViewModel.AccountNumberKey, accountNumber)
-                },
-        )
+        assistedMetroViewModel<ManageDevicesViewModel, ManageDevicesViewModel.Factory> {
+            create(accountNumber = accountNumber)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<ManageDevicesRemoveConfirmationNavResult> {

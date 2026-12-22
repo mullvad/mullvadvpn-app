@@ -48,7 +48,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import java.util.UUID
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -123,12 +122,9 @@ fun CustomVpnEdit(
     isNewConfig: Boolean,
 ) {
     val vm =
-        assistedMetroViewModel<CustomVpnEditViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(CustomVpnEditViewModel.IsNewConfigKey, isNewConfig)
-                },
-        )
+        assistedMetroViewModel<CustomVpnEditViewModel, CustomVpnEditViewModel.Factory> {
+            create(isNewConfig)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -691,6 +687,7 @@ private fun FormDataError.toErrorMessage(): String =
         is FormDataError.TunnelIp,
         is FormDataError.AllowedIp,
         is FormDataError.EndpointAddress -> stringResource(R.string.invalid_ip_address)
+
         is FormDataError.PrivateKey -> stringResource(R.string.invalid_private_key)
         is FormDataError.PublicKey -> stringResource(R.string.invalid_public_key)
         is FormDataError.EmptyName -> stringResource(R.string.custom_tunnels_name_cannot_be_empty)

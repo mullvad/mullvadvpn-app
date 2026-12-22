@@ -52,7 +52,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp.Companion.Hairline
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -117,12 +116,12 @@ private fun PreviewEditApiAccessMethodScreen(
 @Suppress("LongMethod")
 fun EditApiAccessMethod(apiAccessMethodId: ApiAccessMethodId?, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<EditApiAccessMethodViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(EditApiAccessMethodViewModel.ApiAccessMethodIdKey, apiAccessMethodId)
-                },
-        )
+        assistedMetroViewModel<
+            EditApiAccessMethodViewModel,
+            EditApiAccessMethodViewModel.Factory,
+        >() {
+            create(apiAccessMethodId)
+        }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current

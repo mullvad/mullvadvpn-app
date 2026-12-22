@@ -41,7 +41,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -105,12 +104,9 @@ fun SharedTransitionScope.ServerIpOverrides(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val vm =
-        assistedMetroViewModel<ServerIpOverridesViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(ServerIpOverridesViewModel.ServerIpOverrideNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<ServerIpOverridesViewModel, ServerIpOverridesViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 

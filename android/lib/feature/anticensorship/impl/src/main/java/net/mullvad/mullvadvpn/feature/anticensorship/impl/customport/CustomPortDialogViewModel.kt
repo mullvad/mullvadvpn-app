@@ -2,7 +2,6 @@ package net.mullvad.mullvadvpn.feature.anticensorship.impl.customport
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.Either
 import arrow.core.raise.context.bind
 import arrow.core.raise.either
@@ -11,8 +10,8 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -88,17 +87,9 @@ class CustomPortDialogViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CustomPortDialogViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CustomPortDialogViewModel {
-            return create(requireNotNull(extras[CustomPortNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(navArgs: CustomPortNavKey): CustomPortDialogViewModel
-    }
-
-    companion object {
-        val CustomPortNavKey = object : CreationExtras.Key<CustomPortNavKey> {}
     }
 }

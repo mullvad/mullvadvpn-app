@@ -47,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
@@ -129,12 +128,9 @@ fun SharedTransitionScope.DnsSettings(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val vm =
-        assistedMetroViewModel<DnsSettingsViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(DnsSettingsViewModel.IsModalKey, navArgs.isModal)
-                },
-        )
+        assistedMetroViewModel<DnsSettingsViewModel, DnsSettingsViewModel.Factory> {
+            create(isModal = navArgs.isModal)
+        }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LocalResultStore.current.consumeResult<CustomDnsNavResult> { result ->

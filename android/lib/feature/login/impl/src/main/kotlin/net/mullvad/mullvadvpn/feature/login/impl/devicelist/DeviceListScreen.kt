@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -75,12 +74,9 @@ private fun PreviewDeviceListScreenContent(
 @Composable
 fun DeviceList(navigator: Navigator, accountNumber: AccountNumber) {
     val viewModel =
-        assistedMetroViewModel<DeviceListViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(DeviceListViewModel.AccountNumberKey, accountNumber)
-                },
-        )
+        assistedMetroViewModel<DeviceListViewModel, DeviceListViewModel.Factory> {
+            create(accountNumber = accountNumber)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<RemoveDeviceConfirmationDialogResult> { result ->

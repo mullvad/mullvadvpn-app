@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.vpnsettings.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -123,17 +122,9 @@ class VpnSettingsViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(VpnSettingsViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): VpnSettingsViewModel {
-            return create(requireNotNull(extras[VpnSettingsNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(navArgs: VpnSettingsNavKey): VpnSettingsViewModel
-    }
-
-    companion object {
-        val VpnSettingsNavKey = object : CreationExtras.Key<VpnSettingsNavKey> {}
     }
 }

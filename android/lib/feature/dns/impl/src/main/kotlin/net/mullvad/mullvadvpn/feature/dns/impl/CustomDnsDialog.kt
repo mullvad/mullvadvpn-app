@@ -9,7 +9,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.dns.api.CustomDnsNavKey
@@ -72,12 +71,9 @@ private fun PreviewCustomDnsDialogEditAllowLanDisabled() {
 @Composable
 fun CustomDns(navArgs: CustomDnsNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<CustomDnsDialogViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(CustomDnsDialogViewModel.CustomDnsNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<CustomDnsDialogViewModel, CustomDnsDialogViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) {
         navigator.goBack(

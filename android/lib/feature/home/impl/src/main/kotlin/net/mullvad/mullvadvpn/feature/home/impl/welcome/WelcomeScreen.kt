@@ -43,7 +43,6 @@ import androidx.credentials.exceptions.CreateCredentialException
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.delay
@@ -97,26 +96,26 @@ private fun PreviewWelcomeScreen(
 @Composable
 fun Welcome(navigator: Navigator, showPasswordManager: Boolean) {
     val vm =
-        assistedMetroViewModel<WelcomeViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(WelcomeViewModel.ShowPasswordManagerKey, showPasswordManager)
-                },
-        )
+        assistedMetroViewModel<WelcomeViewModel, WelcomeViewModel.Factory> {
+            create(showPasswordManager = showPasswordManager)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val resources = LocalResources.current
     val openAccountPage = LocalUriHandler.current.createOpenAccountPageHook()
-    CollectSideEffectWithLifecycle(sideEffect = vm.uiSideEffect, Lifecycle.State.RESUMED) {
-        uiSideEffect ->
+    CollectSideEffectWithLifecycle(
+        sideEffect = vm.uiSideEffect,
+        Lifecycle.State.RESUMED,
+    ) { uiSideEffect ->
         when (uiSideEffect) {
             is UiSideEffect.OpenAccountView -> openAccountPage(uiSideEffect.token)
             UiSideEffect.GenericError ->
                 snackbarHostState.showSnackbarImmediately(
                     message = resources.getString(R.string.error_occurred),
                 )
+
             is UiSideEffect.StoreCredentialsRequest -> {
                 // UserId is not allowed to be empty
                 val createPasswordRequest =
@@ -217,6 +216,7 @@ private fun WelcomeInfo(
                             vertical = Dimens.smallPadding,
                         ),
                 )
+
             is Lc.Content -> {
                 // Content is English or numbers so we should keep Ltr direction.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

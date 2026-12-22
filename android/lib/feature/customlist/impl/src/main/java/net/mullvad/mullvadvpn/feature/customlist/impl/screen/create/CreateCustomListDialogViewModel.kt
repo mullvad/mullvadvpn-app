@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.customlist.impl.screen.create
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,18 +85,10 @@ class CreateCustomListDialogViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CreateCustomListDialogViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CreateCustomListDialogViewModel {
-            return create(extras[LocationCodeKey])
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(locationCode: GeoLocationId?): CreateCustomListDialogViewModel
-    }
-
-    companion object {
-        val LocationCodeKey = object : CreationExtras.Key<GeoLocationId?> {}
     }
 }
 

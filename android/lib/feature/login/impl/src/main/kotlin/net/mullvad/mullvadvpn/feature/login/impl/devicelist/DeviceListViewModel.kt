@@ -2,14 +2,13 @@ package net.mullvad.mullvadvpn.feature.login.impl.devicelist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.compareTo
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -114,13 +113,9 @@ class DeviceListViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(DeviceListViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): DeviceListViewModel {
-            return create(requireNotNull(extras[AccountNumberKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             accountNumber: AccountNumber,
         ): DeviceListViewModel
@@ -128,7 +123,6 @@ class DeviceListViewModel(
 
     companion object {
         private const val MAXIMUM_DEVICES = 5
-        val AccountNumberKey = object : CreationExtras.Key<AccountNumber> {}
     }
 }
 

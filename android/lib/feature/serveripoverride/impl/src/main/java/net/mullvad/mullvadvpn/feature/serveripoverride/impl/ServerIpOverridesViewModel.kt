@@ -4,13 +4,12 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.io.InputStreamReader
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,20 +81,12 @@ class ServerIpOverridesViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(ServerIpOverridesViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): ServerIpOverridesViewModel {
-            return create(requireNotNull(extras[ServerIpOverrideNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             navArgs: ServerIpOverrideNavKey,
         ): ServerIpOverridesViewModel
-    }
-
-    companion object {
-        val ServerIpOverrideNavKey = object : CreationExtras.Key<ServerIpOverrideNavKey> {}
     }
 }
 

@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.apiaccess.impl.screen.save
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -105,20 +104,12 @@ class SaveApiAccessMethodViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(SaveApiAccessMethodViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): SaveApiAccessMethodViewModel {
-            return create(requireNotNull(extras[SaveApiAccessMethodNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             navArgs: SaveApiAccessMethodNavKey,
         ): SaveApiAccessMethodViewModel
-    }
-
-    companion object {
-        val SaveApiAccessMethodNavKey = object : CreationExtras.Key<SaveApiAccessMethodNavKey> {}
     }
 }
 

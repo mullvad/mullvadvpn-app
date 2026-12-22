@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.text.appendLine
 import net.mullvad.mullvadvpn.core.Navigator
@@ -71,12 +70,9 @@ fun SharedTransitionScope.LocalNetworkSharing(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val viewModel =
-        assistedMetroViewModel<LocalNetworkSharingViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(LocalNetworkSharingViewModel.IsModalKey, isModal)
-                },
-        )
+        assistedMetroViewModel<LocalNetworkSharingViewModel, LocalNetworkSharingViewModel.Factory> {
+            create(isModal = isModal)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalNetworkSharingScreen(

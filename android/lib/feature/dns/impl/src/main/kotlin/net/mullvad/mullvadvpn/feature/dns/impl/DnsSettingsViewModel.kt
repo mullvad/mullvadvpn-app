@@ -2,14 +2,13 @@ package net.mullvad.mullvadvpn.feature.dns.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.Inet6Address
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineDispatcher
@@ -164,20 +163,12 @@ class DnsSettingsViewModel(
     private fun InetAddress.isLocalAddress(): Boolean = isLinkLocalAddress || isSiteLocalAddress
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(DnsSettingsViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
     @Suppress("UnsafeCallOnNullableType")
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): DnsSettingsViewModel {
-            return create(requireNotNull(extras[IsModalKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             isModal: Boolean,
         ): DnsSettingsViewModel
-    }
-
-    companion object {
-        val IsModalKey = object : CreationExtras.Key<Boolean> {}
     }
 }

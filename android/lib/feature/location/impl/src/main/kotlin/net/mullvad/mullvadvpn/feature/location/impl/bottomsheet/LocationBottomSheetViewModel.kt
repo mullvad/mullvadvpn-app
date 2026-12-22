@@ -2,14 +2,13 @@ package net.mullvad.mullvadvpn.feature.location.impl.bottomsheet
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -324,19 +323,11 @@ class LocationBottomSheetViewModel(
         }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(LocationBottomSheetViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): LocationBottomSheetViewModel {
-            return create(requireNotNull(extras[LocationBottomSheetStateKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             locationBottomSheetState: LocationBottomSheetState,
         ): LocationBottomSheetViewModel
-    }
-
-    companion object {
-        val LocationBottomSheetStateKey = object : CreationExtras.Key<LocationBottomSheetState> {}
     }
 }

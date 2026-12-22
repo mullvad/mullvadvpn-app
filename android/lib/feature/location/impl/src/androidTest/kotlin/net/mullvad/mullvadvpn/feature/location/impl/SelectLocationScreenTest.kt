@@ -74,14 +74,14 @@ class SelectLocationScreenTest {
                 mapOf(
                     SelectLocationListViewModel::class to
                         {
-                            object : ViewModelAssistedFactory {
+                            object : ManualViewModelAssistedFactory {
                                 override fun create(extras: CreationExtras): ViewModel =
                                     listViewModel
                             }
                         },
                     LocationBottomSheetViewModel::class to
                         {
-                            object : ViewModelAssistedFactory {
+                            object : ManualViewModelAssistedFactory {
                                 override fun create(extras: CreationExtras): ViewModel =
                                     bottomSheetViewModel
                             }

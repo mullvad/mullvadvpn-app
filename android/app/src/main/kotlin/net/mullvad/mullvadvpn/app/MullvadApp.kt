@@ -22,7 +22,6 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.scene.DialogSceneStrategy
 import androidx.navigation3.scene.SinglePaneSceneStrategy
@@ -99,12 +98,9 @@ fun MullvadApp() {
 
     val activity = LocalActivity.current as ComponentActivity
     val mullvadAppViewModel: MullvadAppViewModel =
-        assistedMetroViewModel(
-            extras =
-                MutableCreationExtras().apply {
-                    set(MullvadAppViewModel.LifecycleKey, activity.lifecycle)
-                },
-        )
+        assistedMetroViewModel<MullvadAppViewModel, MullvadAppViewModel.Factory> {
+            create(activity.lifecycle)
+        }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner) {
