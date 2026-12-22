@@ -32,6 +32,8 @@ pub struct GotaTunPeer {
 /// Full tunnel configuration.
 #[derive(uniffi::Record)]
 pub struct GotaTunConfig {
+    /// File descriptor for the tunnel.
+    pub tunnel_fd: i32,
     /// WireGuard private key (32 bytes).
     pub private_key: Vec<u8>,
     /// Tunnel interface IPv4 address (e.g. "10.64.0.2").
@@ -199,11 +201,10 @@ impl GotaTunTunnel {
     /// `on_connected`/`on_timeout`/`on_error` will be invoked on `callback`.
     #[uniffi::constructor]
     pub fn start(
-        tun_fd: i32,
         config: GotaTunConfig,
         callback: Box<dyn GotaTunCallback>,
     ) -> Result<Arc<Self>, GotaTunFfiError> {
-        let params = build_tunnel_parameters(tun_fd, config)?;
+        let params = build_tunnel_parameters(config)?;
         let runtime = crate::mullvad_ios_runtime().map_err(GotaTunFfiError::Internal)?;
 
         // Bind before returning, so a missing interface is reported to the caller instead of
@@ -298,10 +299,7 @@ fn build_obfuscation(
     })
 }
 
-fn build_tunnel_parameters(
-    tun_fd: i32,
-    config: GotaTunConfig,
-) -> Result<TunnelParameters, GotaTunFfiError> {
+fn build_tunnel_parameters(config: GotaTunConfig) -> Result<TunnelParameters, GotaTunFfiError> {
     // The exit peer carries all user traffic (full internet). In multihop the entry
     // peer only carries the exit relay's encrypted UDP, so its single allowed IP is
     // the exit endpoint's address (a host route).
@@ -318,7 +316,7 @@ fn build_tunnel_parameters(
     }
 
     Ok(TunnelParameters {
-        tun_fd,
+        tun_fd: config.tunnel_fd,
         private_key: key32(&config.private_key, "private key")?,
         ipv4_addr: config.ipv4_address.0,
         ipv6_addr: config.ipv6_address.0,
