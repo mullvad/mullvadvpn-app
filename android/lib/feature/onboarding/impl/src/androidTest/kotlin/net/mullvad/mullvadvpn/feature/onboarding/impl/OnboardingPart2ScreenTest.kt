@@ -117,7 +117,7 @@ class OnboardingPart2ScreenTest {
         setCustomizeSettingsScreen(onPrivacyPolicySelected = onPrivacyPolicySelected)
 
         // Act
-        onNodeWithText("Better privacy,\nlower performance").performClick()
+        onNodeWithText("Better privacy, lower performance").performClick()
 
         // Assert
         verify(exactly = 1) { onPrivacyPolicySelected(PrivacyPolicy.BetterPrivacyLowerPerf) }
