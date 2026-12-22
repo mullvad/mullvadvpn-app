@@ -3,8 +3,8 @@
 set -eu
 
 # Pin and verify rustup version. When updating, get the checksum from ${RUSTUP_INIT_URL}.sha256
-RUSTUP_VERSION=1.29.1
-RUSTUP_INIT_SHA256=dda7234360b7f578ca8b0ddcb80145646fa61a67c1720a5abc7051b35c9fcb71
+RUSTUP_VERSION=1.29.4
+RUSTUP_INIT_SHA256=dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13
 RUSTUP_INIT_URL=https://static.rust-lang.org/rustup/archive/$RUSTUP_VERSION/x86_64-unknown-linux-gnu/rustup-init
 
 case ${1-} in
