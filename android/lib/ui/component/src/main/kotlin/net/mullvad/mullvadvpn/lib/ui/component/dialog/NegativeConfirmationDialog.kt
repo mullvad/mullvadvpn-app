@@ -127,3 +127,36 @@ fun NegativeConfirmationDialog(
         containerColor = MaterialTheme.colorScheme.surface,
     )
 }
+
+@Composable
+fun NoTitleNegativeConfirmationDialog(
+    text: String,
+    iconTint: Color = MaterialTheme.colorScheme.onSurface,
+    confirmationText: String = stringResource(id = R.string.delete),
+    cancelText: String = stringResource(id = R.string.cancel),
+    onConfirm: () -> Unit,
+    onBack: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onBack,
+        icon = {
+            Icon(
+                modifier = Modifier.fillMaxWidth().height(Dimens.dialogIconHeight),
+                imageVector = Icons.Rounded.Error,
+                contentDescription = null,
+                tint = iconTint,
+            )
+        },
+        text = {
+            Text(text = text, style = MaterialTheme.typography.labelMedium)
+        },
+        dismissButton = {
+            PrimaryButton(
+                onClick = onBack,
+                text = cancelText,
+            )
+        },
+        confirmButton = { NegativeButton(onClick = onConfirm, text = confirmationText) },
+        containerColor = MaterialTheme.colorScheme.surface,
+    )
+}

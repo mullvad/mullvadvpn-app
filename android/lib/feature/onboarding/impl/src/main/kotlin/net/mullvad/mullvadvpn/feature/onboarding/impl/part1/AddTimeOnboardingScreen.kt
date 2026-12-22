@@ -29,6 +29,9 @@ import net.mullvad.mullvadvpn.feature.addtime.api.VerificationPendingNavKey
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.OnboardingStep
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBodyText
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingBottomBar
+import net.mullvad.mullvadvpn.feature.onboarding.impl.OnboardingScaffold
 import net.mullvad.mullvadvpn.feature.redeemvoucher.api.RedeemVoucherNavKey
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
 import net.mullvad.mullvadvpn.lib.common.compose.dropUnlessResumed

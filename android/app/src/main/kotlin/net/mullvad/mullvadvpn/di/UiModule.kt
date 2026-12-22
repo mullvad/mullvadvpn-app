@@ -64,6 +64,7 @@ import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.AddTimeOnboardingVie
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.GoodToKnowOnboardingViewModel
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.NotificationsOnboardingViewModel
 import net.mullvad.mullvadvpn.feature.onboarding.impl.part1.ReadyToConnectOnboardingViewModel
+import net.mullvad.mullvadvpn.feature.onboarding.impl.part2.CustomizeSettingsViewModel
 import net.mullvad.mullvadvpn.feature.problemreport.impl.ReportProblemViewModel
 import net.mullvad.mullvadvpn.feature.problemreport.impl.viewlogs.ViewLogsViewModel
 import net.mullvad.mullvadvpn.feature.redeemvoucher.impl.VoucherDialogViewModel
@@ -91,6 +92,7 @@ import net.mullvad.mullvadvpn.lib.repository.CustomVpnRepository
 import net.mullvad.mullvadvpn.lib.repository.EmptyPaymentUseCase
 import net.mullvad.mullvadvpn.lib.repository.MultihopMigrationRepository
 import net.mullvad.mullvadvpn.lib.repository.NewDeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.PlayPaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.ProblemReportRepository
@@ -133,6 +135,7 @@ import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppNotificationUse
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.MultihopMigrationNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewChangelogNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewDeviceNotificationUseCase
+import net.mullvad.mullvadvpn.lib.usecase.inappnotification.OnboardingAllSetNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.TunnelStateNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.VersionNotificationUseCase
 import net.mullvad.mullvadvpn.receiver.AutoStartVpnBootCompletedReceiver
@@ -204,6 +207,7 @@ val uiModule = module {
     single { WireguardConstraintsRepository(get()) }
     single { MultihopMigrationRepository(managementService = get()) }
     single { CustomVpnRepository(managementService = get()) }
+    single { OnboardingCompleteRepository() }
     single { AccountExpiryInAppNotificationUseCase(get()) } bind InAppNotificationUseCase::class
     single { TunnelStateNotificationUseCase(get(), get(), get()) } bind
         InAppNotificationUseCase::class
@@ -220,6 +224,11 @@ val uiModule = module {
             multihopMigrationRepository = get(),
             connectionProxy = get(),
             userPreferencesRepository = get(),
+        )
+    } bind InAppNotificationUseCase::class
+    single {
+        OnboardingAllSetNotificationUseCase(
+            onboardingCompleteRepository = get(),
         )
     } bind InAppNotificationUseCase::class
 
@@ -372,6 +381,7 @@ val uiModule = module {
             resolveAppListing = get(),
             connectionPath = get(),
             multihopGuideMigrationHintUseCase = get(),
+            onboardingCompleteRepository = get(),
         )
     }
     viewModel { params -> DeviceListViewModel(accountNumber = params.get(), get()) }
@@ -431,6 +441,13 @@ val uiModule = module {
             deviceRepository = get(),
             connectionProxy = get(),
             showPasswordManager = params.get(),
+        )
+    }
+    viewModel {
+        CustomizeSettingsViewModel(
+            settingsRepository = get(),
+            wireguardConstraintsRepository = get(),
+            preferencesRepository = get(),
         )
     }
     viewModel { params ->
