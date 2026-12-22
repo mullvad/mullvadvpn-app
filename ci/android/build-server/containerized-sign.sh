@@ -47,5 +47,5 @@ trap cleanup EXIT
     "${optional_rclone_config[@]}" \
     -w "/work" \
     --entrypoint /wait-for-pcscd.sh \
-    "$CONTAINER_IMAGE_NAME" \
+    -- "$CONTAINER_IMAGE_NAME" \
     bash -c "$COMMAND"
