@@ -95,17 +95,27 @@ struct InAppBannerView: View {
     }
 
     static func fromNotification(_ notification: InAppNotificationDescriptor) -> InAppBannerView {
-        var msg = AttributedString(notification.body)
-        msg.font = Font.mullvadTiny
         return InAppBannerView(
             title: notification.title,
-            message: msg,
+            message: notification.body.styledForNotificationCopy,
             style: notification.style,
             // assumption: all actions are a close button with a handler.
             // If other buttons are brought in, this will need to be extended.
             trailingItem: notification.button.map { .close($0.handler) },
             onTap: notification.tapAction.flatMap { $0.handler }
         )
+    }
+}
+
+private extension AttributedString {
+    var styledForNotificationCopy: AttributedString {
+        var copy = self
+        for run in copy.runs {
+            if run.inlinePresentationIntent == .stronglyEmphasized {
+                copy[run.range].foregroundColor = Color.InAppNotification.bodyTextEmphasised
+            }
+        }
+        return copy
     }
 }
 

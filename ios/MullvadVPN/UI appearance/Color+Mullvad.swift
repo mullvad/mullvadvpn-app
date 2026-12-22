@@ -146,7 +146,8 @@ extension Color {
 
         static let title = MullvadWhite._100
         static let bodyText = MullvadWhite._60
-        static let actiomnButton = MullvadWhite._80
+        static let bodyTextEmphasised = MullvadWhite._100
+        static let actionButton = MullvadWhite._80
     }
 
     enum MullvadOther {

@@ -165,19 +165,8 @@ final class TunnelStatusNotificationProvider: NotificationProvider, InAppNotific
             identifier: identifier,
             style: .error,
             title: NSLocalizedString("BLOCKING INTERNET", comment: ""),
-            body: createNotificationBody(localizedReasonForBlockedStateError(packetTunnelError)),
+            body: AttributedString(safeMarkdown: localizedReasonForBlockedStateError(packetTunnelError)),
             tapAction: tapAction
-        )
-    }
-
-    private func createNotificationBody(_ string: String) -> NSAttributedString {
-        NSAttributedString(
-            markdownString: string,
-            options: MarkdownStylingOptions(font: UIFont.preferredFont(forTextStyle: .body)),
-            applyEffect: { markdownType, _ in
-                guard case .bold = markdownType else { return [:] }
-                return [.foregroundColor: UIColor.InAppNotificationBanner.titleColor]
-            }
         )
     }
 
@@ -202,7 +191,7 @@ final class TunnelStatusNotificationProvider: NotificationProvider, InAppNotific
             identifier: identifier,
             style: .error,
             title: NSLocalizedString("TUNNEL ERROR", comment: ""),
-            body: .init(string: body)
+            body: .init(body)
         )
     }
 
@@ -212,7 +201,7 @@ final class TunnelStatusNotificationProvider: NotificationProvider, InAppNotific
             style: .warning,
             title: NSLocalizedString("NETWORK ISSUES", comment: ""),
             body: .init(
-                string: NSLocalizedString(
+                NSLocalizedString(
                     """
                     Your device is offline. The tunnel will automatically connect once your device is back online.
                     """,
@@ -228,7 +217,7 @@ final class TunnelStatusNotificationProvider: NotificationProvider, InAppNotific
             style: .warning,
             title: NSLocalizedString("NETWORK ISSUES", comment: ""),
             body: .init(
-                string: NSLocalizedString(
+                NSLocalizedString(
                     """
                     Your device is offline. Try connecting again when the device \
                     has access to Internet.

@@ -23,7 +23,7 @@ public struct InAppNotificationDescriptor: Equatable {
     public var title: String
 
     /// Notification body.
-    public var body: NSAttributedString
+    public var body: AttributedString
 
     /// Notification action (optional).
     public var button: InAppNotificationAction?
@@ -35,7 +35,7 @@ public struct InAppNotificationDescriptor: Equatable {
         identifier: NotificationProviderIdentifier,
         style: NotificationBannerStyle,
         title: String,
-        body: NSAttributedString,
+        body: AttributedString,
         button: InAppNotificationAction? = nil,
         tapAction: InAppNotificationAction? = nil
     ) {
