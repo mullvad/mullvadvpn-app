@@ -21,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.login.api.LoginNavKey
 import net.mullvad.mullvadvpn.feature.settings.api.SettingsNavKey
@@ -32,7 +33,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
-import org.koin.androidx.compose.koinViewModel
 
 @Preview("Secured|Unsecured|Unknown")
 @Composable
@@ -45,7 +45,7 @@ private fun PreviewDeviceRevokedScreen(
 
 @Composable
 fun DeviceRevoked(navigator: Navigator) {
-    val viewModel = koinViewModel<DeviceRevokedViewModel>()
+    val viewModel = metroViewModel<DeviceRevokedViewModel>()
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.R
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
@@ -30,7 +31,6 @@ import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
 import net.mullvad.mullvadvpn.lib.ui.component.ScaffoldWithTopBar
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @Preview
 @Composable
@@ -41,7 +41,7 @@ private fun PreviewLoadingScreen() {
 // Set this as the start destination of the default nav graph
 @Composable
 fun Splash(navigator: Navigator) {
-    val viewModel: SplashViewModel = koinViewModel()
+    val viewModel: SplashViewModel = metroViewModel()
 
     // We use CollectSideEffectWithLifecycle to re-evaluate the splash decision if the user
     // navigates away from the app to the resume before we leave the splash screen

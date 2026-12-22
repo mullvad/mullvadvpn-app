@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.feature.location.impl
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.SnapshotStateMap
@@ -10,11 +11,16 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModel
+import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
 import io.mockk.MockKAnnotations
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlin.reflect.KClass
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.mullvad.mullvadvpn.feature.location.api.LocationBottomSheetState
 import net.mullvad.mullvadvpn.feature.location.impl.bottomsheet.LocationBottomSheetUiState
@@ -48,9 +54,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import org.koin.core.context.loadKoinModules
-import org.koin.core.module.dsl.viewModel
-import org.koin.dsl.module
 
 @OptIn(ExperimentalTestApi::class)
 class SelectLocationScreenTest {
@@ -59,15 +62,36 @@ class SelectLocationScreenTest {
     private val listViewModel: SelectLocationListViewModel = mockk(relaxed = true)
     private val bottomSheetViewModel: LocationBottomSheetViewModel = mockk(relaxed = true)
 
+    private val viewModelFactory: MetroViewModelFactory =
+        object : MetroViewModelFactory() {
+            override val viewModelProviders: Map<KClass<out ViewModel>, () -> ViewModel> =
+                emptyMap()
+
+            override val manualAssistedFactoryProviders:
+                Map<
+                    KClass<out ManualViewModelAssistedFactory>,
+                    () -> ManualViewModelAssistedFactory,
+                > =
+                mapOf(
+                    SelectLocationListViewModel.Factory::class to
+                        {
+                            SelectLocationListViewModel.Factory {
+                                listViewModel
+                            }
+                        },
+                    LocationBottomSheetViewModel.Factory::class to
+                        {
+                            LocationBottomSheetViewModel.Factory {
+                                bottomSheetViewModel
+                            }
+                        },
+                )
+        }
+
     @BeforeEach
     fun setup() {
         MockKAnnotations.init(this)
-        loadKoinModules(
-            module {
-                viewModel { listViewModel }
-                viewModel { bottomSheetViewModel }
-            },
-        )
+
         every { listViewModel.uiState } returns MutableStateFlow(Lce.Loading(Unit))
         every { bottomSheetViewModel.uiState } returns MutableStateFlow(Lc.Loading(Unit))
     }
@@ -100,43 +124,45 @@ class SelectLocationScreenTest {
     ) {
 
         setContentWithTheme {
-            val lazyListStates: SnapshotStateMap<RelayListType, LazyListState> = remember {
-                mutableStateMapOf()
+            CompositionLocalProvider(LocalMetroViewModelFactory provides viewModelFactory) {
+                val lazyListStates: SnapshotStateMap<RelayListType, LazyListState> = remember {
+                    mutableStateMapOf()
+                }
+                SelectLocationScreen(
+                    state = state,
+                    onSearchClick = onSearchClick,
+                    onBackClick = onBackClick,
+                    onFilterClick = onFilterClick,
+                    removeOwnershipFilter = removeOwnershipFilter,
+                    removeProviderFilter = removeProviderFilter,
+                    onFilterChipNavigate = onFilterChipNavigate,
+                    onSelectRelayList = onSelectRelayList,
+                    onRecentsToggleEnableClick = onRecentsToggleEnableClick,
+                    onRefreshRelayList = onRefreshRelayList,
+                    scrollToItem = onScrollToItem,
+                    onSetMultihopMode = setMultihopMode,
+                    relayListContent = { relayListType, bottomMargin ->
+                        SelectLocationList(
+                            relayListType = relayListType,
+                            bottomMargin = bottomMargin,
+                            onSelectRelayItem = { item, listType ->
+                                if (listType is RelayListType.Multihop) {
+                                    onModifyMultihop(item, listType.hopType)
+                                } else {
+                                    onSelectHop(item)
+                                }
+                            },
+                            onSetMultihopToAlways = { setMultihopMode(MultihopMode.ALWAYS) },
+                            onSelectAutomaticEntry = onSelectAutomaticEntry,
+                            onAutomaticInfoClick = onAutomaticInfoClick,
+                            onAddCustomList = onCreateCustomList,
+                            onEditCustomLists = onEditCustomLists,
+                            onUpdateBottomSheetState = onUpdateBottomSheetState,
+                            lazyListStates = lazyListStates,
+                        )
+                    },
+                )
             }
-            SelectLocationScreen(
-                state = state,
-                onSearchClick = onSearchClick,
-                onBackClick = onBackClick,
-                onFilterClick = onFilterClick,
-                removeOwnershipFilter = removeOwnershipFilter,
-                removeProviderFilter = removeProviderFilter,
-                onFilterChipNavigate = onFilterChipNavigate,
-                onSelectRelayList = onSelectRelayList,
-                onRecentsToggleEnableClick = onRecentsToggleEnableClick,
-                onRefreshRelayList = onRefreshRelayList,
-                scrollToItem = onScrollToItem,
-                onSetMultihopMode = setMultihopMode,
-                relayListContent = { relayListType, bottomMargin ->
-                    SelectLocationList(
-                        relayListType = relayListType,
-                        bottomMargin = bottomMargin,
-                        onSelectRelayItem = { item, listType ->
-                            if (listType is RelayListType.Multihop) {
-                                onModifyMultihop(item, listType.hopType)
-                            } else {
-                                onSelectHop(item)
-                            }
-                        },
-                        onSetMultihopToAlways = { setMultihopMode(MultihopMode.ALWAYS) },
-                        onSelectAutomaticEntry = onSelectAutomaticEntry,
-                        onAutomaticInfoClick = onAutomaticInfoClick,
-                        onAddCustomList = onCreateCustomList,
-                        onEditCustomLists = onEditCustomLists,
-                        onUpdateBottomSheetState = onUpdateBottomSheetState,
-                        lazyListStates = lazyListStates,
-                    )
-                },
-            )
         }
     }
 

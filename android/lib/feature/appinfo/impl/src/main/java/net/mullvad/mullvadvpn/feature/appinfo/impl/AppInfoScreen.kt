@@ -23,6 +23,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.appinfo.api.ChangelogNavKey
 import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
@@ -45,7 +46,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Preview("Loading|Supported|Unsupported")
@@ -69,7 +69,7 @@ private fun PreviewAppInfoScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppInfo(navigator: Navigator) {
-    val vm = koinViewModel<AppInfoViewModel>()
+    val vm = metroViewModel<AppInfoViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val uriHandler = LocalUriHandler.current

@@ -60,7 +60,7 @@ class InAppNotificationControllerTest {
 
         inAppNotificationController =
             InAppNotificationController(
-                listOf(
+                setOf(
                     accountExpiryInAppNotificationUseCase,
                     newDeviceNotificationUseCase,
                     newVersionChangelogUseCase,

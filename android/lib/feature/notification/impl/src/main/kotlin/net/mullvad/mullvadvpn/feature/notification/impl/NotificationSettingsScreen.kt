@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.compose.CollectSideEffectWithLifecycle
@@ -38,7 +39,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.PrimaryButton
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
 
 @Preview("Loading|Normal")
 @Composable
@@ -59,7 +59,7 @@ private fun PreviewNotificationSettingsScreen(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun NotificationSettings(navigator: Navigator) {
-    val vm = koinViewModel<NotificationSettingsViewModel>()
+    val vm = metroViewModel<NotificationSettingsViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val context = LocalContext.current

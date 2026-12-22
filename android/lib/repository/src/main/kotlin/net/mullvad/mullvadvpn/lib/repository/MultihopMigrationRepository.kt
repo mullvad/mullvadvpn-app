@@ -1,11 +1,16 @@
 package net.mullvad.mullvadvpn.lib.repository
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.onSubscription
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.SplitFilterMigration
 
+@Inject
+@SingleIn(UiScope::class)
 class MultihopMigrationRepository(private val managementService: ManagementService) {
 
     private val _multihopMigrationState = MutableStateFlow<SplitFilterMigration?>(null)

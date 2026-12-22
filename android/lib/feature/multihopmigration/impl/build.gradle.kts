@@ -13,7 +13,6 @@ dependencies {
     implementation(projects.lib.ui.icon)
     implementation(projects.lib.userPreferences)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
     implementation(projects.lib.feature.multihopmigration.api)
 }

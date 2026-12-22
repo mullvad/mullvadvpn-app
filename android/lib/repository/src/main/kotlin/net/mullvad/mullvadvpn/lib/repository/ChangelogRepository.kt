@@ -1,25 +1,29 @@
 package net.mullvad.mullvadvpn.lib.repository
 
-import kotlin.text.split
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import net.mullvad.mullvadvpn.lib.common.util.trimAll
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.BuildVersion
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 private const val NEWLINE_CHAR = '\n'
 private const val BULLET_POINT_CHAR = '-'
 
+@Inject
+@SingleIn(UiScope::class)
 class ChangelogRepository(
     private val dataProvider: ChangelogDataProvider,
     private val userPreferencesRepository: UserPreferencesRepository,
     buildVersion: BuildVersion,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @IoDispatcher dispatcher: CoroutineDispatcher,
 ) {
     val hasUnreadChangelog: StateFlow<Boolean> =
         userPreferencesRepository

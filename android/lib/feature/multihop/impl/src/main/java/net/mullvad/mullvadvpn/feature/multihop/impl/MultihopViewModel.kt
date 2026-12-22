@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.multihop.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -11,13 +17,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.MultihopMode
 import net.mullvad.mullvadvpn.lib.repository.WireguardConstraintsRepository
 import net.mullvad.mullvadvpn.lib.usecase.MultihopInEffectStatus
 import net.mullvad.mullvadvpn.lib.usecase.MultihopInEffectUseCase
 
+@AssistedInject
 class MultihopViewModel(
-    private val isModal: Boolean,
+    @Assisted private val isModal: Boolean,
     private val wireguardConstraintsRepository: WireguardConstraintsRepository,
     multihopInEffectUseCase: MultihopInEffectUseCase,
 ) : ViewModel() {
@@ -44,6 +52,15 @@ class MultihopViewModel(
 
     fun setMultihopMode(mode: MultihopMode) {
         viewModelScope.launch { wireguardConstraintsRepository.setMultihop(mode) }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            isModal: Boolean,
+        ): MultihopViewModel
     }
 }
 

@@ -47,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -94,8 +95,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaInvisible
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaVisible
 import net.mullvad.mullvadvpn.lib.ui.util.applyIfNotNull
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -128,7 +127,10 @@ fun SharedTransitionScope.DnsSettings(
     navArgs: DnsSettingsNavKey,
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
-    val vm = koinViewModel<DnsSettingsViewModel> { parametersOf(navArgs.isModal) }
+    val vm =
+        assistedMetroViewModel<DnsSettingsViewModel, DnsSettingsViewModel.Factory> {
+            create(isModal = navArgs.isModal)
+        }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LocalResultStore.current.consumeResult<CustomDnsNavResult> { result ->

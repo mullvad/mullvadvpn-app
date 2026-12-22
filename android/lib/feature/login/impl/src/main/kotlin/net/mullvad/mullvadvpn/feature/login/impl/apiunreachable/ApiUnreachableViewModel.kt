@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.login.impl.apiunreachable
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,12 +20,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.feature.login.api.ApiUnreachableNavKey
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.repository.ApiAccessRepository
 import net.mullvad.mullvadvpn.lib.ui.component.NEWLINE_STRING
 import net.mullvad.mullvadvpn.lib.usecase.SupportEmailUseCase
 
+@AssistedInject
 class ApiUnreachableViewModel(
-    private val navArgs: ApiUnreachableNavKey,
+    @Assisted private val navArgs: ApiUnreachableNavKey,
     private val apiAccessRepository: ApiAccessRepository,
     private val supportEmailUseCase: SupportEmailUseCase,
 ) : ViewModel() {
@@ -92,6 +100,15 @@ class ApiUnreachableViewModel(
 
     fun noEmailAppAvailable() {
         viewModelScope.launch { noEmailAppAvailable.emit(true) }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            navArgs: ApiUnreachableNavKey,
+        ): ApiUnreachableViewModel
     }
 }
 
