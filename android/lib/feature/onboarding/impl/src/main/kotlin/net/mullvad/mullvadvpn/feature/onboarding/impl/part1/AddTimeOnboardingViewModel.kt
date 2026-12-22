@@ -129,7 +129,6 @@ class AddTimeOnboardingViewModel(
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    @Suppress("UnsafeCallOnNullableType")
     fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             activityLifecycle: Lifecycle,

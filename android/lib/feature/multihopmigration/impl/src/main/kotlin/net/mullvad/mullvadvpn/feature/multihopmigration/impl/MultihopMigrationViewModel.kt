@@ -181,7 +181,6 @@ class MultihopMigrationViewModel(
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    @Suppress("UnsafeCallOnNullableType")
     fun interface Factory : ManualViewModelAssistedFactory {
         fun create(multihopMigrationData: MultihopMigrationData): MultihopMigrationViewModel
     }

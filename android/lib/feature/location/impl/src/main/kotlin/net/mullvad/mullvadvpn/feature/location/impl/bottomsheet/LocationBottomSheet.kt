@@ -78,7 +78,9 @@ internal fun LocationBottomSheets(
     locationBottomSheetState: LocationBottomSheetState,
 ) {
     val vm =
-        assistedMetroViewModel<LocationBottomSheetViewModel, LocationBottomSheetViewModel.Factory> {
+        assistedMetroViewModel<LocationBottomSheetViewModel, LocationBottomSheetViewModel.Factory>(
+            key = locationBottomSheetState.toString(),
+        ) {
             create(locationBottomSheetState)
         }
 

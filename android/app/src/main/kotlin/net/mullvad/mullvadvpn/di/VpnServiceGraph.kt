@@ -6,7 +6,6 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
-import dev.zacsweers.metro.SingleIn
 import java.io.File
 import net.mullvad.mullvadvpn.app.service.DaemonConfig
 import net.mullvad.mullvadvpn.app.service.migration.MigrateSplitTunneling
