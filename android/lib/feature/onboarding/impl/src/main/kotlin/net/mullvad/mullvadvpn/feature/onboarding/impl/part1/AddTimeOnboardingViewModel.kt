@@ -8,7 +8,6 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.currentCoroutineContext
@@ -27,7 +26,7 @@ import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_POLL_INTERVAL
 import net.mullvad.mullvadvpn.lib.common.util.isAfterNowInstant
-import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.AccountData
 import net.mullvad.mullvadvpn.lib.payment.model.PaymentStatus
@@ -50,7 +49,7 @@ class AddTimeOnboardingViewModel(
     private val paymentUseCase: PaymentLogic,
     userPreferencesRepository: UserPreferencesRepository,
     @Assisted activityLifecycle: Lifecycle,
-    @Named(IS_PLAY_BUILD) isPlayBuild: Boolean,
+    @IsPlayBuild isPlayBuild: Boolean,
 ) : ViewModel() {
 
     val uiState: StateFlow<AddTimeOnboardingUiState> =

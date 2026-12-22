@@ -10,7 +10,6 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.IntoSet
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
@@ -22,12 +21,10 @@ import net.mullvad.mullvadvpn.feature.applisting.impl.ResolveAppListingUseCaseIm
 import net.mullvad.mullvadvpn.feature.home.impl.connect.notificationbanner.InAppNotificationController
 import net.mullvad.mullvadvpn.feature.location.impl.RelayListScrollConnection
 import net.mullvad.mullvadvpn.feature.splittunneling.impl.applist.ApplicationsProvider
-import net.mullvad.mullvadvpn.lib.common.constant.ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT
-import net.mullvad.mullvadvpn.lib.common.constant.KERMIT_LOG_DIR_NAMED_ARGUMENT
 import net.mullvad.mullvadvpn.lib.common.validator.IpValidator
-import net.mullvad.mullvadvpn.lib.di.BOOT_COMPLETED_RECEIVER_COMPONENT_NAME
-import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
-import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.BootCompletedReceiverComponentName
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
@@ -100,7 +97,7 @@ interface UiGraph : ViewModelGraph {
 
     @Provides
     @SingleIn(UiScope::class)
-    @Named(BOOT_COMPLETED_RECEIVER_COMPONENT_NAME)
+    @BootCompletedReceiverComponentName
     fun providesComponentName(
         context: Context,
     ): ComponentName = ComponentName(context, AutoStartVpnBootCompletedReceiver::class.java)
@@ -206,8 +203,7 @@ interface UiGraph : ViewModelGraph {
     @SingleIn(UiScope::class)
     fun provideVersionNotificationUseCase(
         appVersionInfoRepository: AppVersionInfoRepository,
-        @Named(ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT)
-        isVersionInfoNotificationEnabled: Boolean,
+        @AppGraph.EnableInAppVersionNotification isVersionInfoNotificationEnabled: Boolean,
     ): InAppNotificationUseCase =
         VersionNotificationUseCase(
             appVersionInfoRepository = appVersionInfoRepository,
@@ -219,7 +215,7 @@ interface UiGraph : ViewModelGraph {
     fun provideResolveAppListingUseCase(
         resources: Resources,
         packageName: PackageName,
-        @Named(IS_PLAY_BUILD) isPlayBuild: Boolean,
+        @IsPlayBuild isPlayBuild: Boolean,
         installSourceProvider: InstallSourceProvider,
     ): ResolveAppListingUseCase =
         ResolveAppListingUseCaseImpl(
@@ -238,8 +234,8 @@ interface UiGraph : ViewModelGraph {
         apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
         accountRepository: AccountRepository,
         paymentLogic: PaymentLogic,
-        @Named(IO_DISPATCHER) dispatcher: CoroutineDispatcher,
-        @Named(KERMIT_LOG_DIR_NAMED_ARGUMENT) kermitFileLogDirName: String,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+        @AppGraph.KermitLogDir kermitFileLogDirName: String,
     ): ProblemReportRepository =
         ProblemReportRepository(
             context = context,

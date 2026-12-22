@@ -1,14 +1,13 @@
 package net.mullvad.mullvadvpn.feature.splittunneling.impl.applist
 
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
-import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.PackageName
 import net.mullvad.mullvadvpn.lib.repository.SplitTunnelingRepository
@@ -20,7 +19,7 @@ class SplitTunnelingUseCase(
     private val splitTunnelingRepository: SplitTunnelingRepository,
     private val applicationsProvider: ApplicationsProvider,
     private val preferencesRepository: UserPreferencesRepository,
-    @Named(IO_DISPATCHER) private val ioDispatcher: CoroutineDispatcher,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     operator fun invoke(): Flow<SplitApps> =
         combine(

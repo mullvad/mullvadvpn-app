@@ -16,9 +16,9 @@ import dev.zacsweers.metro.DependencyGraph
 import dev.zacsweers.metro.ExperimentalMetroApi
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Multibinds
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.OnGraphInit
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.Qualifier
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.android.MetroAppComponentProviders
 import java.io.File
@@ -28,13 +28,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.lib.common.constant.BillingTypes
-import net.mullvad.mullvadvpn.lib.common.constant.DEBUG_NAMED_ARGUMENT
-import net.mullvad.mullvadvpn.lib.common.constant.ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAME
-import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAMED_ARGUMENT
-import net.mullvad.mullvadvpn.lib.common.constant.KERMIT_LOG_DIR_NAMED_ARGUMENT
-import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
-import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
 import net.mullvad.mullvadvpn.lib.di.MetroWorkerFactory
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
@@ -100,22 +96,28 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     fun provideBuildVersion(): BuildVersion =
         BuildVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
 
-    @Provides @Named(IO_DISPATCHER) fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+    @Provides @IoDispatcher fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
-    @Provides @Named(DEBUG_NAMED_ARGUMENT) fun provideDebug(): Boolean = BuildConfig.DEBUG
+    @Qualifier annotation class BuildConfigDebug
+
+    @Provides @BuildConfigDebug fun provideDebug(): Boolean = BuildConfig.DEBUG
+
+    @Qualifier annotation class KermitLogDir
+
+    @Provides @KermitLogDir fun provideKermitLogDir(): String = KERMIT_FILE_LOG_DIR_NAME
+
+    @Qualifier annotation class EnableInAppVersionNotification
 
     @Provides
-    @Named(KERMIT_LOG_DIR_NAMED_ARGUMENT)
-    fun provideKermitLogDir(): String = KERMIT_FILE_LOG_DIR_NAME
-
-    @Provides
-    @Named(ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT)
+    @EnableInAppVersionNotification
     fun provideEnableInAppVersionNotifications(): Boolean =
         BuildConfig.ENABLE_IN_APP_VERSION_NOTIFICATIONS
 
+    @Qualifier annotation class GrpcSocketFile
+
     @Provides
     @SingleIn(AppScope::class)
-    @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT)
+    @GrpcSocketFile
     fun provideGrpcSocketFile(application: Application): File =
         File(application.noBackupFilesDir, GRPC_SOCKET_FILE_NAME)
 
@@ -196,10 +198,10 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @Provides
     @SingleIn(AppScope::class)
     fun provideManagementService(
-        @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT) rpcSocketFile: File,
-        @Named(DEBUG_NAMED_ARGUMENT) extensiveLogging: Boolean,
+        @GrpcSocketFile rpcSocketFile: File,
+        @BuildConfigDebug extensiveLogging: Boolean,
         scope: ApplicationScope,
-        @Named(IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): ManagementService =
         ManagementService(
             rpcSocketFile = rpcSocketFile,
@@ -252,7 +254,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         context: Context,
         localeRepository: LocaleRepository,
         externalScope: ApplicationScope,
-        @Named(IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): RelayLocationTranslationRepository =
         RelayLocationTranslationRepository(
             context = context,
@@ -286,7 +288,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         }
 
     @Provides
-    @Named(IS_PLAY_BUILD)
+    @IsPlayBuild
     fun provideIsPlayBuild(): Boolean = BuildConfig.FLAVOR_billing == BillingTypes.PLAY
 
     @Multibinds
