@@ -459,9 +459,7 @@ private fun Content(
         }
 
         item(key = ContentKey.SPACER) {
-            Spacer(
-                modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing),
-            )
+            Spacer(modifier = Modifier.animateItem().height(Dimens.cellVerticalSpacing))
         }
     }
 }
@@ -595,9 +593,7 @@ private fun LazyItemScope.ContentBlockers(
             modifier = Modifier.animateItem(),
         )
     } else {
-        Spacer(
-            modifier = Modifier.animateItem().height(Dimens.mediumPadding),
-        )
+        Spacer(modifier = Modifier.animateItem().height(Dimens.mediumPadding))
     }
 }
 
