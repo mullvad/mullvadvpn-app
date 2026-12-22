@@ -171,11 +171,9 @@ fun CustomListLocationsScreen(
                     is Lce.Loading -> {
                         loading()
                     }
-
                     is Lce.Error -> {
                         empty()
                     }
-
                     is Lce.Content -> {
                         content(
                             uiState = state.content.value,
@@ -265,7 +263,6 @@ fun Modifier.positionalPadding(itemPosition: Position): Modifier =
     when (itemPosition) {
         Position.Top,
         Position.Single -> padding(top = Dimens.miniPadding)
-
         Position.Middle -> padding(top = Dimens.listItemDivider)
         Position.Bottom -> padding(top = Dimens.listItemDivider, bottom = Dimens.miniPadding)
     }

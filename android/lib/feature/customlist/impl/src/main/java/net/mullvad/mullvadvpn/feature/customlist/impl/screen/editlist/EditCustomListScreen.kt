@@ -144,7 +144,6 @@ fun EditCustomListScreen(
                 EditCustomListUiState.Loading -> {
                     MullvadCircularProgressIndicatorLarge()
                 }
-
                 EditCustomListUiState.NotFound -> {
                     Text(
                         text = stringResource(id = R.string.not_found),
@@ -153,7 +152,6 @@ fun EditCustomListScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-
                 is EditCustomListUiState.Content -> {
                     // Name cell
                     EditCustomListListItem(

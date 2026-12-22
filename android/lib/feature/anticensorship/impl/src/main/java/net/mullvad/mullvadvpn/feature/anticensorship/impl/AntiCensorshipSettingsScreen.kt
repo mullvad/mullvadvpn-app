@@ -200,7 +200,6 @@ private fun LazyListScope.content(
                         onClick = { onSelectObfuscationMode(ObfuscationMode.Auto) },
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.WireguardPort ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -214,7 +213,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_WG_PORT_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.Lwo ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -228,7 +226,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_LWO_CELL_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.Quic ->
                 item(key = it::class.simpleName) {
                     SelectableListItem(
@@ -240,7 +237,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_QUIC_CELL_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.Shadowsocks ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -254,7 +250,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_SHADOWSOCKS_CELL_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.UdpOverTcp ->
                 item(key = it::class.simpleName) {
                     ObfuscationModeListItem(
@@ -268,7 +263,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_UDP_OVER_TCP_CELL_TEST_TAG,
                     )
                 }
-
             is ObfuscationSettingItem.Obfuscation.Off ->
                 item(key = it::class.simpleName) {
                     SelectableListItem(
@@ -280,7 +274,6 @@ private fun LazyListScope.content(
                         testTag = WIREGUARD_OBFUSCATION_OFF_CELL_TEST_TAG,
                     )
                 }
-
             ObfuscationSettingItem.Divider -> {
                 item(contentType = it::class.simpleName) {
                     HorizontalDivider(color = Color.Transparent)

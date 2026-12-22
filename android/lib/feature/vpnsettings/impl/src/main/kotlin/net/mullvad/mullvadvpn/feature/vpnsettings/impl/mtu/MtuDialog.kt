@@ -97,7 +97,6 @@ fun MtuDialog(
                         ParseMtuError.NotANumber,
                         is ParseMtuError.OutOfRange ->
                             stringResource(id = R.string.mtu_input_error_invalid)
-
                         null -> null
                     },
             )

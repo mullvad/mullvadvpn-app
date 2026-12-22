@@ -26,7 +26,6 @@ import net.mullvad.mullvadvpn.di.VpnServiceGraph
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_CONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_DISCONNECT_ACTION
 import net.mullvad.mullvadvpn.lib.common.constant.KEY_RECONNECT_ACTION
-import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.DisconnectReason
 import net.mullvad.mullvadvpn.lib.model.TunnelState
@@ -45,9 +44,7 @@ class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Fact
 
     private lateinit var managementService: ManagementService
     private lateinit var migrateSplitTunneling: MigrateSplitTunneling
-    private lateinit var apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder
     private lateinit var connectionProxy: ConnectionProxy
-    private lateinit var daemonConfig: DaemonConfig
 
     private lateinit var foregroundNotificationHandler: ForegroundNotificationManager
 
@@ -71,9 +68,7 @@ class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Fact
             )
         vpnServiceGraph.notificationManager
 
-        daemonConfig = vpnServiceGraph.daemonConfig
         migrateSplitTunneling = vpnServiceGraph.migrateSplitTunneling
-        apiEndpointFromIntentHolder = vpnServiceGraph.apiEndpointFromIntentHolder
         connectionProxy = vpnServiceGraph.connectionProxy
 
         keyguardManager = requireNotNull(getSystemService<KeyguardManager>())
@@ -83,13 +78,14 @@ class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Fact
 
         // If it is a debug build, and we have an api override in the intent, use it
         // This is for injecting hostname and port for our mock api tests
-        val intentApiOverride = apiEndpointFromIntentHolder.apiEndpointOverride
+        val intentApiOverride = vpnServiceGraph.apiEndpointFromIntentHolder.apiEndpointOverride
         val updatedConfig =
-            if (BuildConfig.DEBUG && intentApiOverride != null) {
-                daemonConfig.copy(apiEndpointOverride = intentApiOverride)
-            } else {
-                daemonConfig
+            vpnServiceGraph.daemonConfig.let {
+                if (BuildConfig.DEBUG && intentApiOverride != null)
+                    it.copy(apiEndpointOverride = intentApiOverride)
+                else it
             }
+
         Logger.i("Start daemon")
         startDaemon(updatedConfig)
 

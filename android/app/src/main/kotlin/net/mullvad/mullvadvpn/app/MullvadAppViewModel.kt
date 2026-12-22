@@ -85,7 +85,6 @@ class MullvadAppViewModel(
                 GrpcConnectivityState.Connecting,
                 GrpcConnectivityState.Closed,
                 GrpcConnectivityState.Failed -> DaemonState.Show
-
                 GrpcConnectivityState.Ready -> DaemonState.Hidden.Connected
             }
         } else {

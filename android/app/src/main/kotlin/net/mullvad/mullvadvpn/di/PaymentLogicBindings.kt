@@ -5,7 +5,7 @@ import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
-import net.mullvad.mullvadvpn.lib.payment.PaymentProvider
+import net.mullvad.mullvadvpn.lib.payment.PaymentRepository
 import net.mullvad.mullvadvpn.lib.repository.EmptyPaymentUseCase
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.PlayPaymentLogic
@@ -15,6 +15,6 @@ import net.mullvad.mullvadvpn.lib.repository.PlayPaymentLogic
 object PaymentLogicBindings {
     @Provides
     @SingleIn(AppScope::class)
-    fun providePaymentLogic(paymentProvider: PaymentProvider): PaymentLogic =
-        paymentProvider.paymentRepository?.let { PlayPaymentLogic(it) } ?: EmptyPaymentUseCase()
+    fun providePaymentLogic(paymentRepository: PaymentRepository?): PaymentLogic =
+        paymentRepository?.let { PlayPaymentLogic(it) } ?: EmptyPaymentUseCase()
 }
