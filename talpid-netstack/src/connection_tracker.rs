@@ -16,22 +16,16 @@ use zerocopy::{FromBytes, IntoBytes};
 /// `nf_conntrack_tcp_timeout_established` defaults to 5 days:
 /// <https://docs.kernel.org/networking/nf_conntrack-sysctl.html>
 const TCP_ESTABLISHED_IDLE_TIMEOUT: Duration = Duration::from_hours(2 * 24);
-/// How long before an idle unestablished TCP connection stops being tracked.
+/// How long before an idle connection (except established TCP) stops being tracked.
 ///
-/// `nf_conntrack_tcp_timeout_syn_sent` defaults to 2 mins:
-/// <https://docs.kernel.org/networking/nf_conntrack-sysctl.html>
-const TCP_OPENING_IDLE_TIMEOUT: Duration = Duration::from_mins(2);
-/// How long before an idle UDP flow stops being tracked.
+/// # Linux kernel defaults
 ///
-/// On Linux, the default is 30 s before any reply, and 2 mins after:
-/// <https://docs.kernel.org/networking/nf_conntrack-sysctl.html>
-const UDP_IDLE_TIMEOUT: Duration = Duration::from_mins(2);
-/// How long before an idle ICMP flow stops being tracked.
+/// * UDP: The default is 30 s before a reply, and 2 mins after.
+/// * TCP: `nf_conntrack_tcp_timeout_syn_sent` defaults to 2 mins.
+/// * ICMP: The default is 30 s.
 ///
-/// On Linux, the default is 30 s:
-/// <https://docs.kernel.org/networking/nf_conntrack-sysctl.html>
-const ICMP_IDLE_TIMEOUT: Duration = Duration::from_mins(1);
-const EXPIRATION_SWEEP_INTERVAL: Duration = Duration::from_mins(1);
+/// See <https://docs.kernel.org/networking/nf_conntrack-sysctl.html>.
+const IDLE_TIMEOUT: Duration = Duration::from_mins(2);
 /// Maximum number of flows tracked for each protocol. Tracking a new flow beyond this forgets the
 /// least recently active one.
 // HashMap uses hashbrown under the hood. It appears to grow the capacity to the next power of two
@@ -226,7 +220,7 @@ impl TcpConnection {
         let idle_timeout = if self.established {
             TCP_ESTABLISHED_IDLE_TIMEOUT
         } else {
-            TCP_OPENING_IDLE_TIMEOUT
+            IDLE_TIMEOUT
         };
         now.saturating_duration_since(self.last_activity) >= idle_timeout
     }
@@ -409,17 +403,17 @@ impl ConnectionTracker {
     /// Remove old idle connections
     fn remove_expired(&mut self, now: Instant) {
         if let Some(last_sweep) = &mut self.last_expiration_sweep
-            && now.saturating_duration_since(*last_sweep) < EXPIRATION_SWEEP_INTERVAL
+            && now.saturating_duration_since(*last_sweep) < IDLE_TIMEOUT
         {
             return;
         }
         self.last_expiration_sweep = Some(now);
         self.tcp.retain(|_, connection| !connection.is_expired(now));
         self.udp.retain(|_, last_activity| {
-            now.saturating_duration_since(*last_activity) < UDP_IDLE_TIMEOUT
+            now.saturating_duration_since(*last_activity) < IDLE_TIMEOUT
         });
         self.icmp.retain(|_, last_activity| {
-            now.saturating_duration_since(*last_activity) < ICMP_IDLE_TIMEOUT
+            now.saturating_duration_since(*last_activity) < IDLE_TIMEOUT
         });
 
         self.rebuild_maybe_tracked();
@@ -709,7 +703,7 @@ mod tests {
         let synack = tcp_packet([1, 1, 1, 1], [10, 0, 0, 1], 80, 49152, 0x12);
         apply_outbound(&mut tracker, &syn);
         let connection = tracker.tcp.values_mut().next().unwrap();
-        connection.last_activity = Instant::now() - TCP_OPENING_IDLE_TIMEOUT;
+        connection.last_activity = Instant::now() - IDLE_TIMEOUT;
 
         // force sweep
         tracker.last_expiration_sweep.take();
@@ -725,7 +719,7 @@ mod tests {
         let reply = udp_packet([1, 1, 1, 1], [10, 0, 0, 1], 53, 49152);
         apply_outbound(&mut tracker, &outbound);
         let last_activity = tracker.udp.values_mut().next().unwrap();
-        *last_activity = Instant::now() - UDP_IDLE_TIMEOUT;
+        *last_activity = Instant::now() - IDLE_TIMEOUT;
 
         // force sweep
         tracker.last_expiration_sweep.take();
