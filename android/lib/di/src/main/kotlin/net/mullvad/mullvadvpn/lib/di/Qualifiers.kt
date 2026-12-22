@@ -7,3 +7,9 @@ import dev.zacsweers.metro.Qualifier
 @Qualifier annotation class IsPlayBuild
 
 @Qualifier annotation class BootCompletedReceiverComponentName
+
+@Qualifier annotation class KermitLogDir
+
+@Qualifier annotation class EnableInAppVersionNotification
+
+@Qualifier annotation class SdkInt

@@ -5,54 +5,21 @@ import android.content.ContentResolver
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
-import android.content.res.Resources
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
-import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
-import kotlinx.coroutines.CoroutineDispatcher
-import net.mullvad.mullvadvpn.feature.applisting.api.ResolveAppListingUseCase
-import net.mullvad.mullvadvpn.feature.applisting.impl.AndroidInstallSourceProvider
-import net.mullvad.mullvadvpn.feature.applisting.impl.InstallSourceProvider
-import net.mullvad.mullvadvpn.feature.applisting.impl.ResolveAppListingUseCaseImpl
 import net.mullvad.mullvadvpn.feature.home.impl.connect.notificationbanner.InAppNotificationController
 import net.mullvad.mullvadvpn.feature.location.impl.RelayListScrollConnection
-import net.mullvad.mullvadvpn.feature.splittunneling.impl.applist.ApplicationsProvider
 import net.mullvad.mullvadvpn.lib.common.validator.IpValidator
 import net.mullvad.mullvadvpn.lib.di.BootCompletedReceiverComponentName
-import net.mullvad.mullvadvpn.lib.di.IoDispatcher
-import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
-import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
-import net.mullvad.mullvadvpn.lib.model.PackageName
-import net.mullvad.mullvadvpn.lib.repository.AccountRepository
-import net.mullvad.mullvadvpn.lib.repository.AppVersionInfoRepository
-import net.mullvad.mullvadvpn.lib.repository.ChangelogRepository
-import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
-import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
-import net.mullvad.mullvadvpn.lib.repository.MultihopMigrationRepository
-import net.mullvad.mullvadvpn.lib.repository.NewDeviceRepository
-import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
-import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
-import net.mullvad.mullvadvpn.lib.repository.ProblemReportRepository
-import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
-import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.AccountExpiryInAppNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.Android16UpdateWarningUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.MultihopMigrationNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewChangelogNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewDeviceNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.OnboardingAllSetNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.TunnelStateNotificationUseCase
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.VersionNotificationUseCase
-import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 import net.mullvad.mullvadvpn.receiver.AutoStartVpnBootCompletedReceiver
 import org.apache.commons.validator.routines.InetAddressValidator
 
@@ -71,13 +38,6 @@ interface UiGraph : ViewModelGraph {
     }
 
     // General resources
-
-    @Provides
-    @SingleIn(UiScope::class)
-    fun provideApplicationsProvider(
-        packageManager: PackageManager,
-        packageName: PackageName,
-    ): ApplicationsProvider = ApplicationsProvider(packageManager, packageName)
 
     @Provides
     @SingleIn(UiScope::class)
@@ -112,11 +72,6 @@ interface UiGraph : ViewModelGraph {
 
     @Provides
     @SingleIn(UiScope::class)
-    fun provideInstallSourceProvider(context: Context): InstallSourceProvider =
-        AndroidInstallSourceProvider(context)
-
-    @Provides
-    @SingleIn(UiScope::class)
     fun provideInAppNotificationController(
         inAppNotificationUseCases: Set<InAppNotificationUseCase>,
         scope: ApplicationScope,
@@ -124,139 +79,6 @@ interface UiGraph : ViewModelGraph {
         InAppNotificationController(
             inAppNotificationUseCases = inAppNotificationUseCases.toList(),
             scope = scope,
-        )
-
-    // Use cases
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideAccountExpiryInAppNotificationUseCase(
-        accountRepository: AccountRepository,
-    ): InAppNotificationUseCase =
-        AccountExpiryInAppNotificationUseCase(
-            accountRepository = accountRepository,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideAndroid16UpdateWarningUseCase(
-        userPreferencesRepository: UserPreferencesRepository,
-        managementService: ManagementService,
-    ): InAppNotificationUseCase =
-        Android16UpdateWarningUseCase(
-            userPreferencesRepository = userPreferencesRepository,
-            managementService = managementService,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideMultihopMigrationNotificationUseCase(
-        userPreferencesRepository: UserPreferencesRepository,
-        multihopMigrationRepository: MultihopMigrationRepository,
-        connectionProxy: ConnectionProxy,
-    ): InAppNotificationUseCase =
-        MultihopMigrationNotificationUseCase(
-            userPreferencesRepository = userPreferencesRepository,
-            multihopMigrationRepository = multihopMigrationRepository,
-            connectionProxy = connectionProxy,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideNewChangelogNotificationUseCase(
-        changelogRepository: ChangelogRepository,
-    ): InAppNotificationUseCase =
-        NewChangelogNotificationUseCase(
-            changelogRepository = changelogRepository,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideNewDeviceNotificationUseCase(
-        newDeviceRepository: NewDeviceRepository,
-        deviceRepository: DeviceRepository,
-    ): InAppNotificationUseCase =
-        NewDeviceNotificationUseCase(
-            newDeviceRepository = newDeviceRepository,
-            deviceRepository = deviceRepository,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideTunnelStateNotificationUseCase(
-        connectionProxy: ConnectionProxy,
-        relayListRepository: RelayListRepository,
-        settingsRepository: SettingsRepository,
-    ): InAppNotificationUseCase =
-        TunnelStateNotificationUseCase(
-            connectionProxy = connectionProxy,
-            relayListRepository = relayListRepository,
-            settingsRepository = settingsRepository,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideVersionNotificationUseCase(
-        appVersionInfoRepository: AppVersionInfoRepository,
-        @AppGraph.EnableInAppVersionNotification isVersionInfoNotificationEnabled: Boolean,
-    ): InAppNotificationUseCase =
-        VersionNotificationUseCase(
-            appVersionInfoRepository = appVersionInfoRepository,
-            isVersionInfoNotificationEnabled = isVersionInfoNotificationEnabled,
-        )
-
-    @Provides
-    @IntoSet
-    @SingleIn(UiScope::class)
-    fun provideOnboardingAllSetNotificationUseCase(
-        onboardingCompleteRepository: OnboardingCompleteRepository,
-    ): InAppNotificationUseCase =
-        OnboardingAllSetNotificationUseCase(
-            onboardingCompleteRepository = onboardingCompleteRepository,
-        )
-
-    @Provides
-    @SingleIn(UiScope::class)
-    fun provideResolveAppListingUseCase(
-        resources: Resources,
-        packageName: PackageName,
-        @IsPlayBuild isPlayBuild: Boolean,
-        installSourceProvider: InstallSourceProvider,
-    ): ResolveAppListingUseCase =
-        ResolveAppListingUseCaseImpl(
-            resources = resources,
-            packageName = packageName,
-            isPlayBuild = isPlayBuild,
-            installSourceProvider = installSourceProvider,
-        )
-
-    // Repositories
-    @Provides
-    @SingleIn(UiScope::class)
-    fun provideProblemReportRepository(
-        context: Context,
-        apiEndpointOverride: ApiEndpointOverride?,
-        apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
-        accountRepository: AccountRepository,
-        paymentLogic: PaymentLogic,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        @AppGraph.KermitLogDir kermitFileLogDirName: String,
-    ): ProblemReportRepository =
-        ProblemReportRepository(
-            context = context,
-            apiEndpointOverride = apiEndpointOverride,
-            apiEndpointFromIntentHolder = apiEndpointFromIntentHolder,
-            accountRepository = accountRepository,
-            kermitFileLogDirName = kermitFileLogDirName,
-            paymentLogic = paymentLogic,
-            dispatcher = dispatcher,
         )
 
     // Scroll connection

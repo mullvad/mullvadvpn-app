@@ -3,6 +3,7 @@ package net.mullvad.mullvadvpn.di
 import android.app.Application
 import android.content.Context
 import android.content.res.Resources
+import android.os.Build
 import android.system.Os
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.core.DataStore
@@ -29,9 +30,12 @@ import kotlinx.coroutines.MainScope
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.lib.common.constant.BillingTypes
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAME
+import net.mullvad.mullvadvpn.lib.di.EnableInAppVersionNotification
 import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
+import net.mullvad.mullvadvpn.lib.di.KermitLogDir
 import net.mullvad.mullvadvpn.lib.di.MetroWorkerFactory
+import net.mullvad.mullvadvpn.lib.di.SdkInt
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointOverride
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
@@ -102,11 +106,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
 
     @Provides @IsDebugBuild fun provideDebug(): Boolean = BuildConfig.DEBUG
 
-    @Qualifier annotation class KermitLogDir
-
     @Provides @KermitLogDir fun provideKermitLogDir(): String = KERMIT_FILE_LOG_DIR_NAME
 
-    @Qualifier annotation class EnableInAppVersionNotification
+    @Provides @SdkInt fun provideSdkInt(): Int = Build.VERSION.SDK_INT
 
     @Provides
     @EnableInAppVersionNotification

@@ -4,7 +4,14 @@ import android.content.Context
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
+import dev.zacsweers.metro.ContributesBinding
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import net.mullvad.mullvadvpn.lib.di.UiScope
 
+@SingleIn(UiScope::class)
+@Inject
+@ContributesBinding(UiScope::class)
 class AndroidInstallSourceProvider(private val context: Context) : InstallSourceProvider {
     override fun isInstalledFromStore(): Boolean {
         val packageName = context.packageName
