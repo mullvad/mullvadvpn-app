@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +18,7 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 @ContributesIntoMap(UiScope::class)
 class NotificationsOnboardingViewModel(
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     init {

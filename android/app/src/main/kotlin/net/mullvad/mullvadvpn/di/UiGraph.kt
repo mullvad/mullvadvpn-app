@@ -11,6 +11,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Named
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
@@ -121,7 +122,7 @@ interface UiGraph : ViewModelGraph {
     @SingleIn(UiScope::class)
     fun provideInAppNotificationController(
         inAppNotificationUseCases: Set<InAppNotificationUseCase>,
-        scope: CoroutineScope = MainScope(),
+        @OptionalBinding scope: CoroutineScope = MainScope(),
     ): InAppNotificationController =
         InAppNotificationController(
             inAppNotificationUseCases = inAppNotificationUseCases.toList(),
@@ -207,6 +208,7 @@ interface UiGraph : ViewModelGraph {
     @SingleIn(UiScope::class)
     fun provideVersionNotificationUseCase(
         appVersionInfoRepository: AppVersionInfoRepository,
+        @OptionalBinding
         isVersionInfoNotificationEnabled: Boolean = BuildConfig.ENABLE_IN_APP_VERSION_NOTIFICATIONS,
     ): InAppNotificationUseCase =
         VersionNotificationUseCase(
@@ -237,9 +239,9 @@ interface UiGraph : ViewModelGraph {
         apiEndpointOverride: ApiEndpointOverride?,
         apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
         accountRepository: AccountRepository,
-        kermitFileLogDirName: String = KERMIT_FILE_LOG_DIR_NAME,
         paymentLogic: PaymentLogic,
-        dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        @OptionalBinding kermitFileLogDirName: String = KERMIT_FILE_LOG_DIR_NAME,
+        @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): ProblemReportRepository =
         ProblemReportRepository(
             context = context,

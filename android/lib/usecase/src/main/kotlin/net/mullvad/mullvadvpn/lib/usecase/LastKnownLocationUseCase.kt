@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,7 @@ import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 @SingleIn(UiScope::class)
 class LastKnownLocationUseCase(
     connectionProxy: ConnectionProxy,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val lastKnownDisconnectedLocation: Flow<GeoIpLocation?> =
         connectionProxy.tunnelState

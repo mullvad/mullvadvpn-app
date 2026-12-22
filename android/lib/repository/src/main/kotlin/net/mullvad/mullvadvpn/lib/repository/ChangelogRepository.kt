@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlin.text.split
 import kotlinx.coroutines.CoroutineDispatcher
@@ -24,7 +25,7 @@ class ChangelogRepository(
     private val dataProvider: ChangelogDataProvider,
     private val userPreferencesRepository: UserPreferencesRepository,
     buildVersion: BuildVersion,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val hasUnreadChangelog: StateFlow<Boolean> =
         userPreferencesRepository

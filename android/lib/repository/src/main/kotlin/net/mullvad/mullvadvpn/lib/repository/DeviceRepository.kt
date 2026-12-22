@@ -4,6 +4,7 @@ import arrow.core.Either
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +24,7 @@ import net.mullvad.mullvadvpn.lib.model.GetDeviceListError
 @SingleIn(AppScope::class)
 class DeviceRepository(
     private val managementService: ManagementService,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val deviceState: StateFlow<DeviceState?> =
         managementService.deviceState.stateIn(

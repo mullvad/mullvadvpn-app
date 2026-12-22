@@ -1,6 +1,6 @@
 plugins {
     alias(libs.plugins.mullvad.android.library)
-    alias(libs.plugins.metro)
+    alias(libs.plugins.mullvad.metro)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.mullvad.unit.test)
 }
