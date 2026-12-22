@@ -10,8 +10,8 @@
 #     -v /path/to/repository_root:/build:Z \
 #     mullvadvpn-app-build-android ./android/gradlew -p android debug
 
-# Base image: Debian trixie (13.7-slim)
-FROM --platform=linux/amd64 debian@sha256:a99cfc517144bc59b1978475ec53b46ecabec7e43635402ee5b77cc54cd1b20a
+# Base image: Debian trixie (13.8-slim)
+FROM --platform=linux/amd64 debian@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # === Metadata ===
 LABEL org.opencontainers.image.source=https://github.com/mullvad/mullvadvpn-app
@@ -20,13 +20,13 @@ LABEL org.opencontainers.image.licenses=GPL-3.0-or-later
 
 # === Configure snapshot ===
 
-ARG DEBIAN_SNAPSHOT=20261211T000000Z
+ARG DEBIAN_SNAPSHOT=20261222T000000Z
 COPY building/setup-debian-snapshot.sh /tmp/
 RUN /tmp/setup-debian-snapshot.sh && rm /tmp/setup-debian-snapshot.sh
 
 # === Define toolchain versions ===
 
-ARG SDK_VERSION=android-37.0 \
+ARG SDK_VERSION=android-37.2 \
     BUILD_TOOLS_VERSION=37.0.0
 
 # Command line tools and checksum from: https://developer.android.com/studio#command-line-tools-only
