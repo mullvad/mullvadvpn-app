@@ -40,7 +40,7 @@ interface VpnServiceGraph {
 
     @Qualifier annotation class CacheDir
 
-    @CacheDir @Provides fun provideCacheDir(application: Application): File = application.cacheDir
+    @Provides @CacheDir fun provideCacheDir(application: Application): File = application.cacheDir
 
     @Provides
     fun provideMigrateSplitTunneling(application: Application): MigrateSplitTunneling =
@@ -48,7 +48,7 @@ interface VpnServiceGraph {
 
     @Provides
     fun provideDaemonConfig(
-        @AppGraph.GrpcSocketFile rpcSocket: File,
+        @AppGraph.GrpcSocket rpcSocket: File,
         @FilesDir filesDir: File,
         @CacheDir cacheDir: File,
         apiEndpointOverride: ApiEndpointOverride?,

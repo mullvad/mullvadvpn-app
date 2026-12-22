@@ -98,9 +98,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
 
     @Provides @IoDispatcher fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
-    @Qualifier annotation class BuildConfigDebug
+    @Qualifier annotation class IsDebugBuild
 
-    @Provides @BuildConfigDebug fun provideDebug(): Boolean = BuildConfig.DEBUG
+    @Provides @IsDebugBuild fun provideDebug(): Boolean = BuildConfig.DEBUG
 
     @Qualifier annotation class KermitLogDir
 
@@ -113,11 +113,11 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     fun provideEnableInAppVersionNotifications(): Boolean =
         BuildConfig.ENABLE_IN_APP_VERSION_NOTIFICATIONS
 
-    @Qualifier annotation class GrpcSocketFile
+    @Qualifier annotation class GrpcSocket
 
     @Provides
     @SingleIn(AppScope::class)
-    @GrpcSocketFile
+    @GrpcSocket
     fun provideGrpcSocketFile(application: Application): File =
         File(application.noBackupFilesDir, GRPC_SOCKET_FILE_NAME)
 
@@ -198,8 +198,8 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @Provides
     @SingleIn(AppScope::class)
     fun provideManagementService(
-        @GrpcSocketFile rpcSocketFile: File,
-        @BuildConfigDebug extensiveLogging: Boolean,
+        @GrpcSocket rpcSocketFile: File,
+        @IsDebugBuild extensiveLogging: Boolean,
         scope: ApplicationScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): ManagementService =
