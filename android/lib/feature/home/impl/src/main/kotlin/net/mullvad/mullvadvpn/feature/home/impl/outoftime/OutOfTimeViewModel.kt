@@ -8,7 +8,6 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
@@ -29,7 +28,7 @@ import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_POLL_INTERVAL
 import net.mullvad.mullvadvpn.lib.common.util.launchOnStart
-import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.DisconnectReason
@@ -52,7 +51,7 @@ class OutOfTimeViewModel(
     private val outOfTimeUseCase: OutOfTimeUseCase,
     private val connectionProxy: ConnectionProxy,
     @Assisted activityLifecycle: Lifecycle,
-    @Named(IS_PLAY_BUILD) isPlayBuild: Boolean,
+    @IsPlayBuild isPlayBuild: Boolean,
 ) : ViewModel() {
 
     private val _uiSideEffect = Channel<UiSideEffect>()

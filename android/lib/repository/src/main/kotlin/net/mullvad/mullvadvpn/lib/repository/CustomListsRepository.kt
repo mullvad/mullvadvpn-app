@@ -6,7 +6,6 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,7 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
-import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.CustomList
@@ -33,7 +32,7 @@ class CustomListsRepository(
     private val managementService: ManagementService,
     localeRepository: LocaleRepository,
     languageRepository: LanguageRepository,
-    @Named(IO_DISPATCHER) dispatcher: CoroutineDispatcher,
+    @IoDispatcher dispatcher: CoroutineDispatcher,
 ) {
     val customLists: StateFlow<List<CustomList>?> =
         combine(managementService.settings, localeRepository.currentLocale.filterNotNull()) {

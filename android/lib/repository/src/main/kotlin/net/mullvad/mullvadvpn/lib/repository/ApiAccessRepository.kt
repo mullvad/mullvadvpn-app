@@ -3,7 +3,6 @@ package net.mullvad.mullvadvpn.lib.repository
 import arrow.core.Either
 import arrow.core.raise.either
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -12,7 +11,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
-import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
+import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.ApiAccessMethod
@@ -29,7 +28,7 @@ import net.mullvad.mullvadvpn.lib.model.UpdateApiAccessMethodError
 @SingleIn(UiScope::class)
 class ApiAccessRepository(
     private val managementService: ManagementService,
-    @Named(IO_DISPATCHER) dispatcher: CoroutineDispatcher,
+    @IoDispatcher dispatcher: CoroutineDispatcher,
 ) {
     val accessMethods =
         managementService.settings
