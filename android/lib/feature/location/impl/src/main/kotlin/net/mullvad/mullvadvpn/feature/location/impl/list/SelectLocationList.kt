@@ -102,7 +102,9 @@ fun SelectLocationList(
     lazyListStates: SnapshotStateMap<RelayListType, LazyListState>,
 ) {
     val viewModel =
-        assistedMetroViewModel<SelectLocationListViewModel, SelectLocationListViewModel.Factory> {
+        assistedMetroViewModel<SelectLocationListViewModel, SelectLocationListViewModel.Factory>(
+            key = relayListType.toString(),
+        ) {
             create(relayListType)
         }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
