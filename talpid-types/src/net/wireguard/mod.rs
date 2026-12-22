@@ -1,5 +1,5 @@
 use crate::net::{
-    Endpoint, GenericTunnelOptions, ObfuscationInfo, TransportProtocol, TunnelEndpoint,
+    Endpoint, GenericTunnelOptions, ObfuscationMultiplexer, TransportProtocol, TunnelEndpoint,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ipnetwork::IpNetwork;
@@ -19,7 +19,7 @@ pub struct TunnelParameters {
     pub connection: ConnectionConfig,
     pub options: TunnelOptions,
     pub generic_options: GenericTunnelOptions,
-    pub obfuscation: super::obfuscation::Obfuscators,
+    pub obfuscation: super::obfuscation::ObfuscatedTransports,
     #[cfg(feature = "custom-vpn")]
     pub custom_vpn: Option<CustomVpnConfig>,
 }
@@ -30,14 +30,14 @@ impl TunnelParameters {
         self.obfuscation.endpoints()
     }
 
-    pub fn get_tunnel_endpoint(&self) -> TunnelEndpoint {
+    pub fn get_tunnel_endpoint(&self) -> TunnelEndpoint<ObfuscationMultiplexer> {
         TunnelEndpoint {
             quantum_resistant: self.options.quantum_resistant,
             endpoint: self
                 .connection
                 .get_exit_endpoint()
                 .unwrap_or_else(|| self.connection.get_endpoint()),
-            obfuscation: ObfuscationInfo::from(&self.obfuscation),
+            obfuscation: ObfuscationMultiplexer::from(&self.obfuscation),
             entry_endpoint: self
                 .connection
                 .get_exit_endpoint()

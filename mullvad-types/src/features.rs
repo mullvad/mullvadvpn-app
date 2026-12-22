@@ -6,7 +6,7 @@ use std::{
 use crate::relay_constraints::Multihop;
 use crate::settings::{DnsState, Settings};
 use serde::{Deserialize, Serialize};
-use talpid_types::net::{ObfuscationType, TunnelEndpoint};
+use talpid_types::net::{ObfuscationInfo, ObfuscationType, TunnelEndpoint};
 
 /// Feature indicators are active settings that should be shown to the user to make them aware of
 /// what is affecting their connection at any given time.
@@ -126,9 +126,9 @@ impl std::fmt::Display for FeatureIndicator {
 ///
 /// Server ip override cannot be determined from the settings and endpoint, and has to be fetched
 /// from the relay selector parameter generator.
-pub fn compute_feature_indicators(
+pub fn compute_feature_indicators<O: ObfuscationInfo>(
     settings: &Settings,
-    endpoint: &TunnelEndpoint,
+    endpoint: &TunnelEndpoint<O>,
     server_ip_override: bool,
     custom_vpn_active: bool,
 ) -> FeatureIndicators {
@@ -152,9 +152,10 @@ pub fn compute_feature_indicators(
     let has_obfuscation = |obfs| {
         endpoint
             .obfuscation
-            .0
+            .get_endpoints()
             .iter()
-            .any(|single| single.obfuscation_type == Some(obfs))
+            .map(|e| e.obfuscation_type)
+            .any(|e| e == obfs)
     };
     let wireguard_port = matches!(
         settings.obfuscation_settings.selected_obfuscation,
@@ -213,14 +214,19 @@ pub fn compute_feature_indicators(
 mod tests {
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-    use talpid_types::net::{Endpoint, ObfuscationEndpoint, ObfuscationInfo, TransportProtocol};
+    use talpid_types::net::{
+        Endpoint, ObfuscationEndpoint, ObfuscationMultiplexer, TransportProtocol,
+    };
 
     use crate::relay_constraints::{RelaySettings, SelectedObfuscation};
 
     use super::*;
 
     /// Compute the feature indicators without a server IP override or custom VPN handshake.
-    fn compute(settings: &Settings, endpoint: &TunnelEndpoint) -> FeatureIndicators {
+    fn compute<O: ObfuscationInfo>(
+        settings: &Settings,
+        endpoint: &TunnelEndpoint<O>,
+    ) -> FeatureIndicators {
         compute_feature_indicators(settings, endpoint, false, false)
     }
 
@@ -233,9 +239,9 @@ mod tests {
         };
         let mut endpoint = TunnelEndpoint {
             endpoint,
-            obfuscation: ObfuscationInfo(vec1::vec1![ObfuscationEndpoint {
+            obfuscation: ObfuscationMultiplexer(vec1::vec1![ObfuscationEndpoint {
                 endpoint,
-                obfuscation_type: None,
+                obfuscation_type: ObfuscationType::Direct,
             }]),
             quantum_resistant: Default::default(),
             entry_endpoint: Default::default(),
@@ -291,19 +297,19 @@ mod tests {
         expected_indicators.0.insert(FeatureIndicator::Multihop);
         assert_eq!(compute(&settings, &endpoint), expected_indicators);
 
-        endpoint.obfuscation = ObfuscationInfo(vec1::vec1![ObfuscationEndpoint {
+        endpoint.obfuscation = ObfuscationMultiplexer(vec1::vec1![ObfuscationEndpoint {
             endpoint: Endpoint {
                 address: SocketAddr::from(([1, 2, 3, 4], 443)),
                 protocol: TransportProtocol::Tcp,
             },
-            obfuscation_type: Some(ObfuscationType::Udp2Tcp),
+            obfuscation_type: ObfuscationType::Udp2Tcp,
         }]);
         expected_indicators.0.insert(FeatureIndicator::Udp2Tcp);
         assert_eq!(compute(&settings, &endpoint), expected_indicators);
         let [obf] = &mut endpoint.obfuscation.0[..] else {
             unreachable!()
         };
-        obf.obfuscation_type = Some(ObfuscationType::Shadowsocks);
+        obf.obfuscation_type = ObfuscationType::Shadowsocks;
         expected_indicators.0.remove(&FeatureIndicator::Udp2Tcp);
         expected_indicators.0.insert(FeatureIndicator::Shadowsocks);
         assert_eq!(compute(&settings, &endpoint), expected_indicators);

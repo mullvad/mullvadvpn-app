@@ -83,12 +83,11 @@ test.describe('Connection states', () => {
         address: 'wg10:80',
         protocol: 'tcp',
         quantumResistant: false,
-        obfuscation: [],
         daita: false,
       };
       await util.ipc.tunnel[''].notify({
         state: 'connected',
-        details: { endpoint, location },
+        details: { endpoint, obfuscation: [], location },
         featureIndicators: undefined,
       });
     });

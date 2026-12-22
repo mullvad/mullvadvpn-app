@@ -191,7 +191,11 @@ export function convertFromTunnelState(
         state: 'connecting',
         details:
           tunnelStateObject.connecting?.relayInfo &&
-          convertFromTunnelStateRelayInfo(tunnelStateObject.connecting.relayInfo),
+          tunnelStateObject.connecting?.obfuscationMultiplexer &&
+          convertFromTunnelStateRelayInfo(
+            tunnelStateObject.connecting.relayInfo,
+            convertFromObfuscationMultiplexer(tunnelStateObject.connecting.obfuscationMultiplexer),
+          ),
         featureIndicators: convertFromFeatureIndicators(
           tunnelStateObject.connecting?.featureIndicators?.activeFeaturesList,
         ),
@@ -199,7 +203,11 @@ export function convertFromTunnelState(
     case grpcTypes.TunnelState.StateCase.CONNECTED: {
       const relayInfo =
         tunnelStateObject.connected?.relayInfo &&
-        convertFromTunnelStateRelayInfo(tunnelStateObject.connected.relayInfo);
+        tunnelStateObject.connected?.selectedObfuscation &&
+        convertFromTunnelStateRelayInfo(
+          tunnelStateObject.connected.relayInfo,
+          convertFromSelectedObfuscation(tunnelStateObject.connected.selectedObfuscation),
+        );
       return (
         relayInfo && {
           state: 'connected',
@@ -334,21 +342,18 @@ function convertFromParameterError(
 
 function convertFromTunnelStateRelayInfo(
   state: grpcTypes.TunnelStateRelayInfo.AsObject,
+  obfuscation: IObfuscationEndpoint[],
 ): ITunnelStateRelayInfo | undefined {
   if (state.tunnelEndpoint) {
     return {
-      ...state,
       endpoint: {
         ...state.tunnelEndpoint,
         protocol: convertFromTransportProtocol(state.tunnelEndpoint.protocol),
-        obfuscation:
-          state.tunnelEndpoint.obfuscation?.transportsList.map((transport) =>
-            convertFromObfuscationEndpoint(transport.obfuscationType, transport.endpoint!),
-          ) ?? [],
         entryEndpoint:
           state.tunnelEndpoint.entryEndpoint &&
           convertFromEntryEndpoint(state.tunnelEndpoint.entryEndpoint),
       },
+      obfuscation,
       location: state.location && {
         ...state.location,
         hostname: state.location.location?.hostname,
@@ -357,6 +362,20 @@ function convertFromTunnelStateRelayInfo(
     };
   }
   return undefined;
+}
+
+function convertFromObfuscationMultiplexer(
+  multiplexer: grpcTypes.ObfuscationMultiplexer.AsObject,
+): IObfuscationEndpoint[] {
+  return multiplexer.endpointsList.map((transport) =>
+    convertFromObfuscationEndpoint(transport.obfuscationType, transport.endpoint!),
+  );
+}
+
+function convertFromSelectedObfuscation(
+  selected: grpcTypes.ObfuscationEndpoint.AsObject,
+): IObfuscationEndpoint[] {
+  return [convertFromObfuscationEndpoint(selected.obfuscationType, selected.endpoint!)];
 }
 
 function convertFromFeatureIndicators(

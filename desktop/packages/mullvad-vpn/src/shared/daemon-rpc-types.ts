@@ -147,7 +147,6 @@ export interface ITunnelEndpoint {
   address: string;
   protocol: RelayProtocol;
   quantumResistant: boolean;
-  obfuscation: IObfuscationEndpoint[];
   entryEndpoint?: IEndpoint;
   daita: boolean;
 }
@@ -219,6 +218,7 @@ export type DaemonAppUpgradeEvent = DaemonAppUpgradeEventStatus | DaemonAppUpgra
 
 export interface ITunnelStateRelayInfo {
   endpoint: ITunnelEndpoint;
+  obfuscation: IObfuscationEndpoint[];
   location?: ILocation;
 }
 

@@ -517,7 +517,7 @@ class ConnectScreenTest {
             val mockLocation: GeoIpLocation = mockk(relaxed = true)
             val mockTunnelEndpoint: TunnelEndpoint = mockk(relaxed = true)
             val mockHostName = "Host-Name"
-            val inHost = "Host"
+            val inHost = "192.0.2.1"
             val inPort = 99
             val inProtocol = TransportProtocol.Udp
             every { mockLocation.location } returns
@@ -525,11 +525,17 @@ class ConnectScreenTest {
             every { mockLocation.entryLocation } returns null
 
             // In
-            every { mockTunnelEndpoint.obfuscation } returns emptyList()
-            every { mockTunnelEndpoint.entryEndpoint } returns null
-            every { mockTunnelEndpoint.endpoint.address.address.hostAddress } returns inHost
-            every { mockTunnelEndpoint.endpoint.address.port } returns inPort
-            every { mockTunnelEndpoint.endpoint.protocol } returns inProtocol
+            every { mockTunnelEndpoint.obfuscation } returns
+                listOf(
+                    ObfuscationEndpoint(
+                        endpoint =
+                            Endpoint(
+                                address = InetSocketAddress(inHost, inPort),
+                                protocol = inProtocol,
+                            ),
+                        obfuscationType = ObfuscationType.Direct,
+                    ),
+                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"
@@ -817,10 +823,17 @@ class ConnectScreenTest {
             every { mockLocation.entryLocation } returns null
 
             // In
-            every { mockTunnelEndpoint.obfuscation } returns emptyList()
-            every { mockTunnelEndpoint.entryEndpoint?.address?.address?.hostAddress } returns inHost
-            every { mockTunnelEndpoint.entryEndpoint?.address?.port } returns inPort
-            every { mockTunnelEndpoint.entryEndpoint?.protocol } returns inProtocol
+            every { mockTunnelEndpoint.obfuscation } returns
+                listOf(
+                    ObfuscationEndpoint(
+                        endpoint =
+                            Endpoint(
+                                address = InetSocketAddress(inHost, inPort),
+                                protocol = inProtocol,
+                            ),
+                        obfuscationType = ObfuscationType.Direct,
+                    ),
+                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"

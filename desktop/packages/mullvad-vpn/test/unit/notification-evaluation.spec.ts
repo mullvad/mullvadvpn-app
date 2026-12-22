@@ -119,9 +119,9 @@ describe('System notifications', () => {
           address: '1.2.3.4:1234',
           protocol: 'udp',
           quantumResistant: false,
-          obfuscation: [],
           daita: false,
         },
+        obfuscation: [],
       },
     };
 
@@ -154,9 +154,9 @@ describe('System notifications', () => {
           address: '1.2.3.4:1234',
           protocol: 'udp',
           quantumResistant: false,
-          obfuscation: [],
           daita: false,
         },
+        obfuscation: [],
       },
     };
     const connectingState: TunnelState = { state: 'connecting', featureIndicators: undefined };
