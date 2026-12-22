@@ -4,7 +4,7 @@ set -eu
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 CONTAINER_RUNNER=${CONTAINER_RUNNER:-"podman"}
-CONTAINER_IMAGE_NAME=$(cat "$SCRIPT_DIR/../../building/android-container-image.txt")
+CONTAINER_IMAGE_NAME=$(cat "$SCRIPT_DIR/mullvadvpn-app/building/android-container-image.txt")
 
 WORK_DIR=${1:?'Usage: containerized-sign.sh <work-dir> <bash-command>'}
 # Default to original sign command for backwards compatibility.
@@ -40,12 +40,12 @@ trap cleanup EXIT
 "$CONTAINER_RUNNER" run --rm -it -q \
     --device "$YUBIKEY_PATH" \
     --secret YUBIKEY_PIN,type=env \
-    -v "$SCRIPT_DIR/wait-for-pcscd.sh:/wait-for-pcscd.sh:Z" \
-    -v "$SCRIPT_DIR/sign.sh:/sign.sh:Z" \
+    -v "$SCRIPT_DIR/wait-for-pcscd.sh:/wait-for-pcscd.sh:ro,Z" \
+    -v "$SCRIPT_DIR/sign.sh:/sign.sh:ro,Z" \
     -v "$WORK_DIR:/work:Z" \
     "${optional_override_provider_config[@]}" \
     "${optional_rclone_config[@]}" \
     -w "/work" \
     --entrypoint /wait-for-pcscd.sh \
-    "$CONTAINER_IMAGE_NAME" \
+    -- "$CONTAINER_IMAGE_NAME" \
     bash -c "$COMMAND"

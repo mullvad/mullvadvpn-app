@@ -29,8 +29,8 @@ android {
     // See Bump SDK or container image template in Linear for more details.
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion = "37.0.0"
-    // Updating the min sdk version also requires updating docker/Dockerfile, scripts/sign.sh and
-    // docs/BuildInstructions.md.
+    // Updating the min sdk version also requires updating docker/Dockerfile,
+    // ../ci/android/build-server/sign.sh and docs/BuildInstructions.md.
     minSdk = 28
     targetSdk = 37
     // Updating the ndk version also requires updating docker/Dockerfile, config/fdroid-test.yml and
