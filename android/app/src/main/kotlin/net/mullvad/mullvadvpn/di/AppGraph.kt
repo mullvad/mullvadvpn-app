@@ -18,20 +18,22 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.OnGraphInit
-import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.android.MetroAppComponentProviders
 import java.io.File
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.lib.common.constant.BillingTypes
+import net.mullvad.mullvadvpn.lib.common.constant.DEBUG_NAMED_ARGUMENT
+import net.mullvad.mullvadvpn.lib.common.constant.ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAME
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAMED_ARGUMENT
+import net.mullvad.mullvadvpn.lib.common.constant.KERMIT_LOG_DIR_NAMED_ARGUMENT
+import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
 import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
 import net.mullvad.mullvadvpn.lib.di.MetroWorkerFactory
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
@@ -49,6 +51,8 @@ import net.mullvad.mullvadvpn.lib.pushnotification.accountexpiry.AccountExpiryNo
 import net.mullvad.mullvadvpn.lib.pushnotification.tunnelstate.TunnelStateNotificationProvider
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.LocaleRepository
+import net.mullvad.mullvadvpn.lib.repository.RelayLocationTranslationRepository
 import net.mullvad.mullvadvpn.lib.usecase.AccountExpiryNotificationActionUseCase
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferences
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesMigration
@@ -95,6 +99,19 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @Provides
     fun provideBuildVersion(): BuildVersion =
         BuildVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+
+    @Provides @Named(IO_DISPATCHER) fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides @Named(DEBUG_NAMED_ARGUMENT) fun provideDebug(): Boolean = BuildConfig.DEBUG
+
+    @Provides
+    @Named(KERMIT_LOG_DIR_NAMED_ARGUMENT)
+    fun provideKermitLogDir(): String = KERMIT_FILE_LOG_DIR_NAME
+
+    @Provides
+    @Named(ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT)
+    fun provideEnableInAppVersionNotifications(): Boolean =
+        BuildConfig.ENABLE_IN_APP_VERSION_NOTIFICATIONS
 
     @Provides
     @SingleIn(AppScope::class)
@@ -147,7 +164,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         connectionProxy: ConnectionProxy,
         deviceRepository: DeviceRepository,
         preferences: UserPreferencesRepository,
-        @OptionalBinding scope: CoroutineScope = MainScope(),
+        scope: ApplicationScope,
     ): TunnelStateNotificationProvider =
         TunnelStateNotificationProvider(
             channelId = NotificationChannel.TunnelUpdates.id,
@@ -180,9 +197,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @SingleIn(AppScope::class)
     fun provideManagementService(
         @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT) rpcSocketFile: File,
-        @OptionalBinding extensiveLogging: Boolean = BuildConfig.DEBUG,
-        @OptionalBinding scope: CoroutineScope = MainScope(),
-        @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        @Named(DEBUG_NAMED_ARGUMENT) extensiveLogging: Boolean,
+        scope: ApplicationScope,
+        @Named(IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
     ): ManagementService =
         ManagementService(
             rpcSocketFile = rpcSocketFile,
@@ -227,6 +244,21 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         UserPreferencesRepository(
             userPreferencesStore = userPreferencesStore,
             buildVersion = buildVersion,
+        )
+
+    @Provides
+    @SingleIn(AppScope::class)
+    fun provideRelayLocationTranslationRepository(
+        context: Context,
+        localeRepository: LocaleRepository,
+        externalScope: ApplicationScope,
+        @Named(IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
+    ): RelayLocationTranslationRepository =
+        RelayLocationTranslationRepository(
+            context = context,
+            localeRepository = localeRepository,
+            externalScope = externalScope,
+            ioDispatcher = ioDispatcher,
         )
 
     @Provides

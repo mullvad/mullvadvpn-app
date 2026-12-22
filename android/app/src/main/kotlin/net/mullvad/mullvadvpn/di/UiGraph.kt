@@ -11,15 +11,10 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Named
-import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.viewmodel.ViewModelGraph
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.MainScope
-import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.feature.applisting.api.ResolveAppListingUseCase
 import net.mullvad.mullvadvpn.feature.applisting.impl.AndroidInstallSourceProvider
 import net.mullvad.mullvadvpn.feature.applisting.impl.InstallSourceProvider
@@ -27,8 +22,11 @@ import net.mullvad.mullvadvpn.feature.applisting.impl.ResolveAppListingUseCaseIm
 import net.mullvad.mullvadvpn.feature.home.impl.connect.notificationbanner.InAppNotificationController
 import net.mullvad.mullvadvpn.feature.location.impl.RelayListScrollConnection
 import net.mullvad.mullvadvpn.feature.splittunneling.impl.applist.ApplicationsProvider
+import net.mullvad.mullvadvpn.lib.common.constant.ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT
+import net.mullvad.mullvadvpn.lib.common.constant.KERMIT_LOG_DIR_NAMED_ARGUMENT
 import net.mullvad.mullvadvpn.lib.common.validator.IpValidator
 import net.mullvad.mullvadvpn.lib.di.BOOT_COMPLETED_RECEIVER_COMPONENT_NAME
+import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
 import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
@@ -122,7 +120,7 @@ interface UiGraph : ViewModelGraph {
     @SingleIn(UiScope::class)
     fun provideInAppNotificationController(
         inAppNotificationUseCases: Set<InAppNotificationUseCase>,
-        @OptionalBinding scope: CoroutineScope = MainScope(),
+        scope: ApplicationScope,
     ): InAppNotificationController =
         InAppNotificationController(
             inAppNotificationUseCases = inAppNotificationUseCases.toList(),
@@ -208,8 +206,8 @@ interface UiGraph : ViewModelGraph {
     @SingleIn(UiScope::class)
     fun provideVersionNotificationUseCase(
         appVersionInfoRepository: AppVersionInfoRepository,
-        @OptionalBinding
-        isVersionInfoNotificationEnabled: Boolean = BuildConfig.ENABLE_IN_APP_VERSION_NOTIFICATIONS,
+        @Named(ENABLE_IN_APP_VERSION_NOTIFICATIONS_NAMED_ARGUMENT)
+        isVersionInfoNotificationEnabled: Boolean,
     ): InAppNotificationUseCase =
         VersionNotificationUseCase(
             appVersionInfoRepository = appVersionInfoRepository,
@@ -240,8 +238,8 @@ interface UiGraph : ViewModelGraph {
         apiEndpointFromIntentHolder: ApiEndpointFromIntentHolder,
         accountRepository: AccountRepository,
         paymentLogic: PaymentLogic,
-        @OptionalBinding kermitFileLogDirName: String = KERMIT_FILE_LOG_DIR_NAME,
-        @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
+        @Named(IO_DISPATCHER) dispatcher: CoroutineDispatcher,
+        @Named(KERMIT_LOG_DIR_NAMED_ARGUMENT) kermitFileLogDirName: String,
     ): ProblemReportRepository =
         ProblemReportRepository(
             context = context,

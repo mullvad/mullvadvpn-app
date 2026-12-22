@@ -7,13 +7,12 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.Inet6Address
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +27,7 @@ import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.contentBlockersSettings
 import net.mullvad.mullvadvpn.lib.common.util.customDnsAddresses
 import net.mullvad.mullvadvpn.lib.common.util.isCustomDnsEnabled
+import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.DefaultDnsOptions
 import net.mullvad.mullvadvpn.lib.model.DnsState
@@ -59,7 +59,7 @@ sealed interface DnsSettingsSideEffect {
 class DnsSettingsViewModel(
     @Assisted isModal: Boolean,
     private val settingsRepository: SettingsRepository,
-    @OptionalBinding private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @Named(IO_DISPATCHER) private val ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
     private val _uiSideEffect = Channel<DnsSettingsSideEffect>()
     val uiSideEffect = _uiSideEffect.receiveAsFlow()

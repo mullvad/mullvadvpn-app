@@ -1,15 +1,15 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
@@ -28,7 +28,7 @@ import net.mullvad.mullvadvpn.lib.model.Settings
 @SingleIn(UiScope::class)
 class SettingsRepository(
     private val managementService: ManagementService,
-    @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @Named(IO_DISPATCHER) ioDispatcher: CoroutineDispatcher,
 ) {
     val settingsUpdates: StateFlow<Settings?> =
         managementService.settings.stateIn(
