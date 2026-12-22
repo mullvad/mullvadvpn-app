@@ -1,9 +1,12 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.withDescendants
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.ConnectionPath
 import net.mullvad.mullvadvpn.lib.model.LatLong
 import net.mullvad.mullvadvpn.lib.model.Latitude
@@ -13,6 +16,8 @@ import net.mullvad.mullvadvpn.lib.model.TunnelState
 import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class ConnectionPathUseCase(
     val lastKnownDisconnectedLocation: LastKnownLocationUseCase,
     val connectionProxy: ConnectionProxy,

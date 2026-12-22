@@ -5,6 +5,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.Either
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +30,7 @@ import net.mullvad.mullvadvpn.feature.anticensorship.impl.WIREGUARD_PRESET_PORTS
 import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.toLc
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.ObfuscationSettings
 import net.mullvad.mullvadvpn.lib.model.Port
@@ -34,8 +41,9 @@ import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 
+@AssistedInject
 class SelectPortViewModel(
-    navArgs: SelectPortNavKey,
+    @Assisted navArgs: SelectPortNavKey,
     private val settingsRepository: SettingsRepository,
     private val resources: Resources,
     relayListRepository: RelayListRepository,
@@ -167,4 +175,11 @@ class SelectPortViewModel(
             PortType.Wireguard -> wireguardPort
             PortType.Lwo -> lwo.port
         }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(navArgs: SelectPortNavKey): SelectPortViewModel
+    }
 }

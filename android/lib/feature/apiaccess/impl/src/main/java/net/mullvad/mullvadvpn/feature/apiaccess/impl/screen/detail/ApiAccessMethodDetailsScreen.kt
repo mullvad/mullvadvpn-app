@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -71,8 +72,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.menuItemColors
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Loading|NonEditable|Editable")
 @Composable
@@ -101,7 +100,12 @@ private fun PreviewApiAccessMethodDetailsScreen(
 @Suppress("LongMethod")
 fun ApiAccessMethodDetails(apiAccessMethodId: ApiAccessMethodId, navigator: Navigator) {
     val viewModel =
-        koinViewModel<ApiAccessMethodDetailsViewModel> { parametersOf(apiAccessMethodId) }
+        assistedMetroViewModel<
+            ApiAccessMethodDetailsViewModel,
+            ApiAccessMethodDetailsViewModel.Factory,
+        > {
+            create(apiAccessMethodId = apiAccessMethodId)
+        }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current

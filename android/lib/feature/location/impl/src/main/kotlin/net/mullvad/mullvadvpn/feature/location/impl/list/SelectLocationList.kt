@@ -32,6 +32,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.Unit
 import kotlinx.coroutines.flow.first
 import net.mullvad.mullvadvpn.feature.location.api.LocationBottomSheetState
@@ -56,8 +57,6 @@ import net.mullvad.mullvadvpn.lib.ui.tag.SELECT_LOCATION_LIST_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Content|Loading|Error")
 @Composable
@@ -103,10 +102,11 @@ fun SelectLocationList(
     lazyListStates: SnapshotStateMap<RelayListType, LazyListState>,
 ) {
     val viewModel =
-        koinViewModel<SelectLocationListViewModel>(
+        assistedMetroViewModel<SelectLocationListViewModel, SelectLocationListViewModel.Factory>(
             key = relayListType.toString(),
-            parameters = { parametersOf(relayListType) },
-        )
+        ) {
+            create(relayListType)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) { scrollSideEffect ->

@@ -3,6 +3,10 @@ package net.mullvad.mullvadvpn.lib.repository
 import android.content.Context
 import android.content.res.XmlResourceParser
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metro.SingleIn
 import java.util.Locale
 import kotlin.collections.set
 import kotlin.collections.toMap
@@ -24,11 +28,13 @@ data class LocationTranslations(
     fun lookup(key: String): String = translations.getOrDefault(key, key)
 }
 
+@Inject
+@SingleIn(AppScope::class)
 class RelayLocationTranslationRepository(
     val context: Context,
     localeRepository: LocaleRepository,
-    externalScope: CoroutineScope = MainScope(),
-    val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding externalScope: CoroutineScope = MainScope(),
+    @OptionalBinding val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val translations: StateFlow<LocationTranslations> =
         localeRepository.currentLocale

@@ -4,6 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import arrow.core.getOrElse
 import arrow.core.raise.either
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +28,7 @@ import net.mullvad.mullvadvpn.lib.common.util.relaylist.ancestors
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.descendants
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.newFilterOnSearch
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.withDescendants
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.RelayItem
 import net.mullvad.mullvadvpn.lib.model.RelayItemId
 import net.mullvad.mullvadvpn.lib.model.RelayListSearchResult
@@ -37,9 +44,10 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.nextDown
 import net.mullvad.mullvadvpn.lib.usecase.customlists.CustomListActionUseCase
 import net.mullvad.mullvadvpn.lib.usecase.customlists.CustomListRelayItemsUseCase
 
+@AssistedInject
 @Suppress("TooManyFunctions")
 class CustomListLocationsViewModel(
-    private val navArgs: EditCustomListLocationsNavKey,
+    @Assisted private val navArgs: EditCustomListLocationsNavKey,
     private val relayListRepository: RelayListRepository,
     private val customListRelayItemsUseCase: CustomListRelayItemsUseCase,
     private val customListActionUseCase: CustomListActionUseCase,
@@ -54,24 +62,23 @@ class CustomListLocationsViewModel(
     private val _expandOverrides = MutableStateFlow<Map<RelayItemId, Boolean>>(mapOf())
 
     val uiState =
-        combine(_searchTerm, relayListRepository.relayList, _selectedLocations, _expandOverrides) {
-                searchTerm,
-                relayCountries,
-                selectedLocations,
-                expandOverrides ->
+        combine(
+                _searchTerm,
+                relayListRepository.relayList,
+                _selectedLocations,
+                _expandOverrides,
+            ) { searchTerm, relayCountries, selectedLocations, expandOverrides ->
                 when {
                     selectedLocations == null ->
                         CustomListLocationsUiState(
                             newList = navArgs.newList,
                             content = Lce.Loading(Unit),
                         )
-
                     relayCountries.isEmpty() ->
                         CustomListLocationsUiState(
                             newList = navArgs.newList,
                             content = Lce.Error(Unit),
                         )
-
                     else -> {
                         val searchResult =
                             searchRelayListLocations(
@@ -205,7 +212,6 @@ class CustomListLocationsViewModel(
                     .find { it.id == relayItem.id.country }
                     ?.let { updateSelectionList.remove(it) }
             }
-
             is RelayItem.Location.Relay -> {
                 availableLocations
                     .flatMap { country -> country.cities }
@@ -215,7 +221,6 @@ class CustomListLocationsViewModel(
                     .find { it.id == relayItem.id.country }
                     ?.let { updateSelectionList.remove(it) }
             }
-
             is RelayItem.Location.Country -> {
                 /* Do nothing */
             }
@@ -233,11 +238,9 @@ class CustomListLocationsViewModel(
                     saveSelectionList.removeAll(relayItem.cities)
                     saveSelectionList.removeAll(relayItem.relays)
                 }
-
                 is RelayItem.Location.City -> {
                     saveSelectionList.removeAll(relayItem.relays)
                 }
-
                 is RelayItem.Location.Relay -> {
                     /* Do nothing */
                 }
@@ -297,7 +300,6 @@ class CustomListLocationsViewModel(
                             )
                         },
                     )
-
                 is RelayItem.Location.Country ->
                     addAll(
                         cities.flatMapIndexed { index, item ->
@@ -310,7 +312,6 @@ class CustomListLocationsViewModel(
                             )
                         },
                     )
-
                 is RelayItem.Location.Relay -> {
                     /* Do nothing */
                 }
@@ -338,7 +339,6 @@ class CustomListLocationsViewModel(
                             relayListRepository.find(success.addedLocations.first())!!.name,
                         undo = success.undo,
                     )
-
                 success.removedLocations.size == 1 && success.addedLocations.isEmpty() ->
                     CustomListActionResultData.Success.LocationRemoved(
                         customListName = success.name,
@@ -347,7 +347,6 @@ class CustomListLocationsViewModel(
                             relayListRepository.find(success.removedLocations.first())!!.name,
                         undo = success.undo,
                     )
-
                 else ->
                     CustomListActionResultData.Success.LocationChanged(
                         customListName = success.name,
@@ -359,6 +358,15 @@ class CustomListLocationsViewModel(
     private fun Set<RelayItemId>.with(overrides: Map<RelayItemId, Boolean>): Set<RelayItemId> =
         this + overrides.filterValues { expanded -> expanded }.keys -
             overrides.filterValues { expanded -> !expanded }.keys
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            navArgs: EditCustomListLocationsNavKey,
+        ): CustomListLocationsViewModel
+    }
 
     companion object {
         private const val EMPTY_SEARCH_TERM = ""

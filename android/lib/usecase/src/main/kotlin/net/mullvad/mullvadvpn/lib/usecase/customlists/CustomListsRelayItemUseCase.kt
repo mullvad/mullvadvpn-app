@@ -1,13 +1,18 @@
 package net.mullvad.mullvadvpn.lib.usecase.customlists
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.toRelayItemCustomList
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.repository.CustomListsRepository
 import net.mullvad.mullvadvpn.lib.repository.LanguageRepository
 import net.mullvad.mullvadvpn.lib.repository.LocaleRepository
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class CustomListsRelayItemUseCase(
     private val customListsRepository: CustomListsRepository,
     private val relayListRepository: RelayListRepository,

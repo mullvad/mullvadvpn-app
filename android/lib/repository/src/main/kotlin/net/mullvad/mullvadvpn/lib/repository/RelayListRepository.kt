@@ -3,6 +3,9 @@ package net.mullvad.mullvadvpn.lib.repository
 import arrow.optics.Every
 import arrow.optics.copy
 import arrow.optics.dsl.every
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metro.SingleIn
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -16,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.findByGeoLocationId
 import net.mullvad.mullvadvpn.lib.common.util.relaylist.sortedByName
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.GeoLocationId
@@ -30,11 +34,13 @@ import net.mullvad.mullvadvpn.lib.model.countryName
 import net.mullvad.mullvadvpn.lib.model.name
 import net.mullvad.mullvadvpn.lib.model.relays
 
+@Inject
+@SingleIn(UiScope::class)
 class RelayListRepository(
     private val managementService: ManagementService,
     private val languageRepository: LanguageRepository,
     translationRepository: RelayLocationTranslationRepository,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val relayList: StateFlow<List<RelayItem.Location.Country>> =
         combine(managementService.relayCountries, translationRepository.translations) {
@@ -42,7 +48,7 @@ class RelayListRepository(
                 translations ->
                 countries.translateRelays(translations).sortLocations(translations.target)
             }
-            .stateIn(CoroutineScope(dispatcher), SharingStarted.WhileSubscribed(), emptyList())
+            .stateIn(CoroutineScope(ioDispatcher), SharingStarted.WhileSubscribed(), emptyList())
 
     private fun List<RelayItem.Location.Country>.translateRelays(
         translations: LocationTranslations,
@@ -82,7 +88,7 @@ class RelayListRepository(
 
     val wireguardEndpointData: StateFlow<WireguardEndpointData> =
         managementService.wireguardEndpointData.stateIn(
-            CoroutineScope(dispatcher),
+            CoroutineScope(ioDispatcher),
             SharingStarted.WhileSubscribed(),
             defaultWireguardEndpointData(),
         )
@@ -90,7 +96,7 @@ class RelayListRepository(
     val selectedLocation: StateFlow<Constraint<RelayItemId>> =
         managementService.settings
             .map { it.relaySettings.relayConstraints.location }
-            .stateIn(CoroutineScope(dispatcher), SharingStarted.WhileSubscribed(), Constraint.Any)
+            .stateIn(CoroutineScope(ioDispatcher), SharingStarted.WhileSubscribed(), Constraint.Any)
 
     val portRanges: Flow<List<PortRange>> =
         wireguardEndpointData.map { it.portRanges }.distinctUntilChanged()

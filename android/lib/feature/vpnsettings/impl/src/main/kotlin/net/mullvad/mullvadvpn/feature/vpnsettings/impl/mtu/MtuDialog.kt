@@ -9,6 +9,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.vpnsettings.api.MtuNavKey
 import net.mullvad.mullvadvpn.feature.vpnsettings.api.MtuNavResult
@@ -18,8 +19,6 @@ import net.mullvad.mullvadvpn.lib.ui.component.dialog.InputDialog
 import net.mullvad.mullvadvpn.lib.ui.component.textfield.MtuTextField
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -38,7 +37,10 @@ private fun PreviewMtuDialog() {
 
 @Composable
 fun Mtu(navArgs: MtuNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<MtuDialogViewModel> { parametersOf(navArgs) }
+    val viewModel =
+        assistedMetroViewModel<MtuDialogViewModel, MtuDialogViewModel.Factory> {
+            create(navArgs.initialMtu)
+        }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

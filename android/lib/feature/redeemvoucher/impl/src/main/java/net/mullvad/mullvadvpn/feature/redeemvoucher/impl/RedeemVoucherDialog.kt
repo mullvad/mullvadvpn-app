@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import java.util.concurrent.TimeUnit
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.redeemvoucher.api.RedeemVoucherNavResult
@@ -42,7 +43,6 @@ import net.mullvad.mullvadvpn.lib.ui.designsystem.VariantButton
 import net.mullvad.mullvadvpn.lib.ui.tag.VOUCHER_INPUT_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
 
 @Preview(device = Devices.TV_720p)
 @Composable
@@ -102,7 +102,7 @@ private fun PreviewRedeemVoucherDialogSuccess() {
 
 @Composable
 fun RedeemVoucher(navigator: Navigator) {
-    val vm = koinViewModel<VoucherDialogViewModel>()
+    val vm = metroViewModel<VoucherDialogViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
     RedeemVoucherDialog(
         state = state,

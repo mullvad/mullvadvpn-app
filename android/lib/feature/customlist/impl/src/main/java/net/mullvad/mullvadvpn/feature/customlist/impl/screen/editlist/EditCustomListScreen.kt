@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.customlist.api.DeleteCustomListNavKey
@@ -52,8 +53,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.menuItemColors
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview("Content|Loading|NotFound")
 @Composable
@@ -74,7 +73,10 @@ private fun PreviewEditCustomListScreen(
 
 @Composable
 fun EditCustomList(customListId: CustomListId, navigator: Navigator) {
-    val viewModel = koinViewModel<EditCustomListViewModel> { parametersOf(customListId) }
+    val viewModel =
+        assistedMetroViewModel<EditCustomListViewModel, EditCustomListViewModel.Factory> {
+            create(customListId = customListId)
+        }
 
     LocalResultStore.current.consumeResult<DeleteCustomListNavResult> { result ->
         navigator.goBack(result = EditCustomListNavResult(result.value))

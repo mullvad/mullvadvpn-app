@@ -2,6 +2,13 @@ package net.mullvad.mullvadvpn.feature.vpnsettings.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -19,6 +26,7 @@ import net.mullvad.mullvadvpn.lib.common.toLc
 import net.mullvad.mullvadvpn.lib.common.util.deviceIpVersion
 import net.mullvad.mullvadvpn.lib.common.util.quantumResistant
 import net.mullvad.mullvadvpn.lib.common.util.selectedObfuscationMode
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.IpVersion
 import net.mullvad.mullvadvpn.lib.model.QuantumResistantState
@@ -33,13 +41,14 @@ sealed interface VpnSettingsSideEffect {
     }
 }
 
+@AssistedInject
 class VpnSettingsViewModel(
-    navArgs: VpnSettingsNavKey,
+    @Assisted navArgs: VpnSettingsNavKey,
     private val settingsRepository: SettingsRepository,
     systemVpnSettingsUseCase: SystemVpnSettingsAvailableUseCase,
     private val autoStartAndConnectOnBootRepository: AutoStartAndConnectOnBootRepository,
     private val wireguardConstraintsRepository: WireguardConstraintsRepository,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val _uiSideEffect = Channel<VpnSettingsSideEffect>()
@@ -111,5 +120,12 @@ class VpnSettingsViewModel(
 
     fun showGenericErrorToast() = viewModelScope.launch {
         _uiSideEffect.send(VpnSettingsSideEffect.ShowToast.GenericError)
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(navArgs: VpnSettingsNavKey): VpnSettingsViewModel
     }
 }

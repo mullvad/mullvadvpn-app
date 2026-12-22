@@ -12,6 +12,5 @@ dependencies {
     implementation(projects.lib.feature.login.api)
     implementation(projects.lib.repository)
 
-    implementation(libs.koin.compose)
     implementation(libs.arrow)
 }

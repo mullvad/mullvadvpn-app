@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.metroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.problemreport.api.ProblemReportNoEmailConfirmedNavResult
@@ -70,7 +71,6 @@ import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
 import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 import net.mullvad.mullvadvpn.lib.ui.theme.color.positive
 import net.mullvad.mullvadvpn.lib.ui.theme.color.warning
-import org.koin.androidx.compose.koinViewModel
 
 @Preview("Default|IncludeAccountNumber|ShowWarning|Sending|Success|Error")
 @Composable
@@ -95,7 +95,7 @@ private fun PreviewReportProblemScreen(
 
 @Composable
 fun ReportProblem(navigator: Navigator) {
-    val vm = koinViewModel<ReportProblemViewModel>()
+    val vm = metroViewModel<ReportProblemViewModel>()
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     CollectSideEffectWithLifecycle(vm.uiSideEffect) {

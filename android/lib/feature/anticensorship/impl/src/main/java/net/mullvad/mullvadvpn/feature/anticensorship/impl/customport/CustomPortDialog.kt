@@ -10,6 +10,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.anticensorship.api.CustomPortNavKey
 import net.mullvad.mullvadvpn.feature.anticensorship.api.CustomPortNavResult
@@ -23,8 +24,6 @@ import net.mullvad.mullvadvpn.lib.ui.component.dialog.InputDialog
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.CUSTOM_PORT_DIALOG_INPUT_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -47,7 +46,10 @@ private fun PreviewWireguardCustomPortDialog() {
 
 @Composable
 fun CustomPort(navArg: CustomPortNavKey, navigator: Navigator) {
-    val viewModel = koinViewModel<CustomPortDialogViewModel> { parametersOf(navArg) }
+    val viewModel =
+        assistedMetroViewModel<CustomPortDialogViewModel, CustomPortDialogViewModel.Factory> {
+            create(navArgs = navArg)
+        }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

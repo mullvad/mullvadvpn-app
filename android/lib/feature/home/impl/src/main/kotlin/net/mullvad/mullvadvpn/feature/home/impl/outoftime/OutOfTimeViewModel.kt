@@ -4,6 +4,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Named
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +29,8 @@ import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.util.ACCOUNT_EXPIRY_POLL_INTERVAL
 import net.mullvad.mullvadvpn.lib.common.util.launchOnStart
+import net.mullvad.mullvadvpn.lib.di.IS_PLAY_BUILD
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.DeviceState
 import net.mullvad.mullvadvpn.lib.model.DisconnectReason
 import net.mullvad.mullvadvpn.lib.model.WebsiteAuthToken
@@ -35,14 +44,15 @@ import net.mullvad.mullvadvpn.lib.repository.PlayPaymentLogic.Companion.VERIFICA
 import net.mullvad.mullvadvpn.lib.usecase.OutOfTimeUseCase
 
 @Suppress("LongParameterList")
+@AssistedInject
 class OutOfTimeViewModel(
     private val accountRepository: AccountRepository,
     private val deviceRepository: DeviceRepository,
     private val paymentUseCase: PaymentLogic,
     private val outOfTimeUseCase: OutOfTimeUseCase,
     private val connectionProxy: ConnectionProxy,
-    activityLifecycle: Lifecycle,
-    isPlayBuild: Boolean,
+    @Assisted activityLifecycle: Lifecycle,
+    @Named(IS_PLAY_BUILD) isPlayBuild: Boolean,
 ) : ViewModel() {
 
     private val _uiSideEffect = Channel<UiSideEffect>()
@@ -132,13 +142,20 @@ class OutOfTimeViewModel(
         }
     }
 
-    sealed interface UiSideEffect {
-        data class OpenAccountView(val token: WebsiteAuthToken?) : UiSideEffect
-
-        data object OpenConnectScreen : UiSideEffect
-
-        data object DeviceRevoked : UiSideEffect
-
-        data object GenericError : UiSideEffect
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(activityLifecycle: Lifecycle): OutOfTimeViewModel
     }
+}
+
+sealed interface UiSideEffect {
+    data class OpenAccountView(val token: WebsiteAuthToken?) : UiSideEffect
+
+    data object OpenConnectScreen : UiSideEffect
+
+    data object DeviceRevoked : UiSideEffect
+
+    data object GenericError : UiSideEffect
 }

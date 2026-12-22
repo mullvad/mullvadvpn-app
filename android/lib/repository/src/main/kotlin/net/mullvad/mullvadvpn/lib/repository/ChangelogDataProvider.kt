@@ -2,8 +2,13 @@ package net.mullvad.mullvadvpn.lib.repository
 
 import android.content.res.AssetManager
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.io.IOException
+import net.mullvad.mullvadvpn.lib.di.UiScope
 
+@Inject
+@SingleIn(UiScope::class)
 class ChangelogDataProvider(private var assets: AssetManager) {
     fun getChangelog(): String {
         return try {

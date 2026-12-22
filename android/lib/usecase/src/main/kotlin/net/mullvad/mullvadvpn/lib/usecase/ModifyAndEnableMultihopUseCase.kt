@@ -3,6 +3,9 @@ package net.mullvad.mullvadvpn.lib.usecase
 import arrow.core.Either
 import arrow.core.raise.either
 import co.touchlab.kermit.Logger
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.MultihopMode
 import net.mullvad.mullvadvpn.lib.model.map
 import net.mullvad.mullvadvpn.lib.repository.CustomListsRepository
@@ -10,6 +13,8 @@ import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 import net.mullvad.mullvadvpn.lib.repository.WireguardConstraintsRepository
 
+@Inject
+@SingleIn(UiScope::class)
 class ModifyAndEnableMultihopUseCase(
     private val relayListRepository: RelayListRepository,
     private val settingsRepository: SettingsRepository,

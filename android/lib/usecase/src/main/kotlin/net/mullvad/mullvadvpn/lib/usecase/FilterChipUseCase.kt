@@ -1,5 +1,7 @@
 package net.mullvad.mullvadvpn.lib.usecase
 
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.Flow
 import net.mullvad.mullvadvpn.lib.common.util.combine
 import net.mullvad.mullvadvpn.lib.common.util.isDaitaEnabled
@@ -8,6 +10,7 @@ import net.mullvad.mullvadvpn.lib.common.util.isQuicEnabled
 import net.mullvad.mullvadvpn.lib.common.util.isShadowsocksEnabled
 import net.mullvad.mullvadvpn.lib.common.util.isWhenNeededMultihop
 import net.mullvad.mullvadvpn.lib.common.util.shadowSocksPort
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.model.Constraint
 import net.mullvad.mullvadvpn.lib.model.Ownership
 import net.mullvad.mullvadvpn.lib.model.Port
@@ -25,6 +28,8 @@ import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 
 typealias ModelOwnership = Ownership
 
+@Inject
+@SingleIn(UiScope::class)
 class FilterChipUseCase(
     private val relayListRepository: RelayListRepository,
     private val relayListFilterRepository: RelayListFilterRepository,

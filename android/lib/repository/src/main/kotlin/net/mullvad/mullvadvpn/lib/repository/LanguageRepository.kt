@@ -6,9 +6,14 @@ import android.content.Context
 import android.os.Build
 import android.os.LocaleList
 import androidx.annotation.RequiresApi
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.SingleIn
 import java.util.Locale
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import org.xmlpull.v1.XmlPullParser
 
+@Inject
+@SingleIn(UiScope::class)
 class LanguageRepository(private val context: Context) {
 
     @delegate:RequiresApi(Build.VERSION_CODES.TIRAMISU)

@@ -2,6 +2,12 @@ package net.mullvad.mullvadvpn.feature.daita.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.Assisted
+import dev.zacsweers.metro.AssistedFactory
+import dev.zacsweers.metro.AssistedInject
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.filterNotNull
@@ -12,10 +18,12 @@ import net.mullvad.mullvadvpn.lib.common.Lc
 import net.mullvad.mullvadvpn.lib.common.constant.VIEW_MODEL_STOP_TIMEOUT
 import net.mullvad.mullvadvpn.lib.common.toLc
 import net.mullvad.mullvadvpn.lib.common.util.isDaitaEnabled
+import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 
+@AssistedInject
 class DaitaViewModel(
-    private val isModal: Boolean,
+    @Assisted private val isModal: Boolean,
     private val settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
@@ -37,5 +45,14 @@ class DaitaViewModel(
 
     fun setDaita(enable: Boolean) {
         viewModelScope.launch { settingsRepository.setDaitaEnabled(enable) }
+    }
+
+    @AssistedFactory
+    @ManualViewModelAssistedFactoryKey
+    @ContributesIntoMap(UiScope::class)
+    fun interface Factory : ManualViewModelAssistedFactory {
+        fun create(
+            isModal: Boolean,
+        ): DaitaViewModel
     }
 }

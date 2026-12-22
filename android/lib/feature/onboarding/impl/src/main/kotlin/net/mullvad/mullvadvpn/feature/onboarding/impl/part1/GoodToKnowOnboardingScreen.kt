@@ -11,6 +11,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
+import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.home.api.ConnectNavKey
 import net.mullvad.mullvadvpn.feature.onboarding.api.GoodToKnowStep
@@ -21,8 +22,6 @@ import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.ONBOARDING_NEXT_BUTTON_TEST_TAG
 import net.mullvad.mullvadvpn.lib.ui.theme.AppTheme
 import net.mullvad.mullvadvpn.lib.ui.theme.Dimens
-import org.koin.androidx.compose.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 @Preview
 @Composable
@@ -74,7 +73,13 @@ private fun GoodToKnowOnboarding(
     nextStep: OnboardingStep,
     navigator: Navigator,
 ) {
-    val vm: GoodToKnowOnboardingViewModel = koinViewModel { parametersOf(step) }
+    val vm: GoodToKnowOnboardingViewModel =
+        assistedMetroViewModel<
+            GoodToKnowOnboardingViewModel,
+            GoodToKnowOnboardingViewModel.Factory,
+        > {
+            create(step)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     fun finish() {
