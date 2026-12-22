@@ -7,9 +7,9 @@
 //
 
 import Foundation
+import MullvadRustRuntime
 import MullvadTypes
 import Network
-import MullvadRustRuntime
 
 /// Error reported by the GotaTun Rust adapter during tunnel setup.
 /// Each variant maps to a non-recoverable `BlockedStateReason`.
@@ -24,6 +24,9 @@ public enum GotaTunError: Error, Sendable, Equatable {
 /// All methods are called at most once per adapter instance.
 /// Implementations must be `Sendable` since callbacks arrive from Rust-owned threads.
 public protocol GotaTunCallbackHandler: AnyObject, Sendable {
+    /// The tunnel picked a transport.
+    func onTransportSelected(_ transport: GotaTunTransport)
+
     /// Tunnel is up, pinger confirmed traffic flows.
     func onConnected()
 
