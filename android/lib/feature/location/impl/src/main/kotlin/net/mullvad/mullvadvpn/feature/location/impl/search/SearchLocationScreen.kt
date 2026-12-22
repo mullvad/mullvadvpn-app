@@ -113,14 +113,12 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
         when (it) {
             is SearchLocationSideEffect.LocationSelected ->
                 navigator.goBack(result = SearchLocationNavResult(it.relayListType))
-
             SearchLocationSideEffect.GenericError ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
                         message = resources.getString(R.string.error_occurred),
                     )
                 }
-
             is SearchLocationSideEffect.EntryAlreadySelected ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -131,7 +129,6 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
                             ),
                     )
                 }
-
             is SearchLocationSideEffect.ExitAlreadySelected ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -142,7 +139,6 @@ fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
                             ),
                     )
                 }
-
             is SearchLocationSideEffect.RelayItemInactive -> {
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -275,12 +271,10 @@ fun SearchLocationScreen(
                     is Lce.Loading -> {
                         loading()
                     }
-
                     is Lce.Error -> {
                         // Relay list is empty
                         item { EmptyRelayListText() }
                     }
-
                     is Lce.Content -> {
                         relayListContent(
                             relayListItems = state.value.relayListItems,

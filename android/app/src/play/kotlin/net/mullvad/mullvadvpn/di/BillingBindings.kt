@@ -10,7 +10,7 @@ import net.mullvad.mullvadvpn.lib.billing.BillingPaymentRepository
 import net.mullvad.mullvadvpn.lib.billing.BillingRepository
 import net.mullvad.mullvadvpn.lib.billing.PlayPurchaseRepository
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
-import net.mullvad.mullvadvpn.lib.payment.PaymentProvider
+import net.mullvad.mullvadvpn.lib.payment.PaymentRepository
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 
 @ContributesTo(AppScope::class)
@@ -28,16 +28,14 @@ object BillingBindings {
 
     @Provides
     @SingleIn(AppScope::class)
-    fun providePaymentProvider(
+    fun providePaymentRepository(
         billingRepository: BillingRepository,
         playPurchaseRepository: PlayPurchaseRepository,
         userPreferencesRepository: UserPreferencesRepository,
-    ): PaymentProvider =
-        PaymentProvider(
-            BillingPaymentRepository(
-                billingRepository = billingRepository,
-                playPurchaseRepository = playPurchaseRepository,
-                userPreferenceRepository = userPreferencesRepository,
-            ),
+    ): PaymentRepository? =
+        BillingPaymentRepository(
+            billingRepository = billingRepository,
+            playPurchaseRepository = playPurchaseRepository,
+            userPreferenceRepository = userPreferencesRepository,
         )
 }

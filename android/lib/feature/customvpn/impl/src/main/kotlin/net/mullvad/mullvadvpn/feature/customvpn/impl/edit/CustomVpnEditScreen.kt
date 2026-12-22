@@ -720,7 +720,6 @@ private fun FormDataError.toErrorMessage(): String =
         is FormDataError.TunnelIp,
         is FormDataError.AllowedIp,
         is FormDataError.EndpointAddress -> stringResource(R.string.invalid_ip_address)
-
         is FormDataError.PrivateKey -> stringResource(R.string.invalid_private_key)
         is FormDataError.PublicKey -> stringResource(R.string.invalid_public_key)
         is FormDataError.EmptyName -> stringResource(R.string.custom_tunnels_name_cannot_be_empty)

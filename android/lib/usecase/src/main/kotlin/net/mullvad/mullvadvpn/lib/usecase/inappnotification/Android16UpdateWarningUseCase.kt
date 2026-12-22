@@ -1,11 +1,13 @@
 package net.mullvad.mullvadvpn.lib.usecase.inappnotification
 
+import android.os.Build
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
@@ -17,31 +19,39 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
 class Android16UpdateWarningUseCase(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val managementService: ManagementService,
+    private val sdkInt: Int = Build.VERSION.SDK_INT,
 ) : InAppNotificationUseCase {
     @OptIn(ExperimentalCoroutinesApi::class)
     override operator fun invoke(): Flow<InAppNotification?> =
-        combine(
-                userPreferencesRepository.showAndroid16ConnectWarning().distinctUntilChanged(),
-                managementService.tunnelState.map { it.toTunState() }.distinctUntilChanged(),
-            ) { showWarning, tunState ->
-                showWarning to tunState
-            }
-            .transformLatest { (showWarning, tunState) ->
-                when {
-                    showWarning && tunState == SimpleTunState.Connecting -> {
-                        emit(null)
-                        delay(SHOW_WARNING_DELAY)
-                        emit(InAppNotification.Android16UpgradeWarning)
-                    }
-                    showWarning && tunState == SimpleTunState.Connected -> {
-                        // User is connected, we know this warning is not relevant so we remove it
-                        // and don't show the warning again.
-                        userPreferencesRepository.setShowAndroid16ConnectWarning(false)
-                        emit(null)
-                    }
-                    else -> emit(null)
+        if (sdkInt != Build.VERSION_CODES.BAKLAVA) {
+            flowOf(null)
+        } else {
+            combine(
+                    userPreferencesRepository.showAndroid16ConnectWarning().distinctUntilChanged(),
+                    managementService.tunnelState.map { it.toTunState() }.distinctUntilChanged(),
+                ) { showWarning, tunState ->
+                    showWarning to tunState
                 }
-            }
+                .transformLatest { [showWarning, tunState] ->
+                    when {
+                        showWarning && tunState == SimpleTunState.Connecting -> {
+                            emit(null)
+                            delay(SHOW_WARNING_DELAY)
+                            emit(InAppNotification.Android16UpgradeWarning)
+                        }
+
+                        showWarning && tunState == SimpleTunState.Connected -> {
+                            // User is connected, we know this warning is not relevant so we remove
+                            // it
+                            // and don't show the warning again.
+                            userPreferencesRepository.setShowAndroid16ConnectWarning(false)
+                            emit(null)
+                        }
+
+                        else -> emit(null)
+                    }
+                }
+        }
 
     private fun TunnelState.toTunState(): SimpleTunState =
         when (this) {

@@ -119,10 +119,8 @@ fun ApiAccessMethodDetails(apiAccessMethodId: ApiAccessMethodId, navigator: Navi
                         resources.getString(R.string.error_occurred),
                     )
                 }
-
             is ApiAccessMethodDetailsSideEffect.OpenEditPage ->
                 navigator.navigate(EditApiAccessMethodNavKey(it.apiAccessMethodId))
-
             is ApiAccessMethodDetailsSideEffect.TestApiAccessMethodResult -> {
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -136,7 +134,6 @@ fun ApiAccessMethodDetails(apiAccessMethodId: ApiAccessMethodId, navigator: Navi
                     )
                 }
             }
-
             is ApiAccessMethodDetailsSideEffect.UnableToSetCurrentMethod ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(

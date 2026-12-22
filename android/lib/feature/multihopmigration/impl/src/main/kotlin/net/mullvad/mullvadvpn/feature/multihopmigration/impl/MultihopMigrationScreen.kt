@@ -199,18 +199,15 @@ fun MultihopMigrationScreen(
             when (val currentPage = state.multihopMigrationPages[page]) {
                 is MultihopMigrationPage.NewMultihopMode ->
                     NewMultihopMode(currentPage.multihopMigrationState)
-
                 MultihopMigrationPage.DirectOnlyRemoved -> DirectOnlyRemoved()
                 MultihopMigrationPage.SeparateFilters -> SeparateFilters()
                 is MultihopMigrationPage.SuggestedMultihopEntry ->
                     SuggestedMultihopEntry(entry = state.entryLocation, onSetEntry = onSetEntry)
-
                 MultihopMigrationPage.SuggestedAction ->
                     SuggestedAction(
                         multihopMode = state.multihopMode,
                         onSetMultihopMode = onSetMultihopMode,
                     )
-
                 MultihopMigrationPage.EntrySetToAutomatic -> EntrySetToAutomatic()
             }
         }
@@ -248,7 +245,6 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                         .toAnnotatedString(),
                             )
                         }
-
                         MultihopMigrationState.OFF_TO_NEVER -> {
                             MultihopModeDescription(
                                 fromModeToMode =
@@ -259,7 +255,6 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                         .toAnnotatedString(),
                             )
                         }
-
                         MultihopMigrationState.OFF_TO_WHEN_NEEDED -> {
                             MultihopModeDescription(
                                 fromModeToMode =
@@ -268,7 +263,6 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                 description = whenNeededMessage.text,
                             )
                         }
-
                         MultihopMigrationState.OFF_TO_ALWAYS -> {
                             MultihopModeDescription(
                                 fromModeToMode =

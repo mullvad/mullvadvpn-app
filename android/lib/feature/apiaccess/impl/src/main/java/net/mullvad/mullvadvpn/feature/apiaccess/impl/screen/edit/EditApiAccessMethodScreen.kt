@@ -116,10 +116,7 @@ private fun PreviewEditApiAccessMethodScreen(
 @Suppress("LongMethod")
 fun EditApiAccessMethod(apiAccessMethodId: ApiAccessMethodId?, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<
-            EditApiAccessMethodViewModel,
-            EditApiAccessMethodViewModel.Factory,
-        > {
+        assistedMetroViewModel<EditApiAccessMethodViewModel, EditApiAccessMethodViewModel.Factory> {
             create(apiAccessMethodId)
         }
 

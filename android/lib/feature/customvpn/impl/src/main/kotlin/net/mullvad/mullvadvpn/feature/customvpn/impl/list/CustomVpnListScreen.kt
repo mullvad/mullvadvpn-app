@@ -144,7 +144,6 @@ fun SharedTransitionScope.CustomVpnList(
                         message = resources.getString(R.string.custom_tunnels_configuration_saved),
                     )
                 }
-
             is CustomVpnListSideEffect.FailedToSave ->
                 launch {
                     snackbarHostState.showSnackbarImmediately(
@@ -236,7 +235,6 @@ fun CustomVpnListScreen(
                 is Lc.Loading -> {
                     Loading()
                 }
-
                 is Lc.Content -> {
                     CustomVpnListContent(
                         customVpnEnabled = state.value.customVpnConfig?.enabled ?: false,

@@ -175,23 +175,18 @@ class MullvadTileService(
             when (tunnelState) {
                 is TunnelState.Disconnected ->
                     TileState.Inactive(subtitle = resources.getString(R.string.disconnected))
-
                 is TunnelState.Connecting ->
                     TileState.Active(subtitle = resources.getString(R.string.connecting))
-
                 is TunnelState.Connected ->
                     TileState.Active(subtitle = resources.getString(R.string.connected))
-
                 is TunnelState.Disconnecting -> {
                     when (tunnelState.actionAfterDisconnect) {
                         ActionAfterDisconnect.Nothing ->
                             TileState.Inactive(
                                 subtitle = resources.getString(R.string.disconnecting),
                             )
-
                         ActionAfterDisconnect.Block ->
                             TileState.Active(subtitle = resources.getString(R.string.blocking))
-
                         ActionAfterDisconnect.Reconnect ->
                             TileState.Active(subtitle = resources.getString(R.string.connecting))
                     }
@@ -211,10 +206,8 @@ class MullvadTileService(
                 TileState.Inactive(
                     subtitle = resources.getString(R.string.disconnected_vpn_permission_error),
                 )
-
             errorState.isBlocking ->
                 TileState.Active(subtitle = resources.getString(R.string.blocking_internet))
-
             else -> TileState.Inactive(subtitle = resources.getString(R.string.critical_error))
         }
 

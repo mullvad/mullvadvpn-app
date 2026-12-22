@@ -74,13 +74,11 @@ class CustomListLocationsViewModel(
                             newList = navArgs.newList,
                             content = Lce.Loading(Unit),
                         )
-
                     relayCountries.isEmpty() ->
                         CustomListLocationsUiState(
                             newList = navArgs.newList,
                             content = Lce.Error(Unit),
                         )
-
                     else -> {
                         val searchResult =
                             searchRelayListLocations(
@@ -214,7 +212,6 @@ class CustomListLocationsViewModel(
                     .find { it.id == relayItem.id.country }
                     ?.let { updateSelectionList.remove(it) }
             }
-
             is RelayItem.Location.Relay -> {
                 availableLocations
                     .flatMap { country -> country.cities }
@@ -224,7 +221,6 @@ class CustomListLocationsViewModel(
                     .find { it.id == relayItem.id.country }
                     ?.let { updateSelectionList.remove(it) }
             }
-
             is RelayItem.Location.Country -> {
                 /* Do nothing */
             }
@@ -307,7 +303,6 @@ class CustomListLocationsViewModel(
                             )
                         },
                     )
-
                 is RelayItem.Location.Country ->
                     addAll(
                         cities.flatMapIndexed { index, item ->
@@ -320,7 +315,6 @@ class CustomListLocationsViewModel(
                             )
                         },
                     )
-
                 is RelayItem.Location.Relay -> {
                     /* Do nothing */
                 }
@@ -348,7 +342,6 @@ class CustomListLocationsViewModel(
                             relayListRepository.find(success.addedLocations.first())!!.name,
                         undo = success.undo,
                     )
-
                 success.removedLocations.size == 1 && success.addedLocations.isEmpty() ->
                     CustomListActionResultData.Success.LocationRemoved(
                         customListName = success.name,
@@ -357,7 +350,6 @@ class CustomListLocationsViewModel(
                             relayListRepository.find(success.removedLocations.first())!!.name,
                         undo = success.undo,
                     )
-
                 else ->
                     CustomListActionResultData.Success.LocationChanged(
                         customListName = success.name,

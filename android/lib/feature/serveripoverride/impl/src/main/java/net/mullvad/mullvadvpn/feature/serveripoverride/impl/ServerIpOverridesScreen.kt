@@ -282,22 +282,16 @@ private fun SettingsPatchError?.toString(resources: Resources) =
     when (this) {
         SettingsPatchError.DeserializePatched ->
             resources.getString(R.string.patch_not_matching_specification)
-
         is SettingsPatchError.InvalidOrMissingValue ->
             resources.getString(R.string.settings_patch_error_invalid_or_missing_value, value)
-
         SettingsPatchError.ParsePatch ->
             resources.getString(R.string.settings_patch_error_unable_to_parse)
-
         is SettingsPatchError.UnknownOrProhibitedKey ->
             resources.getString(R.string.settings_patch_error_unknown_or_prohibited_key, value)
-
         SettingsPatchError.ApplyPatch ->
             resources.getString(R.string.settings_patch_error_failed_to_apply_patch)
-
         SettingsPatchError.RecursionLimit ->
             resources.getString(R.string.settings_patch_error_recursion_limit)
-
         null -> resources.getString(R.string.settings_patch_success)
     }
 

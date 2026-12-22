@@ -115,7 +115,6 @@ fun Welcome(navigator: Navigator, showPasswordManager: Boolean) {
                 snackbarHostState.showSnackbarImmediately(
                     message = resources.getString(R.string.error_occurred),
                 )
-
             is UiSideEffect.StoreCredentialsRequest -> {
                 // UserId is not allowed to be empty
                 val createPasswordRequest =
@@ -216,7 +215,6 @@ private fun WelcomeInfo(
                             vertical = Dimens.smallPadding,
                         ),
                 )
-
             is Lc.Content -> {
                 // Content is English or numbers so we should keep Ltr direction.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

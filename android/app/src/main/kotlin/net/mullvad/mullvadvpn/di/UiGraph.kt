@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.AssetManager
 import android.content.res.Resources
-import android.os.Build
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
@@ -19,7 +18,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.flowOf
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.feature.applisting.api.ResolveAppListingUseCase
 import net.mullvad.mullvadvpn.feature.applisting.impl.AndroidInstallSourceProvider
@@ -141,7 +139,6 @@ interface UiGraph : ViewModelGraph {
         AccountExpiryInAppNotificationUseCase(
             accountRepository = accountRepository,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @IntoSet
@@ -150,16 +147,10 @@ interface UiGraph : ViewModelGraph {
         userPreferencesRepository: UserPreferencesRepository,
         managementService: ManagementService,
     ): InAppNotificationUseCase =
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.BAKLAVA) {
-            Android16UpdateWarningUseCase(
-                userPreferencesRepository = userPreferencesRepository,
-                managementService = managementService,
-            )
-        } else {
-            object : InAppNotificationUseCase {
-                override fun invoke() = flowOf(null)
-            }
-        }
+        Android16UpdateWarningUseCase(
+            userPreferencesRepository = userPreferencesRepository,
+            managementService = managementService,
+        )
 
     @Provides
     @IntoSet
@@ -174,7 +165,6 @@ interface UiGraph : ViewModelGraph {
             multihopMigrationRepository = multihopMigrationRepository,
             connectionProxy = connectionProxy,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @IntoSet
@@ -185,7 +175,6 @@ interface UiGraph : ViewModelGraph {
         NewChangelogNotificationUseCase(
             changelogRepository = changelogRepository,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @IntoSet
@@ -198,7 +187,6 @@ interface UiGraph : ViewModelGraph {
             newDeviceRepository = newDeviceRepository,
             deviceRepository = deviceRepository,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @IntoSet
@@ -213,7 +201,6 @@ interface UiGraph : ViewModelGraph {
             relayListRepository = relayListRepository,
             settingsRepository = settingsRepository,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @IntoSet
@@ -226,7 +213,6 @@ interface UiGraph : ViewModelGraph {
             appVersionInfoRepository = appVersionInfoRepository,
             isVersionInfoNotificationEnabled = isVersionInfoNotificationEnabled,
         )
-            as InAppNotificationUseCase
 
     @Provides
     @SingleIn(UiScope::class)

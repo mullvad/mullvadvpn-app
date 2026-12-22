@@ -39,10 +39,7 @@ private fun PreviewSaveApiAccessMethodDialog(
 @Composable
 fun SaveApiAccessMethod(navArgs: SaveApiAccessMethodNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<
-            SaveApiAccessMethodViewModel,
-            SaveApiAccessMethodViewModel.Factory,
-        > {
+        assistedMetroViewModel<SaveApiAccessMethodViewModel, SaveApiAccessMethodViewModel.Factory> {
             create(navArgs = navArgs)
         }
 
@@ -50,7 +47,6 @@ fun SaveApiAccessMethod(navArgs: SaveApiAccessMethodNavKey, navigator: Navigator
         when (it) {
             SaveApiAccessMethodSideEffect.CouldNotSaveApiAccessMethod ->
                 navigator.goBack(SaveApiAccessMethodNavResult(false))
-
             SaveApiAccessMethodSideEffect.SuccessfullyCreatedApiMethod ->
                 navigator.goBack(SaveApiAccessMethodNavResult(true))
         }
@@ -80,7 +76,6 @@ fun SaveApiAccessMethodDialog(
                             ),
                         contentDescription = null,
                     )
-
                 TestApiAccessMethodState.Testing ->
                     MullvadCircularProgressIndicatorLarge(
                         modifier =

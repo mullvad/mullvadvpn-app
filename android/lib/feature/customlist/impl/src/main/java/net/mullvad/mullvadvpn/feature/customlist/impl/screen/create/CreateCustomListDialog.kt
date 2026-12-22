@@ -75,7 +75,6 @@ fun CreateCustomList(locationCode: GeoLocationId?, navigator: Navigator) {
                         ),
                     )
                 }
-
                 is CreateCustomListDialogSideEffect.ReturnWithResult -> {
                     navigator.goBack(result = CreateCustomListNavResult(sideEffect.result))
                 }
@@ -129,10 +128,8 @@ private fun CreateWithLocationsError.errorString() =
         when (this) {
             is CreateWithLocationsError.Create if this.error is CustomListAlreadyExists ->
                 R.string.custom_list_error_list_exists
-
             is CreateWithLocationsError.Create if this.error is NameIsEmpty ->
                 R.string.custom_list_error_list_is_empty
-
             else -> R.string.error_occurred
         },
     )
