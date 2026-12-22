@@ -40,8 +40,8 @@ trap cleanup EXIT
 "$CONTAINER_RUNNER" run --rm -it -q \
     --device "$YUBIKEY_PATH" \
     --secret YUBIKEY_PIN,type=env \
-    -v "$SCRIPT_DIR/wait-for-pcscd.sh:/wait-for-pcscd.sh:Z" \
-    -v "$SCRIPT_DIR/sign.sh:/sign.sh:Z" \
+    -v "$SCRIPT_DIR/wait-for-pcscd.sh:/wait-for-pcscd.sh:ro,Z" \
+    -v "$SCRIPT_DIR/sign.sh:/sign.sh:ro,Z" \
     -v "$WORK_DIR:/work:Z" \
     "${optional_override_provider_config[@]}" \
     "${optional_rclone_config[@]}" \
