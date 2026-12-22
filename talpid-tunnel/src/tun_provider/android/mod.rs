@@ -15,10 +15,13 @@ use std::{
         fd::{AsFd, BorrowedFd},
         unix::io::{AsRawFd, RawFd},
     },
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 use talpid_error::ErrorExt;
-use talpid_routing::Route;
+use talpid_routing::{Route, RouteManagerHandle};
 use talpid_types::net::ipnetwork_sub::IpNetworkSub;
 use talpid_types::net::{ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS};
 use talpid_types::{android::AndroidContext, android::InetNetwork};
@@ -86,6 +89,10 @@ pub struct AndroidTunProvider {
     object: GlobalRef,
     config: TunConfig,
     current_tunnel: TunnelCache,
+    /// Monotonically increasing generation of the tunnel interface.
+    tunnel_generation: usize,
+    /// Generation of the tunnel interface whose routes were last waited for.
+    routes_ready_generation: Arc<AtomicUsize>,
 }
 
 impl AndroidTunProvider {
@@ -105,6 +112,33 @@ impl AndroidTunProvider {
             object: context.vpn_service,
             config,
             current_tunnel: None,
+            tunnel_generation: 0,
+            routes_ready_generation: Arc::new(AtomicUsize::new(0)),
+        }
+    }
+
+    /// Wait for Android to report the routes configured for the current tunnel interface.
+    ///
+    /// Does nothing if the routes have already been waited for for the current tunnel generation.
+    ///
+    /// Returns an owned future so callers do not hold the provider mutex across `.await`.
+    pub fn wait_for_routes(
+        &mut self,
+        route_manager: &RouteManagerHandle,
+    ) -> impl std::future::Future<Output = Result<(), talpid_routing::Error>> + Send + 'static {
+        let generation = self.tunnel_generation;
+        let expected_routes = self.real_routes();
+        let routes_ready_generation = Arc::clone(&self.routes_ready_generation);
+        let route_manager = route_manager.clone();
+
+        async move {
+            if routes_ready_generation.load(Ordering::Acquire) == generation {
+                return Ok(());
+            }
+
+            let result = route_manager.wait_for_routes(expected_routes).await;
+            routes_ready_generation.fetch_max(generation, Ordering::AcqRel);
+            result
         }
     }
 
@@ -131,7 +165,6 @@ impl AndroidTunProvider {
         {
             return Ok(VpnServiceTun {
                 tunnel: *raw_fd,
-                is_new: false,
                 jvm,
                 class: self.class.clone(),
                 object: self.object.clone(),
@@ -139,6 +172,16 @@ impl AndroidTunProvider {
         }
 
         self.open_tun_forced()
+    }
+
+    /// Opens a new tunnel if none exists, without updating its configuration. Doesn't return
+    /// a handle to it. Use this to block traffic while a replacement tunnel configuration
+    /// is prepared.
+    pub fn ensure_open_tun(&mut self) -> Result<(), Error> {
+        if self.current_tunnel.is_none() {
+            self.open_tun_forced()?;
+        }
+        Ok(())
     }
 
     /// Returns an open tunnel with the current configuration
@@ -154,10 +197,10 @@ impl AndroidTunProvider {
 
         // Cache the current tunnel
         self.current_tunnel = Some((config, raw_fd));
+        self.tunnel_generation = self.tunnel_generation.wrapping_add(1);
 
         Ok(VpnServiceTun {
             tunnel: raw_fd,
-            is_new: true,
             jvm,
             class: self.class.clone(),
             object: self.object.clone(),
@@ -408,8 +451,6 @@ impl VpnServiceConfig {
 /// Handle to a tunnel device on Android.
 pub struct VpnServiceTun {
     tunnel: RawFd,
-    // True if a new file descriptor was created, false if cache was returned.
-    pub is_new: bool,
     jvm: JavaVM,
     class: GlobalRef,
     object: GlobalRef,

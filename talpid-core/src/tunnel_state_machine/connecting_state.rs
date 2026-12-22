@@ -132,15 +132,32 @@ impl ConnectingState {
                     #[cfg(target_os = "android")]
                     {
                         shared_values.prepare_tun_config(false);
-                        if retry_attempt > 0
-                            && retry_attempt.is_multiple_of(MAX_ATTEMPTS_WITH_SAME_TUN)
-                            && let Err(error) =
-                                shared_values.tun_provider.lock().unwrap().open_tun_forced()
-                        {
-                            log::error!(
-                                "{}",
-                                error.display_chain_with_msg("Failed to recreate tun device")
+                        let open_result = {
+                            let mut tun_provider = shared_values.tun_provider.lock().unwrap();
+
+                            // Periodically recreate the device across retries to recover from a
+                            // stale interface.
+                            if retry_attempt > 0
+                                && retry_attempt.is_multiple_of(MAX_ATTEMPTS_WITH_SAME_TUN)
+                                && let Err(error) = tun_provider.open_tun_forced()
+                            {
+                                log::error!(
+                                    "{}",
+                                    error.display_chain_with_msg("Failed to recreate tun device")
+                                );
+                            }
+
+                            // Hold traffic in a TUN device while the new tunnel configuration is
+                            // prepared. Do not replace an existing device at this point.
+                            tun_provider.ensure_open_tun()
+                        };
+                        if let Err(error) = open_result {
+                            let error = tunnel_monitor::Error::TunnelMonitoring(
+                                talpid_wireguard::Error::TunnelError(
+                                    talpid_wireguard::TunnelError::SetupTunnelDevice(error),
+                                ),
                             );
+                            return ErrorState::enter(shared_values, error.into());
                         }
                     }
 

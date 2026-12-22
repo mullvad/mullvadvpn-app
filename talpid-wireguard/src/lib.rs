@@ -445,8 +445,8 @@ impl WireguardMonitor {
     /// notable differences:
     /// - No routes are configured on android. Android applies the routes of a new tunnel interface
     ///   asynchronously, so they are waited for before the connectivity check.
-    /// - The tunnel device is opened before ephemeral peers are negotiated, since it keeps traffic
-    ///   from leaking while connecting.
+    /// - The connecting state opens a protective tunnel device before ephemeral peers are
+    ///   negotiated, since it keeps traffic from leaking while connecting.
     #[cfg(target_os = "android")]
     pub fn start(
         params: &TunnelParameters,
@@ -456,14 +456,6 @@ impl WireguardMonitor {
         // TODO: previously, we didn't account for userspace multihop on android.
         // but it seems correct to do so.
         let userspace_multihop = true;
-
-        // Nothing reads from the tunnel device until GotaTun is started, so traffic is held back in
-        // it until ephemeral peers have been negotiated.
-        args.tun_provider
-            .lock()
-            .unwrap()
-            .ensure_open_tun()
-            .map_err(|e| Error::TunnelError(TunnelError::SetupTunnelDevice(e)))?;
 
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();
 
@@ -537,7 +529,6 @@ impl WireguardMonitor {
             // Nothing reads from the tunnel device until GotaTun is started.
             let tun = gotatun::open_tun(&config, Arc::clone(&tun_provider))
                 .map_err(CloseMsg::SetupError)?;
-            let is_new_tun = tun.is_new();
 
             let gotatun = gotatun::start_gotatun(
                 tun,
@@ -551,8 +542,8 @@ impl WireguardMonitor {
             let iface_name = gotatun.get_interface_name();
             *tunnel.lock().await = Some(Box::new(gotatun) as TunnelType);
 
-            // If we just created a new interface android will tell us that the
-            // tunnel is up (interface), before the routes are in place.
+            // If this connection attempt created or replaced the interface, android will tell us
+            // that the tunnel is up (interface), before the routes are in place.
             // This means that traffic sent (e.g. from the connectivity_monitor) may go outside
             // the tunnel if sent too quickly. Here we await the android system to report that
             // the routes are up before proceeding and sending any data to avoid this leak.
@@ -563,29 +554,29 @@ impl WireguardMonitor {
             // Usually this negotiating is done after the routes have been updated, but it is
             // important to keep this check if the routes are slow or if the user has
             // disabled all functionality that uses ephemeral peer.
-            if is_new_tun {
-                let expected_routes = tun_provider.lock().unwrap().real_routes();
-                route_manager
-                    .wait_for_routes(expected_routes)
-                    .await
-                    // On some phones (e.g. OnePlus 6T running Android 11) the android system will
-                    // sometimes not report the new routes. Instead of throwing an error after
-                    // timing out we will continue as we can assume that the routes are up even
-                    // though the android system has not reported it.
-                    .or_else(|error| match error {
-                        talpid_routing::Error::PlatformError(
-                            talpid_routing::RoutesTimedOutError,
-                        ) => {
-                            log::warn!("Timed out while waiting for routes: {:?}", error);
-                            Ok(())
-                        }
-                        _ => Err(CloseMsg::SetupError(Error::TunnelError(
-                            TunnelError::RecoverableStartWireguardError(Box::new(
-                                Error::SetupRoutingError(error),
-                            )),
-                        ))),
-                    })?;
-            }
+            let wait_for_routes = {
+                let mut tun_provider = tun_provider.lock().unwrap();
+                tun_provider.wait_for_routes(&route_manager)
+            };
+            wait_for_routes
+                .await
+                // On some phones (e.g. OnePlus 6T running Android 11) the android system will
+                // sometimes not report the new routes. Instead of throwing an error after
+                // timing out we will continue as we can assume that the routes are up even
+                // though the android system has not reported it.
+                .or_else(|error| match error {
+                    talpid_routing::Error::PlatformError(
+                        talpid_routing::RoutesTimedOutError,
+                    ) => {
+                        log::warn!("Timed out while waiting for routes: {:?}", error);
+                        Ok(())
+                    }
+                    error => Err(CloseMsg::SetupError(Error::TunnelError(
+                        TunnelError::RecoverableStartWireguardError(Box::new(
+                            Error::SetupRoutingError(error),
+                        )),
+                    ))),
+                })?;
 
             {
                 let lock = tunnel.lock().await;
