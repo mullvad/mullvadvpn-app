@@ -16,7 +16,8 @@ import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesIntoMap
@@ -61,12 +62,11 @@ class MainActivity(
 
     private val mullvadAppViewModel: MullvadAppViewModel by
         viewModels(
-            extrasProducer = {
-                MutableCreationExtras().apply {
-                    set(MullvadAppViewModel.LifecycleKey, lifecycle)
+            factoryProducer = {
+                viewModelFactory {
+                    initializer<MullvadAppViewModel> { createMullvadAppViewModel() }
                 }
             },
-            factoryProducer = { uiGraph.metroViewModelFactory },
         )
 
     private val serviceConnectionManager
@@ -177,4 +177,10 @@ class MainActivity(
 
             awaitClose { removeOnNewIntentListener(listener) }
         }
+
+    private fun createMullvadAppViewModel(): MullvadAppViewModel =
+        uiGraph.metroViewModelFactory
+            .createManuallyAssistedFactory(MullvadAppViewModel.Factory::class)
+            .invoke()
+            .create(lifecycle)
 }
