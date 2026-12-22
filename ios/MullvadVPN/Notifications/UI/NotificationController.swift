@@ -48,6 +48,12 @@ final class NotificationController: UIViewController {
         ])
     }
 
+    override func viewWillLayoutSubviews() {
+        if let notification = lastNotification {
+            displayNotification(notification)
+        }
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateAccessibilityFrame()
@@ -119,13 +125,15 @@ final class NotificationController: UIViewController {
 
     //MARK: ---
 
-    func setNotification(_ notification: InAppNotificationDescriptor, animated: Bool) {
-        guard lastNotification != notification else { return }
-
-        lastNotification = notification
-
+    private func displayNotification(_ notification: InAppNotificationDescriptor) {
         removeHostedNotificationView()
         addHostedNotificationView(InAppBannerView.fromNotification(notification))
+    }
+
+    func setNotification(_ notification: InAppNotificationDescriptor, animated: Bool) {
+        guard lastNotification != notification else { return }
+        lastNotification = notification
+        displayNotification(notification)
 
         // Do not emit the .layoutChanged unless the banner is focused to avoid capturing
         // the voice over focus.
