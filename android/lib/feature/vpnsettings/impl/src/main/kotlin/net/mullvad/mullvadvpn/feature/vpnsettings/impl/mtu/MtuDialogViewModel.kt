@@ -6,6 +6,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
@@ -29,7 +30,7 @@ import net.mullvad.mullvadvpn.lib.repository.SettingsRepository
 class MtuDialogViewModel(
     @Assisted private val initialMtu: Mtu?,
     private val repository: SettingsRepository,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val _mtuInput = MutableStateFlow(initialMtu?.value?.toString().orEmpty())

@@ -18,6 +18,7 @@ import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.OnGraphInit
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.android.MetroAppComponentProviders
@@ -146,7 +147,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         connectionProxy: ConnectionProxy,
         deviceRepository: DeviceRepository,
         preferences: UserPreferencesRepository,
-        scope: CoroutineScope = MainScope(),
+        @OptionalBinding scope: CoroutineScope = MainScope(),
     ): TunnelStateNotificationProvider =
         TunnelStateNotificationProvider(
             channelId = NotificationChannel.TunnelUpdates.id,
@@ -179,9 +180,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @SingleIn(AppScope::class)
     fun provideManagementService(
         @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT) rpcSocketFile: File,
-        extensiveLogging: Boolean = BuildConfig.DEBUG,
-        scope: CoroutineScope = MainScope(),
-        ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        @OptionalBinding extensiveLogging: Boolean = BuildConfig.DEBUG,
+        @OptionalBinding scope: CoroutineScope = MainScope(),
+        @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     ): ManagementService =
         ManagementService(
             rpcSocketFile = rpcSocketFile,

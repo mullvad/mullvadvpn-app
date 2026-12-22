@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -17,7 +18,7 @@ import net.mullvad.mullvadvpn.lib.model.RelayOverride
 @SingleIn(UiScope::class)
 class RelayOverridesRepository(
     private val managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     suspend fun clearAllOverrides() = managementService.clearAllRelayOverrides()
 

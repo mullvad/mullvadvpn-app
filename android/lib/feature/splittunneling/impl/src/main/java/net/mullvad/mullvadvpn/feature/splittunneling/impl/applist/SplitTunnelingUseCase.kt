@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.feature.splittunneling.impl.applist
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +20,7 @@ class SplitTunnelingUseCase(
     private val splitTunnelingRepository: SplitTunnelingRepository,
     private val applicationsProvider: ApplicationsProvider,
     private val preferencesRepository: UserPreferencesRepository,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     operator fun invoke(): Flow<SplitApps> =
         combine(

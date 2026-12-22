@@ -34,7 +34,7 @@ plugins {
     alias(libs.plugins.baselineprofile)
     alias(libs.plugins.mullvad.unit.test)
     alias(libs.plugins.rust.android)
-    alias(libs.plugins.metro)
+    alias(libs.plugins.mullvad.metro)
     id("de.mannodermaus.android-junit5")
 }
 

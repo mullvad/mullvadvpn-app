@@ -215,6 +215,7 @@ mullvad-android-library-unit-test = { id = "mullvad.android-library-unit-test" }
 mullvad-android-library-instrumented-test = { id = "mullvad.android-library-instrumented-test" }
 mullvad-kotlin-toolchain = { id = "mullvad.kotlin-toolchain" }
 mullvad-ktfmt-config = { id = "mullvad.ktfmt-config" }
+mullvad-metro = { id = "mullvad.metro" }
 mullvad-utilities = { id = "mullvad.utilities" }
 mullvad-unit-test = { id = "mullvad.unit-test" }
 wire = { id = "com.squareup.wire", version.ref = "wire" }

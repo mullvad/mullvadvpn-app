@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,7 @@ import net.mullvad.mullvadvpn.lib.model.VersionInfo
 class AppVersionInfoRepository(
     buildVersion: BuildVersion,
     managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val versionInfo: StateFlow<VersionInfo> =
         managementService.versionInfo

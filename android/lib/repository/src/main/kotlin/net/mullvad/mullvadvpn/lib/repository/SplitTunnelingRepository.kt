@@ -1,6 +1,7 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +17,7 @@ import net.mullvad.mullvadvpn.lib.model.PackageName
 @SingleIn(UiScope::class)
 class SplitTunnelingRepository(
     private val managementService: ManagementService,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val splitTunnelingEnabled =
         managementService.settings

@@ -16,7 +16,7 @@ class AndroidLibraryFeatureImplPlugin : Plugin<Project> {
             apply(plugin = "mullvad.android-library-compose")
             apply(plugin = "mullvad.unit-test")
             apply(plugin = "mullvad.android-library-instrumented-test")
-            apply(plugin = "dev.zacsweers.metro")
+            apply(plugin = "mullvad.metro")
 
             extensions.configure<LibraryExtension> {
                 testOptions.animationsDisabled = true

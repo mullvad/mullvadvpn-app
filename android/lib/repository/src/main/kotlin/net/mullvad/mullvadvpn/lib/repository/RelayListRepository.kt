@@ -4,6 +4,7 @@ import arrow.optics.Every
 import arrow.optics.copy
 import arrow.optics.dsl.every
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,7 +40,7 @@ class RelayListRepository(
     private val managementService: ManagementService,
     private val languageRepository: LanguageRepository,
     translationRepository: RelayLocationTranslationRepository,
-    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val relayList: StateFlow<List<RelayItem.Location.Country>> =
         combine(managementService.relayCountries, translationRepository.translations) {

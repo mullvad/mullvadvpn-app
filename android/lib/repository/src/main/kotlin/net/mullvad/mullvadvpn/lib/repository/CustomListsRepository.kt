@@ -6,6 +6,7 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Inject
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metro.SingleIn
 import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
@@ -32,7 +33,7 @@ class CustomListsRepository(
     private val managementService: ManagementService,
     localeRepository: LocaleRepository,
     languageRepository: LanguageRepository,
-    dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     val customLists: StateFlow<List<CustomList>?> =
         combine(managementService.settings, localeRepository.currentLocale.filterNotNull()) {

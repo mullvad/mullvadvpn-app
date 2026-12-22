@@ -9,6 +9,7 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.OptionalBinding
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.Inet6Address
@@ -78,7 +79,7 @@ class CustomDnsDialogViewModel(
     private val repository: SettingsRepository,
     private val inetAddressValidator: InetAddressValidator,
     private val deleteCustomDnsUseCase: DeleteCustomDnsUseCase,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @OptionalBinding private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     private val settings = MutableStateFlow<Settings?>(null)
