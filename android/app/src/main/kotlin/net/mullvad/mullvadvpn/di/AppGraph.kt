@@ -25,11 +25,13 @@ import dev.zacsweers.metrox.android.MetroAppComponentProviders
 import java.io.File
 import kotlin.reflect.KClass
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import net.mullvad.mullvadvpn.BuildConfig
 import net.mullvad.mullvadvpn.lib.common.constant.BillingTypes
 import net.mullvad.mullvadvpn.lib.common.constant.GRPC_SOCKET_FILE_NAME
+import net.mullvad.mullvadvpn.lib.di.ApplicationScope
 import net.mullvad.mullvadvpn.lib.di.EnableInAppVersionNotification
 import net.mullvad.mullvadvpn.lib.di.IoDispatcher
 import net.mullvad.mullvadvpn.lib.di.IsPlayBuild
@@ -64,7 +66,7 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesSerializer
 @OptIn(ExperimentalMetroApi::class)
 interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     val connectionProxy: ConnectionProxy
-    val applicationScope: ApplicationScope
+    @ApplicationScope val applicationScope: CoroutineScope
     val accountExpiryNotificationActionUseCase: AccountExpiryNotificationActionUseCase
     val scheduleNotificationAlarmUseCase: ScheduleNotificationAlarmUseCase
     val accountExpiryNotificationProvider: AccountExpiryNotificationProvider
@@ -89,8 +91,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @Provides fun provideResources(application: Application): Resources = application.resources
 
     @Provides
+    @ApplicationScope
     @SingleIn(AppScope::class)
-    fun provideApplicationScope(): ApplicationScope = ApplicationScope.createDoNotCallUseDiInstead()
+    fun provideApplicationScope(): CoroutineScope = MainScope()
 
     @Provides
     fun providePackageName(application: Application): PackageName =
@@ -168,7 +171,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         connectionProxy: ConnectionProxy,
         deviceRepository: DeviceRepository,
         preferences: UserPreferencesRepository,
-        scope: ApplicationScope,
+        @ApplicationScope scope: CoroutineScope,
     ): TunnelStateNotificationProvider =
         TunnelStateNotificationProvider(
             channelId = NotificationChannel.TunnelUpdates.id,
@@ -202,7 +205,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     fun provideManagementService(
         @GrpcSocket rpcSocketFile: File,
         @IsDebugBuild extensiveLogging: Boolean,
-        scope: ApplicationScope,
+        @ApplicationScope scope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): ManagementService =
         ManagementService(
@@ -255,7 +258,7 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     fun provideRelayLocationTranslationRepository(
         context: Context,
         localeRepository: LocaleRepository,
-        externalScope: ApplicationScope,
+        @ApplicationScope externalScope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
     ): RelayLocationTranslationRepository =
         RelayLocationTranslationRepository(

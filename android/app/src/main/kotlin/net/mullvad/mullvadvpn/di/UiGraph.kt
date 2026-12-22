@@ -19,7 +19,6 @@ import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.endpoint.ApiEndpointFromIntentHolder
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.repository.SplashCompleteRepository
-import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppNotificationUseCase
 import net.mullvad.mullvadvpn.receiver.AutoStartVpnBootCompletedReceiver
 import org.apache.commons.validator.routines.InetAddressValidator
 
@@ -69,17 +68,6 @@ interface UiGraph : ViewModelGraph {
     fun provideInetAddressValidator(): InetAddressValidator = InetAddressValidator.getInstance()
 
     @Provides @SingleIn(UiScope::class) fun provideIpValidator(): IpValidator = IpValidator()
-
-    @Provides
-    @SingleIn(UiScope::class)
-    fun provideInAppNotificationController(
-        inAppNotificationUseCases: Set<InAppNotificationUseCase>,
-        scope: ApplicationScope,
-    ): InAppNotificationController =
-        InAppNotificationController(
-            inAppNotificationUseCases = inAppNotificationUseCases.toList(),
-            scope = scope,
-        )
 
     // Scroll connection
 

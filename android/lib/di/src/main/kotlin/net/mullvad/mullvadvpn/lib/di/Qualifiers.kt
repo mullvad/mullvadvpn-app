@@ -13,3 +13,5 @@ import dev.zacsweers.metro.Qualifier
 @Qualifier annotation class EnableInAppVersionNotification
 
 @Qualifier annotation class SdkInt
+
+@Qualifier annotation class ApplicationScope
