@@ -56,9 +56,6 @@ class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Fact
         super.onCreate()
         Logger.i("MullvadVpnService: onCreate")
 
-        // Needed to create all the notification channels
-        vpnServiceGraph.notificationChannelFactory
-
         managementService = vpnServiceGraph.managementService
 
         foregroundNotificationHandler =
@@ -66,7 +63,6 @@ class MullvadVpnService(private val vpnServiceGraphFactory: VpnServiceGraph.Fact
                 this@MullvadVpnService,
                 vpnServiceGraph.tunnelStateNotificationProvider,
             )
-        vpnServiceGraph.notificationManager
 
         migrateSplitTunneling = vpnServiceGraph.migrateSplitTunneling
         connectionProxy = vpnServiceGraph.connectionProxy

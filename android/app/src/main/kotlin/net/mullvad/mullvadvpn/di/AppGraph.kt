@@ -11,10 +11,13 @@ import androidx.datastore.dataStore
 import androidx.work.ListenableWorker
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.CloseableGraph
 import dev.zacsweers.metro.DependencyGraph
+import dev.zacsweers.metro.ExperimentalMetroApi
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Multibinds
 import dev.zacsweers.metro.Named
+import dev.zacsweers.metro.OnGraphInit
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import dev.zacsweers.metrox.android.MetroAppComponentProviders
@@ -53,9 +56,8 @@ import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesSerializer
 
 @DependencyGraph(AppScope::class)
 @Suppress("TooManyFunctions")
-interface AppGraph : MetroAppComponentProviders {
-    val notificationChannelFactory: NotificationChannelFactory
-    val notificationManager: NotificationManager
+@OptIn(ExperimentalMetroApi::class)
+interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     val connectionProxy: ConnectionProxy
     val applicationScope: ApplicationScope
     val accountExpiryNotificationActionUseCase: AccountExpiryNotificationActionUseCase
@@ -65,6 +67,16 @@ interface AppGraph : MetroAppComponentProviders {
     @DependencyGraph.Factory
     fun interface Factory {
         fun create(@Provides application: Application): AppGraph
+    }
+
+    @OnGraphInit
+    fun initializeNotifications(
+        notificationChannelFactory: NotificationChannelFactory,
+        notificationManager: NotificationManager,
+    ) {
+        // This will eagerly instantiate the notification channel factory and the notification
+        // manager when the graph is created.
+        // This is required to get notifications working as expected.
     }
 
     @Provides fun provideContext(application: Application): Context = application

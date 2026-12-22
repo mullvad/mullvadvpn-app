@@ -59,9 +59,6 @@ class MullvadApplication : Application(), Configuration.Provider, MetroApplicati
         }
         appGraph = createGraphFactory<AppGraph.Factory>().create(this)
         with(appGraph) {
-            // These are eagerly created at app startup to make sure notifications work as intended.
-            notificationChannelFactory
-            notificationManager
             initFileLogger(applicationScope)
 
             handleAccountExpiry(
