@@ -130,6 +130,16 @@ pub struct TunnelConfig {
     pub addresses: Vec<IpAddr>,
 }
 
+impl TunnelConfig {
+    /// Return the IPv4 address of the tunnel, if it has one.
+    pub fn tunnel_ipv4(&self) -> Option<Ipv4Addr> {
+        self.addresses.iter().find_map(|ip| match ip {
+            IpAddr::V4(ipv4_addr) => Some(*ipv4_addr),
+            IpAddr::V6(..) => None,
+        })
+    }
+}
+
 /// Options in [`TunnelParameters`] that apply to any WireGuard connection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TunnelOptions {

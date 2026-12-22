@@ -20,14 +20,18 @@ use std::{
 #[cfg(not(target_os = "android"))]
 use talpid_routing::{self, RequiredRoute};
 use talpid_tunnel::{
-    EventHook, IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, TunnelArgs, TunnelEvent, TunnelMetadata,
-    TunnelMonitorCommand, WIREGUARD_HEADER_SIZE, tun_provider,
+    EventHook, TunnelArgs, TunnelEvent, TunnelMetadata, TunnelMonitorCommand,
+    WIREGUARD_HEADER_SIZE, tun_provider,
 };
-use tunnel_obfuscation::multiplexer::Transport;
+use talpid_tunnel_config_client::negotiation::Negotiables;
+use tunnel_obfuscation::{
+    gotatun_transport::RunningObfuscation,
+    multiplexer::{Transport, ip_udp_overhead},
+};
 
 use talpid_error::{BoxedError, ErrorExt};
 use talpid_net::bypass::SocketBypass;
-use talpid_types::net::{ObfuscationEndpoint, wireguard::TunnelParameters};
+use talpid_types::net::{obfuscation::TransportConfig, wireguard::TunnelParameters};
 use tokio::{sync::Mutex as AsyncMutex, task::JoinHandle};
 
 #[cfg(feature = "custom-vpn")]
@@ -179,19 +183,14 @@ impl WireguardMonitor {
             "Cannot force kernel WireGuard when userspace is required (DAITA, obfuscation, etc.)"
         );
 
-        let route_mtu = args
-            .runtime
-            .block_on(get_route_mtu(params, &args.route_manager));
-        let tunnel_mtu = calculate_tunnel_mtu(route_mtu, params, userspace_wireguard);
-
-        let config = Config::from_parameters(params, tunnel_mtu, route_mtu)
-            .map_err(Error::WireguardConfigError)?;
-
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();
 
         let bypass = obfuscation::create_socket_bypass(
             #[cfg(target_os = "linux")]
-            &config,
+            params.connection.fwmark.unwrap_or_else(|| {
+                log::error!("'fwmark' not set");
+                0
+            }),
         );
 
         // Do not reuse the tunnel adapter that the previous attempt left behind. This is a
@@ -207,7 +206,7 @@ impl WireguardMonitor {
         #[cfg(target_os = "windows")]
         let (setup_done_tx, setup_done_rx) = mpsc::channel(0);
 
-        let gateway = config.ipv4_gateway;
+        let gateway = params.connection.ipv4_gateway;
         let (cancel_token, cancel_receiver) = connectivity::CancelToken::new();
 
         let monitor = WireguardMonitor {
@@ -231,9 +230,11 @@ impl WireguardMonitor {
         let tunnel_fut = async move {
             let tunnel = moved_tunnel;
 
+            let route_mtu = get_route_mtu(&params, &args.route_manager).await;
+
             let connection = tokio::time::timeout(
                 INGRESS_CONNECT_TIMEOUT,
-                connect_to_ingress(config, args.retry_attempt, &bypass),
+                connect_to_ingress(&params, args.retry_attempt, route_mtu, &bypass),
             )
             .await
             .unwrap_or_else(|_| {
@@ -242,22 +243,34 @@ impl WireguardMonitor {
                 );
                 Err(CloseMsg::EphemeralPeerNegotiationTimeout)
             })?;
-            let endpoint_addr = connection.endpoint_addr();
+
             let IngressConnection {
-                mut config,
                 obfuscation,
-                selected_obfuscation,
-                daita,
+                negotiated_peers,
             } = connection;
 
-            // Adjust MTU to make room for the selected obfuscation method.
-            // This will only make room for the actually-selected obfuscation method.
-            config.mtu = mtu_with_obfuscation_overhead(&params, &config);
+            let endpoint_addr = obfuscation.endpoint();
+            let tunnel_mtu =
+                calculate_tunnel_mtu(route_mtu, &params, userspace_wireguard, &obfuscation);
+
+            // TODO: Make config with negotiated peers from the get go
+            let mut config = Config::from_parameters(&params, tunnel_mtu)
+                .map_err(|e| CloseMsg::SetupError(Error::WireguardConfigError(e)))?;
+            let mut daita = None;
+            if let Some(negotiated_peers) = negotiated_peers {
+                config = config.with_ephemeral_keys(
+                    negotiated_peers.private_key,
+                    negotiated_peers.ingress_psk,
+                    negotiated_peers.exit_psk,
+                );
+                daita = negotiated_peers.daita;
+            };
 
             // Opening the tunnel blocks.
             let (opened_tunnel, metadata) = {
                 let config = config.clone();
                 let bypass = Arc::clone(&bypass);
+                let obfuscation = obfuscation.clone();
                 tokio::task::spawn_blocking(move || {
                     let tunnel = Self::open_tunnel(
                         runtime,
@@ -392,7 +405,7 @@ impl WireguardMonitor {
             event_hook
                 .on_event(TunnelEvent::Up {
                     metadata,
-                    selected_obfuscation,
+                    selected_endpoint: obfuscation.obfuscation_endpoint(),
                 })
                 .await;
 
@@ -440,18 +453,17 @@ impl WireguardMonitor {
         args: TunnelArgs<'_>,
         _log_path: Option<&Path>,
     ) -> Result<WireguardMonitor> {
-        let route_mtu = args
-            .runtime
-            .block_on(get_route_mtu(params, &args.route_manager));
-
         // TODO: previously, we didn't account for userspace multihop on android.
         // but it seems correct to do so.
         let userspace_multihop = true;
 
-        let tunnel_mtu = calculate_tunnel_mtu(route_mtu, params, userspace_multihop);
-        let obfuscation_mtu = route_mtu;
-        let mut config = Config::from_parameters(params, tunnel_mtu, obfuscation_mtu)
-            .map_err(Error::WireguardConfigError)?;
+        // Nothing reads from the tunnel device until GotaTun is started, so traffic is held back in
+        // it until ephemeral peers have been negotiated.
+        args.tun_provider
+            .lock()
+            .unwrap()
+            .ensure_open_tun()
+            .map_err(|e| Error::TunnelError(TunnelError::SetupTunnelDevice(e)))?;
 
         let (close_obfs_sender, close_obfs_listener) = sync_mpsc::channel();
 
@@ -461,13 +473,9 @@ impl WireguardMonitor {
             args.tun_provider.clone(),
         );
 
-        // Android always uses GotaTun (userspace WireGuard), which applies the obfuscation
-        // itself. See `MaybeObfuscatingTransportFactory`.
-        config.mtu = mtu_with_obfuscation_overhead(params, &config);
-
         let (cancel_token, cancel_receiver) = connectivity::CancelToken::new();
         let mut connectivity_monitor = connectivity::Check::new(
-            config.ipv4_gateway,
+            params.connection.ipv4_gateway,
             args.retry_attempt,
             cancel_receiver.clone(),
         )
@@ -477,11 +485,7 @@ impl WireguardMonitor {
             .block_on(args.route_manager.clear_route_cache())
             .map_err(|e| TunnelError::FatalStartWireguardError(Box::new(e)))?;
 
-        // Nothing reads from the tunnel device until GotaTun is started, so traffic is held back in
-        // it until ephemeral peers have been negotiated.
-        let tun = gotatun::open_tun(&config, args.tun_provider.clone())?;
-        let is_new_tun = tun.is_new();
-        let route_manager = args.route_manager;
+        let route_manager = args.route_manager.clone();
         let tun_provider = Arc::clone(&args.tun_provider);
 
         let tunnel = Arc::new(AsyncMutex::new(None));
@@ -497,15 +501,16 @@ impl WireguardMonitor {
             pinger_stop_sender: cancel_token,
         };
 
+        let params = params.clone();
         let tunnel_fut = async move {
+            let route_mtu = get_route_mtu(&params, &args.route_manager).await;
+
             let IngressConnection {
-                config,
                 obfuscation,
-                selected_obfuscation,
-                daita,
+                negotiated_peers,
             } = tokio::time::timeout(
                 INGRESS_CONNECT_TIMEOUT,
-                connect_to_ingress(config, args.retry_attempt, &bypass),
+                connect_to_ingress(&params, args.retry_attempt, route_mtu, &bypass),
             )
             .await
             .unwrap_or_else(|_| {
@@ -515,11 +520,30 @@ impl WireguardMonitor {
                 Err(CloseMsg::EphemeralPeerNegotiationTimeout)
             })?;
 
+            let tunnel_mtu =
+                calculate_tunnel_mtu(route_mtu, &params, userspace_multihop, &obfuscation);
+            let mut config = Config::from_parameters(&params, tunnel_mtu)
+                .map_err(|e| CloseMsg::SetupError(Error::WireguardConfigError(e)))?;
+            let mut daita = None;
+            if let Some(negotiated_peers) = negotiated_peers {
+                config = config.with_ephemeral_keys(
+                    negotiated_peers.private_key,
+                    negotiated_peers.ingress_psk,
+                    negotiated_peers.exit_psk,
+                );
+                daita = negotiated_peers.daita;
+            };
+
+            // Nothing reads from the tunnel device until GotaTun is started.
+            let tun = gotatun::open_tun(&config, Arc::clone(&tun_provider))
+                .map_err(CloseMsg::SetupError)?;
+            let is_new_tun = tun.is_new();
+
             let gotatun = gotatun::start_gotatun(
                 tun,
                 &config,
                 daita.as_ref(),
-                obfuscation,
+                obfuscation.clone(),
                 Arc::clone(&bypass),
             )
             .await
@@ -589,7 +613,7 @@ impl WireguardMonitor {
             event_hook
                 .on_event(TunnelEvent::Up {
                     metadata,
-                    selected_obfuscation,
+                    selected_endpoint: obfuscation.obfuscation_endpoint(),
                 })
                 .await;
 
@@ -677,7 +701,7 @@ impl WireguardMonitor {
         runtime: tokio::runtime::Handle,
         config: &Config,
         daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-        obfuscation: Option<obfuscation::RunningObfuscation>,
+        obfuscation: obfuscation::RunningObfuscation,
         resource_dir: &Path,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
@@ -719,7 +743,7 @@ impl WireguardMonitor {
         runtime: tokio::runtime::Handle,
         config: &Config,
         daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-        obfuscation: Option<obfuscation::RunningObfuscation>,
+        obfuscation: obfuscation::RunningObfuscation,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
         _userspace_wireguard: bool,
@@ -746,7 +770,7 @@ impl WireguardMonitor {
         runtime: tokio::runtime::Handle,
         config: &Config,
         daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-        obfuscation: Option<obfuscation::RunningObfuscation>,
+        obfuscation: obfuscation::RunningObfuscation,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
         userspace_wireguard: bool,
@@ -1013,48 +1037,12 @@ fn tunnel_metadata(interface_name: String, config: &Config) -> TunnelMetadata {
     }
 }
 
-/// Return the tunnel MTU of `config`, adjusted to make room for its obfuscation.
-///
-/// If `config` still uses a multiplexer, this makes room for the largest overhead of any of its
-/// transports, since it is not yet known which one will be selected.
-fn mtu_with_obfuscation_overhead(params: &TunnelParameters, config: &Config) -> u16 {
-    if params.options.mtu.is_none() {
-        clamp_tunnel_mtu(
-            params,
-            config
-                .mtu
-                .saturating_sub(config.obfuscation_settings().packet_overhead()),
-        )
-    } else {
-        config.mtu
-    }
-}
-
 /// How the tunnel reaches the ingress relay, as established by [`connect_to_ingress`].
 struct IngressConnection {
-    /// The config to set up the tunnel with, which uses the selected transport and any ephemeral
-    /// keys.
-    config: Config,
-    /// The obfuscation to reach the ingress relay through, or None for a direct connection.
-    obfuscation: Option<obfuscation::RunningObfuscation>,
-    /// The endpoint that the multiplexer selected.
-    selected_obfuscation: ObfuscationEndpoint,
-    /// The DAITA settings negotiated with the ingress relay.
-    daita: Option<talpid_tunnel_config_client::DaitaSettings>,
-}
-
-#[cfg(not(target_os = "android"))]
-impl IngressConnection {
-    /// The address that the tunnel reaches the ingress relay at.
-    ///
-    /// `self` must have been constructed by [connect_to_ingress], which has committed to a single
-    /// transport.
-    pub fn endpoint_addr(&self) -> IpAddr {
-        let [single] = &self.config.obfuscator_config[..] else {
-            unreachable!("connect_to_ingress commits to a single transport")
-        };
-        single.endpoint().address.ip()
-    }
+    /// The selected transport to reach the ingress relay.
+    obfuscation: obfuscation::RunningObfuscation,
+    /// The ephemeral peers negotiated, if any.
+    negotiated_peers: Option<talpid_tunnel_config_client::negotiation::NegotiatedPeers>,
 }
 
 /// Establish a way to reach the ingress relay, and then negotiate ephemeral peers through it.
@@ -1066,76 +1054,83 @@ impl IngressConnection {
 /// 2. Ephemeral peers are negotiated with the same session. The returned config uses the ephemeral
 ///    keys (if the ephemeral peer exchange happens).
 async fn connect_to_ingress(
-    config: Config,
+    params: &TunnelParameters,
     retry_attempt: u32,
+    route_mtu: u16, // Only used for QUIC?
     bypass: &Arc<dyn SocketBypass>,
 ) -> std::result::Result<IngressConnection, CloseMsg> {
-    let settings = config.obfuscation_settings();
-    let (config, obfuscation, selected_obfuscation, session) = match settings.transports() {
+    let mut negotiation_config = ephemeral::negotiation_config(params, retry_attempt)?;
+    let settings = obfuscation::settings_from_config(
+        params.connection.tunnel.private_key.public_key(),
+        params.connection.peer.public_key.clone(),
+        &params.obfuscation,
+        route_mtu,
+    );
+
+    let (mut obfuscation, session) = match settings.transports() {
         // Plain WireGuard without obfuscation, don't invoke multiplexer
-        [direct @ Transport::Direct(_)] => {
-            (config, None, direct.clone().obfuscation_endpoint(), None)
-        }
+        [Transport::Direct(addr)] => (RunningObfuscation::Plain(*addr), None),
         // A single obfuscation method, don't invoke multiplexer
         [Transport::Obfuscated(settings)] => {
             let obfuscation = obfuscation::create_single(settings, Arc::clone(bypass))
                 .await
                 .map_err(CloseMsg::SetupError)?;
-            (
-                config,
-                Some(obfuscation),
-                settings.obfuscation_endpoint(),
-                None,
-            )
+            (obfuscation, None)
         }
         // Multiplex over multiple transports. Note: is guaranteed to be two or more as transports is a `Vec1`
+        // and the previous two match arms handle the single transport case.
         transports => {
-            let (selected, session) = obfuscation::run_multiplexer(
-                &config,
+            let (selected_obf, session) = obfuscation::run_multiplexer(
+                &negotiation_config,
                 retry_attempt,
                 transports.to_vec(),
                 settings.client_public_key().clone(),
                 bypass,
             )
             .await?;
-            let config = config.with_transport(&selected.config);
-            let (obfuscation, selected) = obfuscation::commit_to(selected);
-            (config, obfuscation, selected, Some(session))
+
+            negotiation_config.ingress_timer_params =
+                ephemeral::timer_params_if_lwo_v2(&TransportConfig::from(&selected_obf.config));
+            let obfuscation = obfuscation::commit_to(selected_obf);
+            (obfuscation, Some(session))
         }
     };
 
-    let (config, daita) = if config.negotiates_ephemeral_peers() {
+    let negotiables = Negotiables {
+        post_quantum: params.options.quantum_resistant,
+        daita: params.options.daita,
+    };
+    let negotiated_peers = if negotiables.should_negotiate() {
         let session = match session {
             Some(session) => session,
             // No obfuscation: Establish session to ingress relay.
             None => {
-                ephemeral::open_ingress_session(&config, retry_attempt, obfuscation.clone(), bypass)
+                ephemeral::open_ingress_session(&negotiation_config, obfuscation.clone(), bypass)
                     .await?
             }
         };
-        let peers = ephemeral::negotiate_ephemeral_peers(
-            &config,
+        let negotiated_peers = ephemeral::negotiate_ephemeral_peers(
+            negotiables,
+            &negotiation_config,
             retry_attempt,
             session,
-            obfuscation.as_ref(),
+            obfuscation.clone(),
             bypass,
         )
         .await?;
-        let config =
-            config.with_ephemeral_keys(peers.private_key, peers.ingress_psk, peers.exit_psk);
-        (config, peers.daita)
+        obfuscation = obfuscation.with_client_public_key(negotiated_peers.private_key.public_key());
+
+        Some(negotiated_peers)
     } else {
         if let Some(session) = session {
             session.stop().await;
         }
-        (config, None)
+        None
     };
 
     Ok(IngressConnection {
-        config,
         obfuscation,
-        selected_obfuscation,
-        daita,
+        negotiated_peers,
     })
 }
 
@@ -1294,8 +1289,11 @@ async fn get_route_mtu(
     params: &TunnelParameters,
     route_manager: &talpid_routing::RouteManagerHandle,
 ) -> u16 {
+    // NOTE: The IP chosen here is only used to find the physical interface that the
+    // route to the peer goes through. The resulting MTU should be appropriate for the
+    // multiplexer, assuming all of its public IP addresses use the same default route/interface".
     route_manager
-        .get_mtu_for_route(params.connection.peer.endpoint.ip())
+        .get_mtu_for_route(params.obfuscation.first().endpoint().address.ip())
         .await
         .unwrap_or(DEFAULT_MTU)
 }
@@ -1315,12 +1313,15 @@ fn calculate_tunnel_mtu(
     link_mtu_for_peer: u16,
     params: &TunnelParameters,
     userspace_multihop: bool,
+    running_transport: &RunningObfuscation,
 ) -> u16 {
     if let Some(mtu) = params.options.mtu {
         return mtu;
     }
 
-    let mut overhead = wireguard_overhead(params.connection.peer.endpoint.ip());
+    let entry_overhead = running_transport.packet_overhead() + WIREGUARD_HEADER_SIZE;
+
+    let mut overhead = entry_overhead;
 
     // only reduce tunnel_mtu for *userspace* multihop.
     // For kernel-multihop, traffic to the exit peer is routed back through the tunnel link,
@@ -1339,14 +1340,18 @@ fn calculate_tunnel_mtu(
             .unwrap_or(0);
     }
 
-    clamp_tunnel_mtu(params, link_mtu_for_peer.saturating_sub(overhead))
+    clamp_tunnel_mtu(
+        params.generic_options.enable_ipv6,
+        running_transport.endpoint(),
+        link_mtu_for_peer.saturating_sub(overhead),
+    )
 }
 
 /// Clamp WireGuard tunnel MTU to reasonable values
-fn clamp_tunnel_mtu(params: &TunnelParameters, mtu: u16) -> u16 {
+fn clamp_tunnel_mtu(tunnel_ipv6: bool, endpoint: IpAddr, mtu: u16) -> u16 {
     use talpid_tunnel::{MIN_IPV4_MTU, MIN_IPV6_MTU};
 
-    let min_mtu = match params.generic_options.enable_ipv6 {
+    let min_mtu = match tunnel_ipv6 {
         false => MIN_IPV4_MTU,
         true => MIN_IPV6_MTU,
     };
@@ -1359,17 +1364,14 @@ fn clamp_tunnel_mtu(params: &TunnelParameters, mtu: u16) -> u16 {
     const MTU_SAFETY_MARGIN: u16 = 60;
 
     // The largest peer MTU that we allow
-    // TODO: userspace multihop?
-    let max_peer_mtu: u16 =
-        1500 - MTU_SAFETY_MARGIN - wireguard_overhead(params.connection.peer.endpoint.ip());
+    // NOTE: The safety margin is only applied when we are near the link MTU, so there's
+    // no margin between an obfuscated packet and the link MTU. Is this right?
+    let max_peer_mtu: u16 = 1500 - MTU_SAFETY_MARGIN - wireguard_overhead(endpoint);
 
     mtu.clamp(min_mtu, max_peer_mtu)
 }
 
 /// Calculates WireGuard per-packet overhead
 const fn wireguard_overhead(ip_version: IpAddr) -> u16 {
-    match ip_version {
-        IpAddr::V4(..) => IPV4_HEADER_SIZE + WIREGUARD_HEADER_SIZE,
-        IpAddr::V6(..) => IPV6_HEADER_SIZE + WIREGUARD_HEADER_SIZE,
-    }
+    ip_udp_overhead(ip_version) + WIREGUARD_HEADER_SIZE
 }

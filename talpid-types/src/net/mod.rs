@@ -25,6 +25,13 @@ mod allowed_nets;
 
 pub use allowed_nets::*;
 
+/// Size of IPv4 header in bytes
+pub const IPV4_HEADER_SIZE: u16 = 20;
+/// Size of IPv6 header in bytes
+pub const IPV6_HEADER_SIZE: u16 = 40;
+/// Size of UDP header in bytes
+pub const UDP_HEADER_SIZE: u16 = 8;
+
 /// A tunnel endpoint is broadcast during the connecting and connected states of the tunnel state
 /// machine.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
