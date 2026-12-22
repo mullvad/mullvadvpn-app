@@ -29,12 +29,8 @@ class ViewModelTest {
     @Test
     fun `ensure public functions have no return type`() =
         allViewModels()
-            .functions()
+            .functions(includeNested = false)
             .withPublicOrDefaultModifier()
-            .filter {
-                // Filter out assisted inject factories
-                it.containingDeclaration.toString() != "Factory"
-            }
             .assertFalse { function ->
                 function.hasReturnType()
             }
