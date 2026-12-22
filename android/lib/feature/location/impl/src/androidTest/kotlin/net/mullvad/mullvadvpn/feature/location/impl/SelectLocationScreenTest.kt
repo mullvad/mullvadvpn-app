@@ -12,11 +12,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metrox.viewmodel.LocalMetroViewModelFactory
 import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
 import dev.zacsweers.metrox.viewmodel.MetroViewModelFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
 import io.mockk.MockKAnnotations
 import io.mockk.every
 import io.mockk.mockk
@@ -69,31 +67,25 @@ class SelectLocationScreenTest {
             override val viewModelProviders: Map<KClass<out ViewModel>, () -> ViewModel> =
                 emptyMap()
 
-            override val assistedFactoryProviders:
-                Map<KClass<out ViewModel>, () -> ViewModelAssistedFactory> =
-                mapOf(
-                    SelectLocationListViewModel::class to
-                        {
-                            object : ManualViewModelAssistedFactory {
-                                override fun create(extras: CreationExtras): ViewModel =
-                                    listViewModel
-                            }
-                        },
-                    LocationBottomSheetViewModel::class to
-                        {
-                            object : ManualViewModelAssistedFactory {
-                                override fun create(extras: CreationExtras): ViewModel =
-                                    bottomSheetViewModel
-                            }
-                        },
-                )
-
             override val manualAssistedFactoryProviders:
                 Map<
                     KClass<out ManualViewModelAssistedFactory>,
                     () -> ManualViewModelAssistedFactory,
                 > =
-                emptyMap()
+                mapOf(
+                    SelectLocationListViewModel.Factory::class to
+                        {
+                            SelectLocationListViewModel.Factory {
+                                listViewModel
+                            }
+                        },
+                    LocationBottomSheetViewModel.Factory::class to
+                        {
+                            LocationBottomSheetViewModel.Factory {
+                                bottomSheetViewModel
+                            }
+                        },
+                )
         }
 
     @BeforeEach

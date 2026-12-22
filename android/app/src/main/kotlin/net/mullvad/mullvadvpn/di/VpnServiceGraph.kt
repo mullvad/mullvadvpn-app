@@ -47,12 +47,10 @@ interface VpnServiceGraph {
     fun provideCacheDir(application: Application): File = application.cacheDir
 
     @Provides
-    @SingleIn(AppScope::class)
     fun provideMigrateSplitTunneling(application: Application): MigrateSplitTunneling =
         MigrateSplitTunneling(application)
 
     @Provides
-    @SingleIn(AppScope::class)
     fun provideDaemonConfig(
         @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT) rpcSocket: File,
         @Named(FILES_DIR_NAMED_ARGUMENT) filesDir: File,

@@ -23,7 +23,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.addtime.api.AddTimeNavKey
@@ -63,12 +62,9 @@ private fun PreviewAddTimeOnboardingScreen() {
 fun AddTimeOnboarding(navigator: Navigator) {
     val activity = LocalActivity.current as ComponentActivity
     val vm: AddTimeOnboardingViewModel =
-        assistedMetroViewModel(
-            extras =
-                MutableCreationExtras().apply {
-                    set(AddTimeOnboardingViewModel.LifecycleKey, activity.lifecycle)
-                },
-        )
+        assistedMetroViewModel<AddTimeOnboardingViewModel, AddTimeOnboardingViewModel.Factory> {
+            create(activity.lifecycle)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     var timeAdded by rememberSaveable { mutableStateOf(false) }
