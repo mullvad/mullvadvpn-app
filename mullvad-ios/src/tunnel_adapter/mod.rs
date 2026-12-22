@@ -372,7 +372,10 @@ impl IosTunnelAdapter {
         }
         log::info!("Stopping device");
         _ = self.tx.send(TunnelAdapterChannelCommand::Stop);
-        if let Some(task) = self.task_handle.lock().unwrap().take() {
+        let mut guard = self.task_handle.lock().unwrap();
+        let task = guard.take();
+        drop(guard);
+        if let Some(task) = task {
             _ = self.runtime.block_on(task);
         }
     }
