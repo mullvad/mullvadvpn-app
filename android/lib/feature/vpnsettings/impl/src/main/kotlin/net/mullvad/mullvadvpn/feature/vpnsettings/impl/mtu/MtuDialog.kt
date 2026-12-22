@@ -9,7 +9,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.vpnsettings.api.MtuNavKey
@@ -39,12 +38,9 @@ private fun PreviewMtuDialog() {
 @Composable
 fun Mtu(navArgs: MtuNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<MtuDialogViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(MtuDialogViewModel.InitialMtuKey, navArgs.initialMtu)
-                },
-        )
+        assistedMetroViewModel<MtuDialogViewModel, MtuDialogViewModel.Factory> {
+            create(navArgs.initialMtu)
+        }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

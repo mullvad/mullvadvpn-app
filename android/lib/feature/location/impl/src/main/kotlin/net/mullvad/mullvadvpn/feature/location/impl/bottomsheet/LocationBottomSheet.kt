@@ -39,7 +39,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -79,16 +78,9 @@ internal fun LocationBottomSheets(
     locationBottomSheetState: LocationBottomSheetState,
 ) {
     val vm =
-        assistedMetroViewModel<LocationBottomSheetViewModel>(
-            key = locationBottomSheetState.toString(),
-            extras =
-                MutableCreationExtras().apply {
-                    set(
-                        LocationBottomSheetViewModel.LocationBottomSheetStateKey,
-                        locationBottomSheetState,
-                    )
-                },
-        )
+        assistedMetroViewModel<LocationBottomSheetViewModel, LocationBottomSheetViewModel.Factory> {
+            create(locationBottomSheetState)
+        }
 
     val resultStore = LocalResultStore.current
 

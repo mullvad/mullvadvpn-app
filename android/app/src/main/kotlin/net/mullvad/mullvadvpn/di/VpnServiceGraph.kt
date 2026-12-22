@@ -6,6 +6,7 @@ import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.GraphExtension
 import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.Provides
+import dev.zacsweers.metro.SingleIn
 import java.io.File
 import net.mullvad.mullvadvpn.app.service.DaemonConfig
 import net.mullvad.mullvadvpn.app.service.migration.MigrateSplitTunneling
@@ -46,10 +47,12 @@ interface VpnServiceGraph {
     fun provideCacheDir(application: Application): File = application.cacheDir
 
     @Provides
+    @SingleIn(AppScope::class)
     fun provideMigrateSplitTunneling(application: Application): MigrateSplitTunneling =
         MigrateSplitTunneling(application)
 
     @Provides
+    @SingleIn(AppScope::class)
     fun provideDaemonConfig(
         @Named(GRPC_SOCKET_FILE_NAMED_ARGUMENT) rpcSocket: File,
         @Named(FILES_DIR_NAMED_ARGUMENT) filesDir: File,

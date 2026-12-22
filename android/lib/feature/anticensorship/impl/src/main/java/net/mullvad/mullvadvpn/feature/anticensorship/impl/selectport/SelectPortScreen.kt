@@ -14,7 +14,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -63,12 +62,9 @@ private fun PreviewSelectPortScreen(
 @Composable
 fun SelectPort(navArgs: SelectPortNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<SelectPortViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(SelectPortViewModel.SelectPortNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<SelectPortViewModel, SelectPortViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
     val stateLc by viewModel.uiState.collectAsStateWithLifecycle()
 
     LocalResultStore.current.consumeResult<CustomPortNavResult> { result ->

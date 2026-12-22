@@ -2,15 +2,14 @@ package net.mullvad.mullvadvpn.feature.customlist.impl.screen.editlocations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.getOrElse
 import arrow.core.raise.either
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -372,13 +371,9 @@ class CustomListLocationsViewModel(
             overrides.filterValues { expanded -> !expanded }.keys
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CustomListLocationsViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CustomListLocationsViewModel {
-            return create(requireNotNull(extras[EditCustomListLocationsNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             navArgs: EditCustomListLocationsNavKey,
         ): CustomListLocationsViewModel
@@ -386,8 +381,6 @@ class CustomListLocationsViewModel(
 
     companion object {
         private const val EMPTY_SEARCH_TERM = ""
-        val EditCustomListLocationsNavKey =
-            object : CreationExtras.Key<EditCustomListLocationsNavKey> {}
     }
 }
 

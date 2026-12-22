@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.managedevices.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlin.collections.filter
 import kotlin.collections.map
 import kotlin.collections.plus
@@ -118,18 +117,10 @@ class ManageDevicesViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(ManageDevicesViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): ManageDevicesViewModel {
-            return create(requireNotNull(extras[AccountNumberKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(accountNumber: AccountNumber): ManageDevicesViewModel
-    }
-
-    companion object {
-        val AccountNumberKey = object : CreationExtras.Key<AccountNumber> {}
     }
 }
 

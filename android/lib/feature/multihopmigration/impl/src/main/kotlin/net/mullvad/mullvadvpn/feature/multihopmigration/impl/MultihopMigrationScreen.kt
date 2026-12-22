@@ -62,7 +62,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.multihopmigration.api.MultihopMigrationNavKey
@@ -111,15 +110,9 @@ private fun PreviewMultihopMigrationScreen(
 @Composable
 fun MultihopMigration(navKey: MultihopMigrationNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<MultihopMigrationViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(
-                        MultihopMigrationViewModel.MultihopMigrationDataKey,
-                        navKey.multihopMigrationData,
-                    )
-                },
-        )
+        assistedMetroViewModel<MultihopMigrationViewModel, MultihopMigrationViewModel.Factory> {
+            create(multihopMigrationData = navKey.multihopMigrationData)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val resources = LocalResources.current
@@ -206,15 +199,18 @@ fun MultihopMigrationScreen(
             when (val currentPage = state.multihopMigrationPages[page]) {
                 is MultihopMigrationPage.NewMultihopMode ->
                     NewMultihopMode(currentPage.multihopMigrationState)
+
                 MultihopMigrationPage.DirectOnlyRemoved -> DirectOnlyRemoved()
                 MultihopMigrationPage.SeparateFilters -> SeparateFilters()
                 is MultihopMigrationPage.SuggestedMultihopEntry ->
                     SuggestedMultihopEntry(entry = state.entryLocation, onSetEntry = onSetEntry)
+
                 MultihopMigrationPage.SuggestedAction ->
                     SuggestedAction(
                         multihopMode = state.multihopMode,
                         onSetMultihopMode = onSetMultihopMode,
                     )
+
                 MultihopMigrationPage.EntrySetToAutomatic -> EntrySetToAutomatic()
             }
         }
@@ -252,6 +248,7 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                         .toAnnotatedString(),
                             )
                         }
+
                         MultihopMigrationState.OFF_TO_NEVER -> {
                             MultihopModeDescription(
                                 fromModeToMode =
@@ -262,6 +259,7 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                         .toAnnotatedString(),
                             )
                         }
+
                         MultihopMigrationState.OFF_TO_WHEN_NEEDED -> {
                             MultihopModeDescription(
                                 fromModeToMode =
@@ -270,6 +268,7 @@ private fun NewMultihopMode(multihopMigrationState: MultihopMigrationState) {
                                 description = whenNeededMessage.text,
                             )
                         }
+
                         MultihopMigrationState.OFF_TO_ALWAYS -> {
                             MultihopModeDescription(
                                 fromModeToMode =
@@ -510,7 +509,10 @@ private fun BottomBar(
     Column(
         modifier =
             Modifier.windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom))
-                .padding(vertical = Dimens.screenBottomMargin, horizontal = Dimens.sideMarginNew),
+                .padding(
+                    vertical = Dimens.screenBottomMargin,
+                    horizontal = Dimens.sideMarginNew,
+                ),
     ) {
         if (pages > 1) {
             PageIndicator(currentPage = currentPage, pages = pages)

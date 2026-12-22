@@ -3,13 +3,12 @@ package net.mullvad.mullvadvpn.app
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -100,19 +99,13 @@ class MullvadAppViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(MullvadAppViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): MullvadAppViewModel {
-            return create(requireNotNull(extras[LifecycleKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(activityLifecycle: Lifecycle): MullvadAppViewModel
     }
 
     companion object {
-        val LifecycleKey = object : CreationExtras.Key<Lifecycle> {}
-
         private val SERVICE_DISCONNECT_DEBOUNCE = 2.seconds
     }
 }

@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.apiaccess.api.SaveApiAccessMethodNavKey
@@ -40,12 +39,12 @@ private fun PreviewSaveApiAccessMethodDialog(
 @Composable
 fun SaveApiAccessMethod(navArgs: SaveApiAccessMethodNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<SaveApiAccessMethodViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(SaveApiAccessMethodViewModel.SaveApiAccessMethodNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<
+            SaveApiAccessMethodViewModel,
+            SaveApiAccessMethodViewModel.Factory,
+        >() {
+            create(navArgs = navArgs)
+        }
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) {
         when (it) {

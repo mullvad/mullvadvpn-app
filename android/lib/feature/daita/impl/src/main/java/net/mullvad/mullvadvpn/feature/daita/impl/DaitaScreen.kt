@@ -19,7 +19,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.lib.common.Lc
@@ -62,12 +61,9 @@ fun SharedTransitionScope.Daita(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val viewModel =
-        assistedMetroViewModel<DaitaViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(DaitaViewModel.IsModalKey, isModal)
-                },
-        )
+        assistedMetroViewModel<DaitaViewModel, DaitaViewModel.Factory> {
+            create(isModal = isModal)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     DaitaScreen(

@@ -2,7 +2,6 @@ package net.mullvad.mullvadvpn.feature.customvpn.impl.edit
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.Either
 import arrow.core.EitherNel
 import arrow.core.NonEmptyList
@@ -15,8 +14,8 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.InetSocketAddress
 import kotlin.collections.associateBy
 import kotlinx.coroutines.channels.Channel
@@ -240,20 +239,12 @@ class CustomVpnEditViewModel(
         }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CustomVpnEditViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CustomVpnEditViewModel {
-            return create(requireNotNull(extras[IsNewConfigKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             isNewConfig: Boolean,
         ): CustomVpnEditViewModel
-    }
-
-    companion object {
-        val IsNewConfigKey = object : CreationExtras.Key<Boolean> {}
     }
 }
 

@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.customlist.impl.screen.editlist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.map
@@ -44,17 +43,9 @@ class EditCustomListViewModel(
             )
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(EditCustomListViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): EditCustomListViewModel {
-            return create(requireNotNull(extras[CustomListIdKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(customListId: CustomListId): EditCustomListViewModel
-    }
-
-    companion object {
-        val CustomListIdKey = object : CreationExtras.Key<CustomListId> {}
     }
 }
