@@ -119,7 +119,7 @@ function update_and_deploy {
     RCLONE_CONFIG_HOST_PATH="$FDROID_RCLONE_CONFIG_PATH" \
     YUBIKEY_PIN=$YUBIKEY_PIN \
     YUBIKEY_PATH=$(readlink -f /dev/android-jks-signing-key) \
-    "$BUILD_DIR/android/scripts/containerized-sign.sh" "$repo_dir" \
+    "$SCRIPT_DIR/containerized-sign.sh" "$repo_dir" \
         "JAVA_TOOL_OPTIONS='$java_opts' fdroid update && \
      sed -i 's|<base href=\"index.html\">|<base href=\"/fdroid/repo/\">|' repo/index.html && \
      fdroid deploy"

@@ -4,7 +4,7 @@ set -eu
 
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 CONTAINER_RUNNER=${CONTAINER_RUNNER:-"podman"}
-CONTAINER_IMAGE_NAME=$(cat "$SCRIPT_DIR/../../building/android-container-image.txt")
+CONTAINER_IMAGE_NAME=$(cat "$SCRIPT_DIR/mullvadvpn-app/building/android-container-image.txt")
 
 WORK_DIR=${1:?'Usage: containerized-sign.sh <work-dir> <bash-command>'}
 # Default to original sign command for backwards compatibility.
