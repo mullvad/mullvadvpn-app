@@ -86,21 +86,17 @@ function publish_fdroid_repo {
         || echo "Failed to publish F-Droid repos for $repo_env"
 }
 
-function run_in_linux_container {
-    ./building/container-run.sh linux "$@"
-}
-
 # Builds the app artifacts and move them to the passed in `artifact_dir`.
 # Must pass `artifact_dir` to show where to move the built artifacts.
 function build {
     local task=fullRelease
 
-    ./building/containerized-build.sh android "$task" || return 1
+    "$SCRIPT_DIR/run-in-container.sh" ./android/gradlew -p android --console plain "$task" || return 1
 
     # Used for backward compatibility. Can be removed once versions
     # without SBOM generation no longer need to be supported.
     if [[ -f "android/scripts/generate-sboms.sh" ]]; then
-        ./building/container-run.sh android bash android/scripts/generate-sboms.sh || return 1
+        "$SCRIPT_DIR/run-in-container.sh" bash android/scripts/generate-sboms.sh || return 1
     fi
 
     mv dist/*.{aab,apk,cdx.json} "$artifact_dir" || return 1
@@ -155,7 +151,7 @@ function build_sign_and_publish_ref {
 
     # podman appends a trailing carriage return to the output. So we use `tr` to strip it
     local version=""
-    version="$(run_in_linux_container 'stty -echo && cargo run -q --bin mullvad-version versionName' | tr -d "\r" || return 1)"
+    version="$("$SCRIPT_DIR/run-in-container.sh" 'stty -echo && cargo run -q --bin mullvad-version versionName' | tr -d "\r" || return 1)"
 
     local artifact_dir="dist/$version"
     mkdir -p "$artifact_dir"
