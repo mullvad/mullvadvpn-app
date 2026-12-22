@@ -20,7 +20,8 @@
     # ./hardware-configuration.nix # generated on the target by nixos-anywhere
     ./services
     ./bastion
-  ];
+  ]
+  ++ lib.optional (!builtins.pathExists ./hardware-configuration.nix) ./placeholder-root.nix;
 
   # Boot (UEFI). For legacy BIOS, use boot.loader.grub instead.
   boot.loader.systemd-boot.enable = true;
@@ -49,7 +50,7 @@
     # TODO: Use a secrets-manager to get this to the machine instead of putting it unencrypted
     # in the Nix Store
     # TODO: Determine what security features we want to manage secrets in this project
-    wireguardPrivateKeyPath = lib.mkDefault "${./server.private.key}";
+    wireguardPrivateKeyPath = lib.mkDefault "/run/user/1000/server.private.key";
     wireguardPublicKey = lib.mkDefault (lib.trim (builtins.readFile ./server.pub.key));
     wireguardEndpoint = lib.mkDefault "bastion.mullvad.net";
     peers = [
@@ -66,7 +67,7 @@
       isNormalUser = true;
       extraGroups = [ "wheel" ];
       initialHashedPassword = "$y$j9T$HDZICw0X4XcKOOggrE/ck.$Otm7a24wWnDLcb6VK0CR1CjFfRxXwpgvgJ35cj/U4o5";
-      openssh.authorizedKeys.keys = [ ];
+      openssh.authorizedKeys.keys = [ "" ];
     };
   };
 
@@ -83,7 +84,6 @@
   ## Virtualisation
   virtualisation.vmVariant = {
     virtualisation = {
-      host.pkgs = import <nixpkgs> { system = "aarch64-darwin"; };
       graphics = false;
       cores = 2;
       memorySize = 4096;

@@ -1,6 +1,7 @@
 {
   system ? "aarch64-linux",
   pkgs ? import <nixpkgs> { inherit system; },
+  nix-net-lib,
 }:
 
 let
@@ -62,7 +63,10 @@ pkgs.testers.runNixOSTest {
   name = "appteam-bastion";
 
   nodes.bastion = { lib, ... }: {
-    imports = [ ../configuration.nix ];
+    imports = [
+      nix-net-lib.nixosModules.default
+      ../configuration.nix
+    ];
 
     boot.kernel.sysctl."net.ipv4.conf.all.log_martians" = 1;
     networking.firewall.logReversePathDrops = true;
