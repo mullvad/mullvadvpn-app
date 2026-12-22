@@ -132,11 +132,9 @@ fun CustomPortDialog(
                     when (inputError) {
                         ParsePortError.Blank ->
                             stringResource(R.string.custom_port_input_error_blank)
-
                         is ParsePortError.NotANumber,
                         is ParsePortError.OutOfRange ->
                             stringResource(R.string.custom_port_input_error_out_of_range)
-
                         null -> null
                     },
             )

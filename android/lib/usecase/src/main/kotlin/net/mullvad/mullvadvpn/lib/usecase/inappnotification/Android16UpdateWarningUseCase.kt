@@ -39,7 +39,6 @@ class Android16UpdateWarningUseCase(
                             delay(SHOW_WARNING_DELAY)
                             emit(InAppNotification.Android16UpgradeWarning)
                         }
-
                         showWarning && tunState == SimpleTunState.Connected -> {
                             // User is connected, we know this warning is not relevant so we remove
                             // it
@@ -47,7 +46,6 @@ class Android16UpdateWarningUseCase(
                             userPreferencesRepository.setShowAndroid16ConnectWarning(false)
                             emit(null)
                         }
-
                         else -> emit(null)
                     }
                 }
