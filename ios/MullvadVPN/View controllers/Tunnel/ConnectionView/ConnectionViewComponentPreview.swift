@@ -42,7 +42,8 @@ struct ConnectionViewComponentPreview<Content: View>: View {
                     remotePort: 80,
                     isPostQuantum: true,
                     isDaitaEnabled: true,
-                    obfuscationMethod: obfuscationMethod
+                    obfuscationMethod: obfuscationMethod,
+                    endpoint: nil
                 )),
             state:
                 .connected(

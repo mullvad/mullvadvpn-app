@@ -20,6 +20,7 @@ import Network
 private enum GotaTunEvent: Sendable {
     case start(StartOptions)
     case stop
+    case transportSelected(GotaTunTransport)
     case adapterConnected(generation: UInt64)
     case adapterTimeout(generation: UInt64)
     case adapterError(GotaTunError, generation: UInt64)
@@ -106,6 +107,10 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
         init(continuation: AsyncStream<GotaTunEvent>.Continuation, generation: UInt64) {
             self.continuation = continuation
             self.generation = generation
+        }
+
+        func onTransportSelected(_ transport: GotaTunTransport) {
+            continuation.yield(.transportSelected(transport))
         }
 
         func onConnected() {
@@ -267,6 +272,8 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
             handleNotifyKeyRotation(date)
         case .switchKey:
             await handleSwitchKey()
+        case let .transportSelected(transport):
+            await handleTransportSelected(transport)
         case let .deviceCheckCompleted(outcome):
             await handleDeviceCheckCompleted(outcome)
         case .sleep:
@@ -446,6 +453,23 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
 
         default:
             return
+        }
+    }
+
+    // MARK: - Transport selection
+
+    private func handleTransportSelected(_ transport: GotaTunTransport) async {
+        observedState.mutateConnectionState {
+            $0.obfuscationMethod =
+                switch transport.kind {
+                case .direct: .off
+                case .udpOverTcp: .udpOverTcp
+                case .shadowsocks: .shadowsocks
+                case let .quic(hostname, token): .quic(hostname: hostname, token: token)
+                case .lwo(_): .lwo
+                }
+            $0.endpoint = transport.endpoint
+            $0.transportLayer = $0.obfuscationMethod.transportLayer
         }
     }
 
@@ -819,12 +843,13 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
         connectionAttemptCount: UInt,
         lastKeyRotation: Date?
     ) -> ObservedConnectionState {
-        let transportLayer: TransportLayer =
-            if case .udpOverTcp = config.transports.first?.kind {
-                .tcp
-            } else {
-                .udp
-            }
+        let transportLayer: TransportLayer
+        if case .udpOverTcp = config.transports.first?.kind {
+            transportLayer = .tcp
+        } else {
+            transportLayer = .udp
+        }
+
         return ObservedConnectionState(
             selectedRelays: selectedRelays,
             relayConstraints: relayConstraints,
@@ -836,6 +861,7 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
             isPostQuantum: config.enablePq,
             isDaitaEnabled: config.enableDaita,
             obfuscationMethod: selectedRelays.obfuscation,
+            endpoint: nil
         )
     }
 
