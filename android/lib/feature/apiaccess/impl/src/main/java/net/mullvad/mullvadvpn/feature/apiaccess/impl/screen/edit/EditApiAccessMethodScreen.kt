@@ -119,7 +119,7 @@ fun EditApiAccessMethod(apiAccessMethodId: ApiAccessMethodId?, navigator: Naviga
         assistedMetroViewModel<
             EditApiAccessMethodViewModel,
             EditApiAccessMethodViewModel.Factory,
-        >() {
+        > {
             create(apiAccessMethodId)
         }
 

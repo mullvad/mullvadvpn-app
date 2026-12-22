@@ -60,7 +60,7 @@ fun CreateCustomList(locationCode: GeoLocationId?, navigator: Navigator) {
         assistedMetroViewModel<
             CreateCustomListDialogViewModel,
             CreateCustomListDialogViewModel.Factory,
-        >() {
+        > {
             create(locationCode)
         }
 

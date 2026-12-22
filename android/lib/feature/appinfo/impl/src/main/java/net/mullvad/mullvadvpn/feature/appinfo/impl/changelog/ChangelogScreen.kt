@@ -38,7 +38,7 @@ import net.mullvad.mullvadvpn.lib.ui.theme.color.AlphaScrollbar
 @Composable
 fun Changelog(navArgs: ChangelogNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<ChangelogViewModel, ChangelogViewModel.Factory>() {
+        assistedMetroViewModel<ChangelogViewModel, ChangelogViewModel.Factory> {
             create(navArgs = navArgs)
         }
 
