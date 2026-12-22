@@ -26,7 +26,7 @@ RUN /tmp/setup-debian-snapshot.sh && rm /tmp/setup-debian-snapshot.sh
 
 # === Define toolchain versions ===
 
-ARG SDK_VERSION=android-37.0 \
+ARG SDK_VERSION=android-37.2 \
     BUILD_TOOLS_VERSION=37.0.0
 
 # Command line tools and checksum from: https://developer.android.com/studio#command-line-tools-only
