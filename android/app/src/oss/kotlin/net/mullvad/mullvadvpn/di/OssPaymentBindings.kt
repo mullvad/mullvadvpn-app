@@ -10,5 +10,6 @@ import net.mullvad.mullvadvpn.lib.payment.PaymentRepository
 @BindingContainer
 object OssPaymentBindings {
     @Suppress("FunctionOnlyReturningConstant")
-    @Provides fun providePaymentRepository(): PaymentRepository? = null
+    @Provides
+    fun providePaymentRepository(): PaymentRepository? = null
 }

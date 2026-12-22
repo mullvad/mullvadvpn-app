@@ -104,7 +104,9 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
         BuildVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
 
     @Suppress("InjectDispatcher")
-    @Provides @IoDispatcher fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+    @Provides
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     @Qualifier annotation class IsDebugBuild
 
