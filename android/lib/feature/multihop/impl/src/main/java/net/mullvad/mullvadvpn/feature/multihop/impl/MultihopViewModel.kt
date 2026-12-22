@@ -57,7 +57,6 @@ class MultihopViewModel(
     @AssistedFactory
     @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    @Suppress("UnsafeCallOnNullableType")
     fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             isModal: Boolean,
