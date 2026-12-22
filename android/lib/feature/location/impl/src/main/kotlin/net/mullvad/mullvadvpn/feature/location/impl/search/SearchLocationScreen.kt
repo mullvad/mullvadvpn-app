@@ -227,9 +227,7 @@ fun SearchLocationScreen(
             )
         },
     ) {
-        Column(
-            modifier = Modifier.testTag(SEARCH_LOCATION_SCREEN_TEST_TAG).padding(it),
-        ) {
+        Column(modifier = Modifier.testTag(SEARCH_LOCATION_SCREEN_TEST_TAG).padding(it)) {
             val focusRequester = remember { FocusRequester() }
             LaunchedEffect(state is Lce.Content) { focusRequester.requestFocus() }
             MullvadSearchBar(

@@ -238,11 +238,9 @@ class CustomListLocationsViewModel(
                     saveSelectionList.removeAll(relayItem.cities)
                     saveSelectionList.removeAll(relayItem.relays)
                 }
-
                 is RelayItem.Location.City -> {
                     saveSelectionList.removeAll(relayItem.relays)
                 }
-
                 is RelayItem.Location.Relay -> {
                     /* Do nothing */
                 }
@@ -282,7 +280,6 @@ class CustomListLocationsViewModel(
                     when {
                         this@toRelayItems is RelayItem.Location.Country ->
                             if (!expanded) Position.Single else Position.Top
-
                         isLastChild && !expanded -> Position.Bottom
                         else -> Position.Middle
                     },

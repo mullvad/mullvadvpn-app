@@ -147,7 +147,6 @@ class MainActivity(
                 apiEndpointFromIntentHolder.setApiEndpointOverride(
                     intent.getApiEndpointConfigurationExtras(),
                 )
-
             KEY_REQUEST_VPN_PROFILE -> handleRequestVpnProfileIntent()
             else -> Logger.w("Unhandled intent action: $action")
         }

@@ -103,7 +103,7 @@ fun ApiAccessMethodDetails(apiAccessMethodId: ApiAccessMethodId, navigator: Navi
         assistedMetroViewModel<
             ApiAccessMethodDetailsViewModel,
             ApiAccessMethodDetailsViewModel.Factory,
-        >() {
+        > {
             create(apiAccessMethodId = apiAccessMethodId)
         }
 
