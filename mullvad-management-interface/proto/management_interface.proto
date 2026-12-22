@@ -398,18 +398,10 @@ enum FeatureIndicator {
   CUSTOM_VPN = 16;
 }
 
-message ObfuscationInfo {
-  oneof type {
-    ObfuscationEndpoint single = 1;
-    MultiplexObfuscation multiple = 2;
-  }
-}
-
-message MultiplexObfuscation {
-  // optional direct endpoint
-  Endpoint direct = 1;
-  repeated ObfuscationEndpoint obfuscators = 2;
-}
+// The transports that the tunnel may reach a relay through: a list of
+// obfuscated or direct (plain WireGuard) endpoints. Mirrors
+// `talpid_types::net::ObfuscationInfo`.
+message ObfuscationInfo { repeated ObfuscationEndpoint transports = 1; }
 
 message ObfuscationEndpoint {
   enum ObfuscationType {
@@ -417,6 +409,8 @@ message ObfuscationEndpoint {
     SHADOWSOCKS = 1;
     QUIC = 2;
     LWO = 3;
+    // Plain WireGuard, without any obfuscation.
+    DIRECT = 4;
   }
 
   Endpoint endpoint = 1;
