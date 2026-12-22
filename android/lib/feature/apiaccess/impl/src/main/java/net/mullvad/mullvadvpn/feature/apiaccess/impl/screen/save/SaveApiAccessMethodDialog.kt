@@ -42,7 +42,7 @@ fun SaveApiAccessMethod(navArgs: SaveApiAccessMethodNavKey, navigator: Navigator
         assistedMetroViewModel<
             SaveApiAccessMethodViewModel,
             SaveApiAccessMethodViewModel.Factory,
-        >() {
+        > {
             create(navArgs = navArgs)
         }
 
