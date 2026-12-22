@@ -37,6 +37,7 @@ import net.mullvad.mullvadvpn.lib.repository.ConnectionProxy
 import net.mullvad.mullvadvpn.lib.repository.DeviceRepository
 import net.mullvad.mullvadvpn.lib.repository.MultihopMigrationRepository
 import net.mullvad.mullvadvpn.lib.repository.NewDeviceRepository
+import net.mullvad.mullvadvpn.lib.repository.OnboardingCompleteRepository
 import net.mullvad.mullvadvpn.lib.repository.PaymentLogic
 import net.mullvad.mullvadvpn.lib.repository.ProblemReportRepository
 import net.mullvad.mullvadvpn.lib.repository.RelayListRepository
@@ -48,6 +49,7 @@ import net.mullvad.mullvadvpn.lib.usecase.inappnotification.InAppNotificationUse
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.MultihopMigrationNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewChangelogNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.NewDeviceNotificationUseCase
+import net.mullvad.mullvadvpn.lib.usecase.inappnotification.OnboardingAllSetNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.TunnelStateNotificationUseCase
 import net.mullvad.mullvadvpn.lib.usecase.inappnotification.VersionNotificationUseCase
 import net.mullvad.mullvadvpn.lib.userpreferences.UserPreferencesRepository
@@ -208,6 +210,16 @@ interface UiGraph : ViewModelGraph {
         VersionNotificationUseCase(
             appVersionInfoRepository = appVersionInfoRepository,
             isVersionInfoNotificationEnabled = isVersionInfoNotificationEnabled,
+        )
+
+    @Provides
+    @IntoSet
+    @SingleIn(UiScope::class)
+    fun provideOnboardingAllSetNotificationUseCase(
+        onboardingCompleteRepository: OnboardingCompleteRepository,
+    ): InAppNotificationUseCase =
+        OnboardingAllSetNotificationUseCase(
+            onboardingCompleteRepository = onboardingCompleteRepository,
         )
 
     @Provides
