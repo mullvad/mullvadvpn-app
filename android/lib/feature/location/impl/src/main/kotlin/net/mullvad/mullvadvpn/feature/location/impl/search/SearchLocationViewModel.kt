@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.location.impl.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -20,7 +19,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.feature.location.impl.connectedLocationIn
 import net.mullvad.mullvadvpn.feature.location.impl.expandKey
-import net.mullvad.mullvadvpn.feature.location.impl.list.SelectLocationListViewModel.Companion.RelayListTypeKey
 import net.mullvad.mullvadvpn.feature.location.impl.onToggleExpandMap
 import net.mullvad.mullvadvpn.feature.location.impl.relayListItemsSearching
 import net.mullvad.mullvadvpn.feature.location.impl.selectedByOtherEntryExitList
@@ -287,20 +285,15 @@ class SearchLocationViewModel(
         }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(SearchLocationViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): SearchLocationViewModel {
-            return create(requireNotNull(extras[RelayListTypeKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             relayListType: RelayListType,
         ): SearchLocationViewModel
     }
 
     companion object {
-        val RelayListTypeKey = object : CreationExtras.Key<RelayListType> {}
         private const val EMPTY_SEARCH_TERM = ""
     }
 }

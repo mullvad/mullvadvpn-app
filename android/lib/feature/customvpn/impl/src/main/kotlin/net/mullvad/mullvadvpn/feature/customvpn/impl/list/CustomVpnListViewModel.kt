@@ -4,14 +4,13 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -124,19 +123,11 @@ class CustomVpnListViewModel(
             }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CustomVpnListViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CustomVpnListViewModel {
-            return create(requireNotNull(extras[IsModalKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             isModal: Boolean,
         ): CustomVpnListViewModel
-    }
-
-    companion object {
-        val IsModalKey = object : CreationExtras.Key<Boolean> {}
     }
 }

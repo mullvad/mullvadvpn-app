@@ -8,7 +8,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.customlist.api.EditCustomListNameNavKey
@@ -41,12 +40,12 @@ private fun PreviewEditCustomListNameDialog() {
 @Composable
 fun EditCustomListName(navArgs: EditCustomListNameNavKey, navigator: Navigator) {
     val vm: EditCustomListNameDialogViewModel =
-        assistedMetroViewModel(
-            extras =
-                MutableCreationExtras().apply {
-                    set(EditCustomListNameDialogViewModel.EditCustomListNameNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<
+            EditCustomListNameDialogViewModel,
+            EditCustomListNameDialogViewModel.Factory,
+        > {
+            create(navArgs)
+        }
 
     CollectSideEffectWithLifecycle(vm.uiSideEffect) { sideEffect ->
         when (sideEffect) {

@@ -36,7 +36,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.account.api.AccountNavKey
@@ -87,12 +86,9 @@ private fun PreviewOutOfTimeScreen(
 fun OutOfTime(navigator: Navigator) {
     val activity = LocalActivity.current as ComponentActivity
     val vm =
-        assistedMetroViewModel<OutOfTimeViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(OutOfTimeViewModel.LifecycleKey, activity.lifecycle)
-                },
-        )
+        assistedMetroViewModel<OutOfTimeViewModel, OutOfTimeViewModel.Factory> {
+            create(activity.lifecycle)
+        }
     val state by vm.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }

@@ -28,7 +28,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -75,12 +74,11 @@ private fun PreviewCustomListLocationScreen(
 @Composable
 fun CustomListLocations(navArgs: EditCustomListLocationsNavKey, navigator: Navigator) {
     val customListsViewModel =
-        assistedMetroViewModel<CustomListLocationsViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(CustomListLocationsViewModel.EditCustomListLocationsNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<CustomListLocationsViewModel, CustomListLocationsViewModel.Factory> {
+            create(
+                navArgs,
+            )
+        }
 
     LocalResultStore.current.consumeResult<DiscardChangesConfirmedNavResult> { navigator.goBack() }
 

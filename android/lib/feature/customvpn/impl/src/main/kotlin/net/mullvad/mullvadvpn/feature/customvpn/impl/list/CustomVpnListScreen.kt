@@ -40,7 +40,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.text.appendLine
 import kotlinx.coroutines.launch
@@ -102,12 +101,9 @@ fun SharedTransitionScope.CustomVpnList(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val viewModel =
-        assistedMetroViewModel<CustomVpnListViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(CustomVpnListViewModel.IsModalKey, isModal)
-                },
-        )
+        assistedMetroViewModel<CustomVpnListViewModel, CustomVpnListViewModel.Factory> {
+            create(isModal = isModal)
+        }
 
     val context = LocalContext.current
     val customTunnelDefaultName = stringResource(R.string.custom_tunnels_default_name)

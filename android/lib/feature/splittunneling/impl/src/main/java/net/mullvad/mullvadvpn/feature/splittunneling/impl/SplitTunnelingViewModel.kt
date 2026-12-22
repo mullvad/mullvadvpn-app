@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.splittunneling.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
@@ -83,17 +82,9 @@ class SplitTunnelingViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(SplitTunnelingViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): SplitTunnelingViewModel {
-            return create(requireNotNull(extras[IsModalKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(isModal: Boolean): SplitTunnelingViewModel
-    }
-
-    companion object {
-        val IsModalKey = object : CreationExtras.Key<Boolean> {}
     }
 }

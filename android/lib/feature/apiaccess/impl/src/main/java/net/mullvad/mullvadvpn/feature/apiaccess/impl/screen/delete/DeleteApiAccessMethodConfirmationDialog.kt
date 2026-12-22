@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
 import net.mullvad.mullvadvpn.feature.apiaccess.api.DeleteApiAccessMethodConfirmedNavResult
@@ -23,15 +22,12 @@ private fun PreviewDeleteApiAccessMethodConfirmationDialog() {
 @Composable
 fun DeleteApiAccessMethodConfirmation(apiAccessMethodId: ApiAccessMethodId, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<DeleteApiAccessMethodConfirmationViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(
-                        DeleteApiAccessMethodConfirmationViewModel.ApiAccessMethodIdKey,
-                        apiAccessMethodId,
-                    )
-                },
-        )
+        assistedMetroViewModel<
+            DeleteApiAccessMethodConfirmationViewModel,
+            DeleteApiAccessMethodConfirmationViewModel.Factory,
+        > {
+            create(apiAccessMethodId = apiAccessMethodId)
+        }
     val state = viewModel.uiState.collectAsStateWithLifecycle()
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) {

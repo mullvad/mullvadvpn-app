@@ -52,7 +52,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -112,12 +111,9 @@ fun SharedTransitionScope.SplitTunneling(
     animatedVisibilityScope: AnimatedVisibilityScope,
 ) {
     val viewModel =
-        assistedMetroViewModel<SplitTunnelingViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(SplitTunnelingViewModel.IsModalKey, isModal)
-                },
-        )
+        assistedMetroViewModel<SplitTunnelingViewModel, SplitTunnelingViewModel.Factory> {
+            create(isModal = isModal)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val packageManager = remember(context) { context.packageManager }

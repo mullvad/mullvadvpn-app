@@ -29,7 +29,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.LocalResultStore
 import net.mullvad.mullvadvpn.core.Navigator
@@ -75,12 +74,9 @@ private fun PreviewEditCustomListScreen(
 @Composable
 fun EditCustomList(customListId: CustomListId, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<EditCustomListViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(EditCustomListViewModel.CustomListIdKey, customListId)
-                },
-        )
+        assistedMetroViewModel<EditCustomListViewModel, EditCustomListViewModel.Factory> {
+            create(customListId = customListId)
+        }
 
     LocalResultStore.current.consumeResult<DeleteCustomListNavResult> { result ->
         navigator.goBack(result = EditCustomListNavResult(result.value))
@@ -148,6 +144,7 @@ fun EditCustomListScreen(
                 EditCustomListUiState.Loading -> {
                     MullvadCircularProgressIndicatorLarge()
                 }
+
                 EditCustomListUiState.NotFound -> {
                     Text(
                         text = stringResource(id = R.string.not_found),
@@ -156,6 +153,7 @@ fun EditCustomListScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+
                 is EditCustomListUiState.Content -> {
                     // Name cell
                     EditCustomListListItem(

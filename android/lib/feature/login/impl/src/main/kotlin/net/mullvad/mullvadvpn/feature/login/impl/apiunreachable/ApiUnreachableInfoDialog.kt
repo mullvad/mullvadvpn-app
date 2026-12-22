@@ -14,7 +14,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import co.touchlab.kermit.Logger
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import net.mullvad.mullvadvpn.core.Navigator
@@ -51,12 +50,9 @@ private fun PreviewApiUnreachableInfoDialog() {
 @Composable
 fun ApiUnreachableInfo(navArgs: ApiUnreachableNavKey, navigator: Navigator) {
     val viewModel =
-        assistedMetroViewModel<ApiUnreachableViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(ApiUnreachableViewModel.ApiUnreachableNavKey, navArgs)
-                },
-        )
+        assistedMetroViewModel<ApiUnreachableViewModel, ApiUnreachableViewModel.Factory> {
+            create(navArgs = navArgs)
+        }
 
     val launcher = rememberLauncherForActivityResult(SendEmail()) {}
     val context = LocalContext.current

@@ -32,7 +32,6 @@ import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlin.Unit
 import kotlinx.coroutines.flow.first
@@ -103,13 +102,9 @@ fun SelectLocationList(
     lazyListStates: SnapshotStateMap<RelayListType, LazyListState>,
 ) {
     val viewModel =
-        assistedMetroViewModel<SelectLocationListViewModel>(
-            key = relayListType.toString(),
-            extras =
-                MutableCreationExtras().apply {
-                    set(SelectLocationListViewModel.RelayListTypeKey, relayListType)
-                },
-        )
+        assistedMetroViewModel<SelectLocationListViewModel, SelectLocationListViewModel.Factory> {
+            create(relayListType)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     CollectSideEffectWithLifecycle(viewModel.uiSideEffect) { scrollSideEffect ->

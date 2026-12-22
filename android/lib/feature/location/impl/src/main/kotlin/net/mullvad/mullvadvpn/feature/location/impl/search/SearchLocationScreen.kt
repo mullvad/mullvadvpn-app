@@ -30,7 +30,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
-import androidx.lifecycle.viewmodel.MutableCreationExtras
 import dev.zacsweers.metrox.viewmodel.assistedMetroViewModel
 import kotlinx.coroutines.launch
 import net.mullvad.mullvadvpn.core.LocalResultStore
@@ -101,12 +100,9 @@ private fun PreviewSearchLocationScreen(
 fun SearchLocation(relayListType: RelayListType, navigator: Navigator) {
 
     val viewModel =
-        assistedMetroViewModel<SearchLocationViewModel>(
-            extras =
-                MutableCreationExtras().apply {
-                    set(SearchLocationViewModel.RelayListTypeKey, relayListType)
-                },
-        )
+        assistedMetroViewModel<SearchLocationViewModel, SearchLocationViewModel.Factory> {
+            create(relayListType)
+        }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }

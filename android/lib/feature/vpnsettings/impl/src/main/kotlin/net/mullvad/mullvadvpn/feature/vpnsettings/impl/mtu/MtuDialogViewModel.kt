@@ -2,13 +2,12 @@ package net.mullvad.mullvadvpn.feature.vpnsettings.impl.mtu
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
@@ -89,18 +88,10 @@ class MtuDialogViewModel(
         }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(MtuDialogViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): MtuDialogViewModel {
-            return create(extras[InitialMtuKey])
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(initialMtu: Mtu?): MtuDialogViewModel
-    }
-
-    companion object {
-        val InitialMtuKey = object : CreationExtras.Key<Mtu?> {}
     }
 }
 

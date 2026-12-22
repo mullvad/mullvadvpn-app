@@ -2,7 +2,6 @@ package net.mullvad.mullvadvpn.feature.dns.impl
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
@@ -10,8 +9,8 @@ import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import java.net.Inet6Address
 import java.net.InetAddress
 import kotlinx.coroutines.CoroutineDispatcher
@@ -186,13 +185,9 @@ class CustomDnsDialogViewModel(
         }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(CustomDnsDialogViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): CustomDnsDialogViewModel {
-            return create(requireNotNull(extras[CustomDnsNavKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(
             navArgs: CustomDnsNavKey,
         ): CustomDnsDialogViewModel
@@ -200,6 +195,5 @@ class CustomDnsDialogViewModel(
 
     companion object {
         private const val EMPTY_STRING = ""
-        val CustomDnsNavKey = object : CreationExtras.Key<CustomDnsNavKey> {}
     }
 }

@@ -4,14 +4,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.CreationExtras
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
 import dev.zacsweers.metro.ContributesIntoMap
 import dev.zacsweers.metro.Named
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactory
-import dev.zacsweers.metrox.viewmodel.ViewModelAssistedFactoryKey
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactory
+import dev.zacsweers.metrox.viewmodel.ManualViewModelAssistedFactoryKey
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
@@ -144,18 +143,10 @@ class OutOfTimeViewModel(
     }
 
     @AssistedFactory
-    @ViewModelAssistedFactoryKey(OutOfTimeViewModel::class)
+    @ManualViewModelAssistedFactoryKey
     @ContributesIntoMap(UiScope::class)
-    fun interface Factory : ViewModelAssistedFactory {
-        override fun create(extras: CreationExtras): OutOfTimeViewModel {
-            return create(requireNotNull(extras[LifecycleKey]))
-        }
-
+    fun interface Factory : ManualViewModelAssistedFactory {
         fun create(activityLifecycle: Lifecycle): OutOfTimeViewModel
-    }
-
-    companion object {
-        val LifecycleKey = object : CreationExtras.Key<Lifecycle> {}
     }
 }
 
