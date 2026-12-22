@@ -86,9 +86,11 @@ struct InAppBannerView: View {
     }
 
     static func fromNotification(_ notification: InAppNotificationDescriptor) -> InAppBannerView {
-        InAppBannerView(
+        var msg = AttributedString(notification.body)
+        msg.font = Font.mullvadTiny
+        return InAppBannerView(
             title: notification.title,
-            message: AttributedString(notification.body),
+            message: msg,
             style: notification.style,
             // assumption: all actions are a close button with a handler.
             // If other buttons are brought in, this will need to be extended.
