@@ -86,7 +86,7 @@
     <string name="better_performance">Better performance</string>
     <string name="better_privacy">Better privacy</string>
     <string name="better_privacy_description">Additional privacy measures that negatively impact power usage, data usage and connection speed.</string>
-    <string name="better_privacy_lower_performance_header">Better privacy,\nlower performance</string>
+    <string name="better_privacy_lower_performance_header">Better privacy, lower performance</string>
     <string name="block_ads_title">Ads</string>
     <string name="block_adult_content_title">Adult content</string>
     <string name="block_gambling_title">Gambling</string>
@@ -332,7 +332,7 @@
     <string name="include_account_token_warning_message_second">For details, please see our %s.</string>
     <string name="include_account_token_warning_title">This impacts your anonymity</string>
     <string name="info">Info</string>
-    <string name="info_about_setting">More information about: %s</string>
+    <string name="info_about_setting">More information about %s</string>
     <string name="internet">Internet</string>
     <string name="invalid_address_blank_warning">Please enter an IP address</string>
     <string name="invalid_dns_servers">Custom DNS server addresses %1$s are invalid</string>
