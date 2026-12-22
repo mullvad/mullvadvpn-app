@@ -38,13 +38,15 @@ struct InAppBannerView: View {
                 trailingView(for: trailingItem)
             }
         }
-        .padding(EdgeInsets(
-            top: 8,
-            leading: 16,
-            bottom: 8,
-            // if there is a trailing button, allow it to encroach into the right padding by 13pt
-            trailing: trailingItem == nil ? 16 : 3
-        ))
+        .padding(
+            EdgeInsets(
+                top: 8,
+                leading: 16,
+                bottom: 8,
+                // if there is a trailing button, allow it to encroach into the right padding by 13pt
+                trailing: trailingItem == nil ? 16 : 3
+            )
+        )
         .background(BlurView(style: .dark))
         .gesture(tap)
         .accessibilityElement(children: .combine)
