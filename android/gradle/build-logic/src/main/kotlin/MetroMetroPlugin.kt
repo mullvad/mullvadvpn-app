@@ -9,7 +9,7 @@ class MullvadMetroPlugin : Plugin<Project> {
         with(target) {
             pluginManager.apply("dev.zacsweers.metro")
             extensions.configure<MetroPluginExtension> {
-                optionalBindingBehavior.set(OptionalBindingBehavior.REQUIRE_OPTIONAL_BINDING)
+                optionalBindingBehavior.set(OptionalBindingBehavior.DISABLED)
             }
         }
     }

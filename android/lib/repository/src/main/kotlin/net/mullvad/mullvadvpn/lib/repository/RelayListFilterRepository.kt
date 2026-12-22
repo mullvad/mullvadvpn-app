@@ -1,17 +1,17 @@
 package net.mullvad.mullvadvpn.lib.repository
 
 import dev.zacsweers.metro.Inject
-import dev.zacsweers.metro.OptionalBinding
+import dev.zacsweers.metro.Named
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import net.mullvad.mullvadvpn.lib.di.IO_DISPATCHER
 import net.mullvad.mullvadvpn.lib.di.UiScope
 import net.mullvad.mullvadvpn.lib.grpc.ManagementService
 import net.mullvad.mullvadvpn.lib.model.Constraint
@@ -23,7 +23,7 @@ import net.mullvad.mullvadvpn.lib.model.RelayHopType
 @SingleIn(UiScope::class)
 class RelayListFilterRepository(
     private val managementService: ManagementService,
-    @OptionalBinding dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    @Named(IO_DISPATCHER) dispatcher: CoroutineDispatcher,
 ) {
     val selectedEntryOwnership: StateFlow<Constraint<Ownership>> =
         managementService.settings
