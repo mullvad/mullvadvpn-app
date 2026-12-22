@@ -9,6 +9,7 @@
 import Foundation
 import MullvadTypes
 import Network
+import MullvadRustRuntime
 
 /// Error reported by the GotaTun Rust adapter during tunnel setup.
 /// Each variant maps to a non-recoverable `BlockedStateReason`.
@@ -31,35 +32,6 @@ public protocol GotaTunCallbackHandler: AnyObject, Sendable {
 
     /// Fatal error during setup.
     func onError(_ error: GotaTunError)
-}
-
-/// Domain config for tunnel setup. Deliberately decoupled from the Rust FFI:
-/// the concrete adapter (`RustGotaTunAdapter`, in the `PacketTunnel` target) maps
-/// this to the UniFFI-generated `MullvadRustRuntime.GotaTunConfig`, keeping
-/// `PacketTunnelCore` agnostic to the FFI layer.
-public struct GotaTunConfig: Sendable {
-    /// File descriptor for the TUN device provided by the packet tunnel extension.
-    public let tunnelFd: Int32
-    public let privateKey: Data
-    /// Tunnel interface addresses. Required: a tunnel cannot start without them,
-    /// so the missing/invalid cases are unrepresentable here.
-    public let ipv4Address: IPv4Address
-    public let ipv6Address: IPv6Address
-    public let mtu: UInt16
-    /// IPv4 gateway address for the tunnel (e.g. "10.64.0.1").
-    public let ipv4Gateway: IPv4Address
-    /// Client (device) public key, derived from privateKey.
-    public let clientPublicKey: Data
-    public let exitPeerPublicKey: Data
-    public let exitPeerEndpoints: [AnyIPEndpoint]
-    public let entryPeerPublicKey: Data?
-    public let entryPeerEndpoints: [AnyIPEndpoint]?
-    public let isPostQuantum: Bool
-    public let isDaitaEnabled: Bool
-    /// How long to wait for the tunnel to establish connectivity (seconds).
-    public let establishTimeout: UInt32
-    /// Obfuscation method for the ingress relay.
-    public let obfuscationMethod: ObfuscationMethod
 }
 
 /// Each instance represents a single tunnel connection attempt.

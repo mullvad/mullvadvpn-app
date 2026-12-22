@@ -11,6 +11,7 @@
 import Foundation
 import MullvadLogging
 import MullvadREST
+import MullvadRustRuntime
 import MullvadSettings
 import MullvadTypes
 import Network
@@ -750,23 +751,64 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
         ipv6Address: IPv6Address,
         establishTimeout: UInt32
     ) -> GotaTunConfig {
-        GotaTunConfig(
+        let entryPeer = selectedRelays.entry.map {
+            GotaTunPeer(
+                publicKey: $0.endpoint.publicKey,
+                endpoints: [$0.endpoint.socketAddress]
+            )
+        }
+        let exitPeer = GotaTunPeer(
+            publicKey: selectedRelays.exit.endpoint.publicKey,
+            endpoints: [selectedRelays.exit.endpoint.socketAddress]
+        )
+        return GotaTunConfig(
             tunnelFd: fd,
             privateKey: privateKey.rawValue,
             ipv4Address: ipv4Address,
             ipv6Address: ipv6Address,
             mtu: 1280,
+            exitPeer: .init(
+                publicKey: selectedRelays.exit.endpoint.publicKey,
+                endpoints: [selectedRelays.exit.endpoint.socketAddress]
+            ),
+            entryPeer: selectedRelays.entry.map {
+                .init(
+                    publicKey: $0.endpoint.publicKey,
+                    endpoints: [$0.endpoint.socketAddress]
+                )
+            },
             ipv4Gateway: selectedRelays.exit.endpoint.ipv4Gateway,
-            clientPublicKey: privateKey.publicKey.rawValue,
-            exitPeerPublicKey: selectedRelays.exit.endpoint.publicKey,
-            exitPeerEndpoints: [selectedRelays.exit.endpoint.socketAddress],
-            entryPeerPublicKey: selectedRelays.entry?.endpoint.publicKey,
-            entryPeerEndpoints: selectedRelays.entry.map { [$0.endpoint.socketAddress] },
-            isPostQuantum: settings.tunnelSettings.tunnelQuantumResistance.isEnabled,
-            isDaitaEnabled: settings.tunnelSettings.daita.isEnabled,
-            establishTimeout: establishTimeout,
-            obfuscationMethod: selectedRelays.ingress.endpoint.obfuscation
+            establishTimeoutSecs: establishTimeout,
+            enablePq: settings.tunnelSettings.tunnelQuantumResistance.isEnabled,
+            enableDaita: settings.tunnelSettings.daita.isEnabled,
+            transports: makeTransport(selectedRelays.ingress.endpoint.obfuscation, entryPeer ?? exitPeer)
         )
+    }
+
+    private static func makeTransport(
+        _ obfuscation: ObfuscationMethod,
+        _ ingressPeer: GotaTunPeer
+    ) -> [GotaTunTransport] {
+        switch obfuscation {
+        case .off:
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .direct) }
+        case .udpOverTcp:
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .udpOverTcp) }
+        case .shadowsocks:
+            return ingressPeer.endpoints.map { .init(endpoint: $0, kind: .shadowsocks) }
+        case let .quic(hostname, token):
+            return ingressPeer.endpoints.map {
+                .init(
+                    endpoint: $0,
+                    kind: .quic(hostname: hostname, token: token)
+                )
+            }
+        case .lwo:
+            // LWO obfuscates the handshake with the ingress relay's key.
+            return ingressPeer.endpoints.map {
+                .init(endpoint: $0, kind: .lwo(serverPublicKey: ingressPeer.publicKey))
+            }
+        }
     }
 
     private static func makeConnectionState(
@@ -777,16 +819,22 @@ public actor GotaTunActor: PacketTunnelActorProtocol {
         connectionAttemptCount: UInt,
         lastKeyRotation: Date?
     ) -> ObservedConnectionState {
-        ObservedConnectionState(
+        let transportLayer: TransportLayer =
+            if case .udpOverTcp = config.transports.first?.kind {
+                .tcp
+            } else {
+                .udp
+            }
+        return ObservedConnectionState(
             selectedRelays: selectedRelays,
             relayConstraints: relayConstraints,
             networkReachability: networkReachability,
             connectionAttemptCount: connectionAttemptCount,
-            transportLayer: config.obfuscationMethod.transportLayer,
+            transportLayer: transportLayer,
             remotePort: selectedRelays.ingress.endpoint.socketAddress.port,
             lastKeyRotation: lastKeyRotation,
-            isPostQuantum: config.isPostQuantum,
-            isDaitaEnabled: config.isDaitaEnabled,
+            isPostQuantum: config.enablePq,
+            isDaitaEnabled: config.enableDaita,
             obfuscationMethod: selectedRelays.obfuscation,
         )
     }
