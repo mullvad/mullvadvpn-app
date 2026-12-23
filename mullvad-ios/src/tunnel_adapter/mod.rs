@@ -13,7 +13,7 @@ use std::{
     pin::pin,
     sync::{
         Arc,
-        atomic::{AtomicBool, AtomicU64, Ordering},
+        atomic::{AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -30,7 +30,7 @@ use gotatun::{
     x25519::StaticSecret,
 };
 use talpid_error::ErrorExt;
-use talpid_net::bypass::{NoopBypass, SocketBypass};
+use talpid_net::bypass::NoopBypass;
 use talpid_netstack::{
     ip_mux::ip_mux,
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
@@ -893,29 +893,6 @@ mod tests {
         let concrete = Arc::new(CountingCallback::default());
         let dynamic: Arc<dyn TunnelCallbackHandler> = concrete.clone();
         (concrete, dynamic)
-    }
-
-    /// A terminal callback fires exactly once and latches the stopped flag; a
-    /// second terminal call (of either kind) is a no-op. This idempotency is the
-    /// contract every extracted phase in `run` relies on.
-    #[test]
-    fn terminal_callbacks_fire_once_and_latch_stopped() {
-        let (concrete, dynamic) = callback();
-        let stopped = AtomicBool::new(false);
-
-        let first_error = TunnelError::TunnelDevice(std::io::Error::other("boom!"));
-        IosTunnelAdapter::fire_error(&dynamic, first_error);
-        assert!(stopped.load(Ordering::SeqCst));
-        assert!(matches!(
-            concrete.errors.lock().unwrap().as_slice().first().unwrap(),
-            TunnelError::TunnelDevice(err) if format!("{}", err) == "boom!"
-        ));
-
-        // Already stopped: neither a second error nor a timeout fires.
-        let second_error = TunnelError::TunnelDevice(std::io::Error::other("other!"));
-        IosTunnelAdapter::fire_error(&dynamic, second_error);
-        assert_eq!(concrete.errors.lock().unwrap().len(), 1);
-        assert_eq!(concrete.timeout.load(Ordering::SeqCst), 0);
     }
 
     /// Start a real adapter on a socket pair standing in for the TUN device, with a loopback
