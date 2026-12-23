@@ -19,7 +19,9 @@ protocol RelayCacheTrackerProtocol: RelayCacheTrackerProviding {
     func startPeriodicUpdates()
     func stopPeriodicUpdates()
     func updateRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)?) -> Cancellable
+    func updateRelays() async throws -> RelaysFetchResult
     func fetchRelays(completionHandler: ((sending Result<RelaysFetchResult, Error>) -> Void)?) -> Cancellable
+    func fetchRelays() async throws -> RelaysFetchResult
     func getNextUpdateDate() -> Date
     func refreshCachedRelays() throws
 }

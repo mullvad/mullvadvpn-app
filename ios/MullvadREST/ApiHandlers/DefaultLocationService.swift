@@ -15,11 +15,11 @@ import MullvadTypes
 
 public struct DefaultLocationService {
     private let relayCache: CachedRelays
-    private let apiContext: ApiContext
+    private let apiContext: ApiContextProtocol
     private let logger = Logger(label: "DefaultLocationService")
     private let endpoint: String
 
-    public init(relayCache: CachedRelays, apiContext: ApiContext, endpoint: String = REST.amIMullvadHostname) {
+    public init(relayCache: CachedRelays, apiContext: ApiContextProtocol, endpoint: String = REST.amIMullvadHostname) {
         self.relayCache = relayCache
         self.apiContext = apiContext
         self.endpoint = endpoint

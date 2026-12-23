@@ -15,7 +15,7 @@ import UIKit
 
 class RelayFilterCoordinator: Coordinator, Presentable {
     private let tunnelManager: TunnelManager
-    private let relaySelectorWrapper: RelaySelectorWrapper
+    private let relaySelectorWrapper: RelaySelectorProtocol
     private let multihopContext: MultihopContext
 
     let navigationController: UINavigationController
@@ -31,7 +31,7 @@ class RelayFilterCoordinator: Coordinator, Presentable {
         navigationController: UINavigationController,
         tunnelManager: TunnelManager,
         multihopContext: MultihopContext,
-        relaySelectorWrapper: RelaySelectorWrapper
+        relaySelectorWrapper: RelaySelectorProtocol
     ) {
         self.navigationController = navigationController
         self.tunnelManager = tunnelManager

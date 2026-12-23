@@ -33,8 +33,8 @@ final class SettingsViewControllerFactory {
     private let accessMethodRepository: AccessMethodRepositoryProtocol
     private let proxyConfigurationTester: ProxyConfigurationTesterProtocol
     private let breadcrumbsProvider: BreadcrumbsProvider
-    private let ipOverrideRepository: IPOverrideRepository
-    private let relaySelectorWrapper: RelaySelectorWrapper
+    private let ipOverrideRepository: IPOverrideRepositoryProtocol
+    private let relaySelectorWrapper: RelaySelectorProtocol
 
     private let navigationController: UINavigationController
     private let alertPresenter: AlertPresenter
@@ -49,10 +49,10 @@ final class SettingsViewControllerFactory {
         accessMethodRepository: AccessMethodRepositoryProtocol,
         proxyConfigurationTester: ProxyConfigurationTesterProtocol,
         breadcrumbsProvider: BreadcrumbsProvider,
-        ipOverrideRepository: IPOverrideRepository,
+        ipOverrideRepository: IPOverrideRepositoryProtocol,
         navigationController: UINavigationController,
         alertPresenter: AlertPresenter,
-        relaySelectorWrapper: RelaySelectorWrapper,
+        relaySelectorWrapper: RelaySelectorProtocol,
         appPreferences: AppPreferencesDataSource,
         problemReportViewModel: ProblemReportViewModel
     ) {

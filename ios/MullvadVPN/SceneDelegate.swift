@@ -8,6 +8,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import DependencyContainer
 import MullvadLogging
 import MullvadREST
 import MullvadSettings
@@ -32,16 +33,16 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
     }
 
     private var accessMethodRepository: AccessMethodRepositoryProtocol {
-        appDelegate.accessMethodRepository
+        Container.main.accessMethodRepository()
     }
 
     /// The `tunnelManager` is guaranteed to have a value when this is called
     private var tunnelManager: TunnelManager {
-        appDelegate.tunnelManager!
+        Container.main.tunnelManager()
     }
 
     private var settingsManager: SettingsManager {
-        appDelegate.settingsManager
+        Container.main.settingsManager()
     }
 
     // MARK: - Private
@@ -81,26 +82,26 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
         refreshLoginMetadata(forceUpdate: true)
 
         appCoordinator = ApplicationCoordinator(
-            tunnelManager: tunnelManager,
-            storePaymentManager: appDelegate.storePaymentManager,
-            relayCacheTracker: appDelegate.relayCacheTracker,
-            apiProxy: appDelegate.apiProxy,
-            devicesProxy: appDelegate.devicesProxy,
-            accountsProxy: appDelegate.accountsProxy,
+            tunnelManager: Container.main.tunnelManager(),
+            storePaymentManager: Container.main.storePaymentManager(),
+            relayCacheTracker: Container.main.relayCacheTracker(),
+            apiProxy: Container.main.apiProxy(),
+            devicesProxy: Container.main.devicesProxy(),
+            accountsProxy: Container.main.accountsProxy(),
             outgoingConnectionService: OutgoingConnectionService(
                 outgoingConnectionProxy: OutgoingConnectionProxy(
-                    apiContext: appDelegate.apiContext
+                    apiContext: Container.main.apiContext()
                 )
             ),
-            appPreferences: appDelegate.appPreferences,
-            accessMethodRepository: accessMethodRepository,
-            ipOverrideRepository: appDelegate.ipOverrideRepository,
-            relaySelectorWrapper: appDelegate.relaySelector,
-            breadcrumbsProvider: appDelegate.breadcrumbsProvider,
-            settingsManager: appDelegate.settingsManager,
-            logRedactor: appDelegate.logRedactor,
-            migratedSettingsListener: appDelegate.migratedSettingsListener,
-            inAppLogObserver: appDelegate.inAppLogObserver
+            appPreferences: Container.main.appPreferences(),
+            accessMethodRepository: Container.main.accessMethodRepository(),
+            ipOverrideRepository: Container.main.ipOverrideRepository(),
+            relaySelectorWrapper: Container.main.relaySelector(),
+            breadcrumbsProvider: Container.main.breadcrumbsProvider(),
+            settingsManager: Container.main.settingsManager(),
+            logRedactor: Container.main.logRedactor(),
+            migratedSettingsListener: Container.main.migratedSettingsListener(),
+            inAppLogObserver: Container.main.inAppLogObserver()
         )
 
         appCoordinator?.onShowSettings = { [weak self] in
@@ -108,9 +109,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
             self?.refreshLoginMetadata(forceUpdate: true)
         }
 
-        appCoordinator?.onNewNotificationSettings = { [weak self] notificationSettings in
-            guard let self = self else { return }
-            appDelegate.notificationSettingsListener.onNewSettings?(notificationSettings)
+        appCoordinator?.onNewNotificationSettings = { notificationSettings in
+            Container.main.notificationSettingsListener().onNewSettings?(
+                notificationSettings
+            )
             NotificationManager.shared.updateNotifications()
         }
 
@@ -128,7 +130,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
     }
 
     private func disableAnimationsIfNeeded() {
-        guard appDelegate.launchArguments.areAnimationsDisabled else { return }
+        guard Container.main.launchArguments().areAnimationsDisabled else {
+            return
+        }
         [privacyOverlayWindow, window]
             .compactMap { $0 }
             .forEach { $0.layer.speed = 100 }
@@ -230,7 +234,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency Setting
         // The store payment manager will issue network requests
         // Move those in a task to avoid the scene configuration being dependant on successful networking
         Task {
-            await appDelegate.storePaymentManager.start()
+            await Container.main.storePaymentManager().start()
         }
     }
 

@@ -72,7 +72,7 @@ actor TunnelManager {
     fileprivate var _tunnelStatus = TunnelStatus()
     fileprivate var _lastNEVPNStatus: NEVPNStatus = .invalid
 
-    private var accountManager: AccountManager!
+    private var accountManager: AccountManager
 
     // MARK: - Custom executor
 
@@ -91,7 +91,7 @@ actor TunnelManager {
         apiProxy: APIQuerying,
         relaySelector: RelaySelectorProtocol,
         settingsManager: SettingsManager
-    ) async {
+    ) {
         self.backgroundTaskProvider = backgroundTaskProvider
         self.tunnelStore = tunnelStore
         self.relayCacheTracker = relayCacheTracker
@@ -103,14 +103,16 @@ actor TunnelManager {
         self.relaySelector = relaySelector
         self.settingsManager = settingsManager
 
-        self.accountManager = await AccountManager(
+        let tunnelInteractoryProxy = TunnelInteractorProxy()
+        self.accountManager = AccountManager(
             operationQueue: operationQueue,
             internalQueue: internalQueue,
-            interactor: TunnelInteractorProxy(self),
+            interactor: tunnelInteractoryProxy,
             backgroundTaskProvider: backgroundTaskProvider,
             accountsProxy: accountsProxy,
             devicesProxy: devicesProxy
         )
+        tunnelInteractoryProxy.tunnelManager = self
 
         NotificationCenter.default.addObserver(
             self,
@@ -126,7 +128,9 @@ actor TunnelManager {
             object: nil
         )
 
-        startNetworkMonitor()
+        Task {
+            await startNetworkMonitor()
+        }
     }
 
     // MARK: - Account
@@ -1310,10 +1314,10 @@ actor TunnelManager {
 
 #endif
 
-private struct TunnelInteractorProxy: TunnelInteractor {
-    private var tunnelManager: TunnelManager!
+private final class TunnelInteractorProxy: TunnelInteractor, @unchecked Sendable {
+    var tunnelManager: TunnelManager!
 
-    init(_ tunnelManager: TunnelManager) async {
+    init(_ tunnelManager: TunnelManager? = nil) {
         self.tunnelManager = tunnelManager
     }
 
