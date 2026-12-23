@@ -171,6 +171,7 @@
 		44EC6C5A2E3BB3F60087F54A /* PersistentProxyConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44EC6C592E3BB3EF0087F54A /* PersistentProxyConfiguration.swift */; };
 		44EE8E062E4CB8B80025196E /* AccountDeletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44EE8E052E4CB8B30025196E /* AccountDeletionView.swift */; };
 		44EFBC5830DAE4070010250A /* AttributedString+Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44EFBC5730DAE3FE0010250A /* AttributedString+Helpers.swift */; };
+		44EFBC5930DBCB100010250A /* AttributedString+Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44EFBC5730DAE3FE0010250A /* AttributedString+Helpers.swift */; };
 		535AF74E72564FBCA36D858D /* DeviceCheckerProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9652D28730414562B4EBCEEC /* DeviceCheckerProtocol.swift */; };
 		56639F4C35E94AA9A8786445 /* AsyncDeviceChecker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A68A81AE6B74944B095642B /* AsyncDeviceChecker.swift */; };
 		5803B4B02940A47300C23744 /* TunnelConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5803B4AF2940A47300C23744 /* TunnelConfiguration.swift */; };
@@ -6698,6 +6699,7 @@
 				7AFB81D32F31E23B0086147C /* VersionCheck.swift in Sources */,
 				7A7636092FBF24370075DC0E /* MultihopValidatorTests.swift in Sources */,
 				44695DDA2FC73F03006D5453 /* SelectLocationFilter.swift in Sources */,
+				44EFBC5930DBCB100010250A /* AttributedString+Helpers.swift in Sources */,
 				F0AC643C2F3B50860024427C /* NotificationSettingsObserver.swift in Sources */,
 				A9A5F9FE2ACB05160083449F /* NotificationManager.swift in Sources */,
 				A9A5F9FF2ACB05160083449F /* NotificationManagerDelegate.swift in Sources */,
