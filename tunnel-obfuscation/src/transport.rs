@@ -31,7 +31,4 @@ pub trait ObfuscatedTransport: Send + Sync {
     ///
     /// Blocks until a packet arrives, which may be indefinitely.
     async fn recv(&self, buf: &mut [u8]) -> io::Result<usize>;
-
-    /// The overhead (in bytes) of this obfuscation protocol.
-    fn packet_overhead(&self) -> u16;
 }

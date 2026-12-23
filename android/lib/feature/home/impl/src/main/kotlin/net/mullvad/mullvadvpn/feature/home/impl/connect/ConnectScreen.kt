@@ -863,18 +863,9 @@ data class ConnectionDetails(
 
 @Composable
 fun TunnelState.toConnectionsDetails(): ConnectionDetails? {
-    val endpoint =
-        when (this) {
-            is TunnelState.Connected -> endpoint
-            is TunnelState.Connecting -> endpoint
-            else -> null
-        }
-
-    if (endpoint == null) return null
-
+    val connectedState = this as? TunnelState.Connected ?: return null
     return ConnectionDetails(
-        // Only show in ip address when connected because otherwise it is likely incorrect
-        inAddress = if (this is TunnelState.Connected) endpoint.toInAddress() else null,
+        inAddress = connectedState.selectedObfuscationEndpoint.toInAddress(),
         outIpv4Address = location()?.ipv4?.hostAddress,
         outIpv6Address = location()?.ipv6?.hostAddress,
     )

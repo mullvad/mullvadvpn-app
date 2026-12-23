@@ -114,7 +114,8 @@ class OutOfTimeViewModelTest {
     fun `when tunnel state changes then ui should be updated`() =
         runAndCancelContextTest(viewModel.viewModelScope.coroutineContext) {
             // Arrange
-            val tunnelRealStateTestItem = TunnelState.Connected(mockk(), mockk(), emptyList())
+            val tunnelRealStateTestItem =
+                TunnelState.Connected(mockk(), mockk(), mockk(), emptyList())
 
             // Act, Assert
             viewModel.uiState.test {

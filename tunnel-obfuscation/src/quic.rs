@@ -17,7 +17,9 @@ pub use mullvad_masque_proxy::{
     client::{Client, RunningClient},
 };
 
-use crate::{socket::create_remote_socket, transport::ObfuscatedTransport};
+use crate::{
+    multiplexer::ip_udp_overhead, socket::create_remote_socket, transport::ObfuscatedTransport,
+};
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
@@ -37,7 +39,6 @@ pub struct QuicTransport {
     /// Aborts the QUIC client when this transport is dropped.
     _client: AbortOnDropHandle<()>,
     _bypass: BypassGuard,
-    packet_overhead: u16,
 }
 
 #[derive(Debug, Clone)]
@@ -98,11 +99,28 @@ impl Settings {
             .build()
     }
 
-    /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
+    /// The overhead (in bytes) that QUIC datagrams adds on top of the wrapped WireGuard packet.
     pub fn packet_overhead(&self) -> u16 {
-        // TODO: 95 = IPv6 (40) + UDP (8) + QUIC (<= 41) + stream ID (1) + fragment header (5)
-        // The above would prevent mullvad-masque-proxy-level fragmentation
-        0
+        /// Conservative allowance for the QUIC record and DATAGRAM framing.
+        ///
+        /// This includes the DATAGRAM Type and Length varint.
+        const QUIC_RECORD_OVERHEAD: u16 = 41;
+
+        /// HTTP/3 Quarter Stream ID varint for the CONNECT request stream.
+        ///
+        /// The stream id is 0 here, so quarter-stream-id is also 0 and uses one byte.
+        const QUARTER_STREAM_ID: u16 = 1;
+
+        /// MASQUE Datagram context ID for an unfragmented packet (context ID 0).
+        ///
+        /// Do not include the 5-byte fragmented context header, since the tunnel MTU
+        /// should be set low enough to avoid fragmentation.
+        const UNFRAGMENTED_CONTEXT_OVERHEAD: u16 = 1;
+
+        ip_udp_overhead(self.quic_endpoint.ip())
+            + QUIC_RECORD_OVERHEAD
+            + QUARTER_STREAM_ID
+            + UNFRAGMENTED_CONTEXT_OVERHEAD
     }
 
     pub fn wireguard_endpoint(&self) -> SocketAddr {
@@ -173,7 +191,6 @@ impl QuicTransport {
             incoming_rx: Mutex::new(incoming_rx),
             _client: AbortOnDropHandle::new(client),
             _bypass,
-            packet_overhead: settings.packet_overhead(),
         })
     }
 }
@@ -228,9 +245,5 @@ impl ObfuscatedTransport for QuicTransport {
         }
         buf[..packet.len()].copy_from_slice(&packet);
         Ok(packet.len())
-    }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
     }
 }

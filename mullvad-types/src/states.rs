@@ -3,7 +3,7 @@ use either::Either;
 use serde::{Deserialize, Serialize};
 use std::fmt;
 use talpid_types::{
-    net::TunnelEndpoint,
+    net::{ObfuscationEndpoint, ObfuscationMultiplexer, TunnelEndpoint},
     tunnel::{ActionAfterDisconnect, ErrorState},
 };
 
@@ -76,12 +76,12 @@ pub enum TunnelState {
         locked_down: bool,
     },
     Connecting {
-        endpoint: TunnelEndpoint,
+        endpoint: TunnelEndpoint<ObfuscationMultiplexer>,
         location: Option<GeoIpLocation>,
         feature_indicators: FeatureIndicators,
     },
     Connected {
-        endpoint: TunnelEndpoint,
+        endpoint: TunnelEndpoint<ObfuscationEndpoint>,
         location: Option<GeoIpLocation>,
         feature_indicators: FeatureIndicators,
     },
@@ -108,17 +108,6 @@ impl TunnelState {
     /// Returns true if the tunnel state is in the disconnected state.
     pub const fn is_disconnected(&self) -> bool {
         matches!(self, TunnelState::Disconnected { .. })
-    }
-
-    /// Returns the tunnel endpoint for an active connection.
-    /// This value exists in the connecting and connected states.
-    pub const fn endpoint(&self) -> Option<&TunnelEndpoint> {
-        match self {
-            TunnelState::Connecting { endpoint, .. } | TunnelState::Connected { endpoint, .. } => {
-                Some(endpoint)
-            }
-            _ => None,
-        }
     }
 
     /// Returns the geolocation of the tunnel if it exists.

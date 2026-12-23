@@ -3,8 +3,7 @@ import styled from 'styled-components';
 
 import { strings } from '../../../../../../../../shared/constants';
 import {
-  EndpointObfuscationType,
-  ITunnelEndpoint,
+  IObfuscationEndpoint,
   parseSocketAddress,
   RelayProtocol,
   TunnelState,
@@ -20,10 +19,6 @@ interface Endpoint {
   ip: string;
   port: number;
   protocol: RelayProtocol;
-}
-
-interface ObfuscationData extends Endpoint {
-  obfuscationType: EndpointObfuscationType;
 }
 
 const StyledConnectionDetailsHeading = styled.h2(tinyText, {
@@ -133,57 +128,24 @@ function getEntryPoint(tunnelState: TunnelState): Endpoint | undefined {
     return undefined;
   }
 
-  const endpoint = tunnelState.details.endpoint;
-  const inAddress = tunnelEndpointToRelayInAddress(endpoint);
-  const entryLocationInAddress = tunnelEndpointToEntryLocationInAddress(endpoint);
-  const obfuscationEndpoint = tunnelEndpointToObfuscationEndpoint(endpoint);
-
-  if (obfuscationEndpoint) {
-    return obfuscationEndpoint;
-  } else if (entryLocationInAddress && inAddress) {
-    return entryLocationInAddress;
-  } else {
-    return inAddress;
-  }
+  // The obfuscation endpoint is the actual first hop, also when connecting directly (in which
+  // case it matches the tunnel endpoint address). While connecting with a multiplexer that has
+  // several candidates we don't know which one will be used, so leave the field empty instead of
+  // showing an address that may not be used.
+  return soleObfuscationEndpoint(tunnelState.details.obfuscation);
 }
 
-function tunnelEndpointToRelayInAddress(tunnelEndpoint: ITunnelEndpoint): Endpoint {
-  const socketAddr = parseSocketAddress(tunnelEndpoint.address);
-  return {
-    ip: socketAddr.host,
-    port: socketAddr.port,
-    protocol: tunnelEndpoint.protocol,
-  };
-}
-
-function tunnelEndpointToEntryLocationInAddress(
-  tunnelEndpoint: ITunnelEndpoint,
-): Endpoint | undefined {
-  if (!tunnelEndpoint.entryEndpoint) {
+function soleObfuscationEndpoint(obfuscation: IObfuscationEndpoint[]): Endpoint | undefined {
+  if (obfuscation.length !== 1) {
     return undefined;
   }
 
-  const socketAddr = parseSocketAddress(tunnelEndpoint.entryEndpoint.address);
-  return {
-    ip: socketAddr.host,
-    port: socketAddr.port,
-    protocol: tunnelEndpoint.entryEndpoint.transportProtocol,
-  };
-}
-
-function tunnelEndpointToObfuscationEndpoint(
-  endpoint: ITunnelEndpoint,
-): ObfuscationData | undefined {
-  if (!endpoint.obfuscationEndpoint) {
-    return undefined;
-  }
-
-  const socketAddr = parseSocketAddress(endpoint.obfuscationEndpoint.address);
+  const transport = obfuscation[0];
+  const socketAddr = parseSocketAddress(transport.address);
 
   return {
     ip: socketAddr.host,
     port: socketAddr.port,
-    protocol: endpoint.obfuscationEndpoint.protocol,
-    obfuscationType: endpoint.obfuscationEndpoint.obfuscationType,
+    protocol: transport.protocol,
   };
 }

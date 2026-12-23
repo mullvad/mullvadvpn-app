@@ -286,18 +286,18 @@ impl Firewall {
     /// rules in a future release since they were supposedly not needed until Apple tried to be a
     /// bit too clever.
     fn get_nat_rules(&mut self, policy: &FirewallPolicy) -> Result<Vec<pfctl::NatRule>> {
-        let (FirewallPolicy::Connected {
-            peer_endpoints,
-            tunnel,
-            ..
-        }
-        | FirewallPolicy::Connecting {
-            peer_endpoints,
-            tunnel: Some(tunnel),
-            ..
-        }) = policy
-        else {
-            return Ok(vec![]);
+        let (peer_endpoints, tunnel) = match policy {
+            FirewallPolicy::Connected {
+                peer_endpoint,
+                tunnel,
+                ..
+            } => (std::slice::from_ref(peer_endpoint), tunnel),
+            FirewallPolicy::Connecting {
+                peer_endpoints,
+                tunnel: Some(tunnel),
+                ..
+            } => (peer_endpoints.as_slice(), tunnel),
+            _ => return Ok(vec![]),
         };
 
         let mut rules = vec![];
@@ -411,7 +411,7 @@ impl Firewall {
                 Ok(rules)
             }
             FirewallPolicy::Connected {
-                peer_endpoints,
+                peer_endpoint,
                 tunnel,
                 allow_lan,
                 dns_config,
@@ -430,9 +430,7 @@ impl Firewall {
                     );
                 }
 
-                for peer in peer_endpoints {
-                    rules.push(self.get_allow_relay_rule(peer)?);
-                }
+                rules.push(self.get_allow_relay_rule(peer_endpoint)?);
 
                 // Important to block DNS *before* we allow the tunnel and allow LAN. So DNS
                 // can't leak to the wrong IPs in the tunnel or on the LAN.

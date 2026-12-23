@@ -25,10 +25,11 @@ export async function getConnectedRelay(): Promise<ConnectedRelay> {
   expect(tunnelState.state).toBe('connected');
 
   const { endpoint, location } = tunnelState.details;
-  // The in address is that of the obfuscation endpoint if obfuscation is used, otherwise that of
-  // the entry relay if multihop is used. This mirrors what the connection panel shows.
-  const obfuscation = endpoint.obfuscation?.Single;
-  const inEndpoint = obfuscation?.endpoint ?? endpoint.entry_endpoint ?? endpoint;
+  // The in address is that of the single obfuscation endpoint, which is also the entry relay's
+  // endpoint when connecting directly ("direct" obfuscation). This mirrors what the connection
+  // panel shows.
+  const obfuscation = endpoint.obfuscation;
+  const inEndpoint = obfuscation.endpoint ?? endpoint.entry_endpoint ?? endpoint;
   const [, inIp, inPort] = /^\[?(.*?)\]?:(\d+)$/.exec(inEndpoint.address)!;
 
   return {
@@ -38,7 +39,7 @@ export async function getConnectedRelay(): Promise<ConnectedRelay> {
     inIp,
     inPort: Number(inPort),
     inProtocol: inEndpoint.protocol,
-    obfuscationType: obfuscation?.obfuscation_type.toLowerCase(),
+    obfuscationType: obfuscation.obfuscation_type.toLowerCase(),
     outIpv4: location.ipv4 ?? undefined,
   };
 }
