@@ -30,8 +30,9 @@ class PaymentPage: Page {
         // Adding accessibility identifier to the button inside the product sheet would to duplicate
         // button entries, which in turn led to tapping here not working reliably. Using the title
         // as a workaround.
-        app.buttons.element(matching: NSPredicate(format: "label BEGINSWITH '30 days time'")).tapWhenHittable(
-            timeout: .long)
+        // The sheet animates its products into place, and the button can be found before it accepts taps.
+        app.buttons.element(matching: NSPredicate(format: "label BEGINSWITH '30 days time'"))
+            .tapWhenSettled(timeout: .long)
 
         return self
     }

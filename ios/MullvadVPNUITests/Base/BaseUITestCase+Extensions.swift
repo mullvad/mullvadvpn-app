@@ -143,9 +143,8 @@ extension BaseUITestCase {
         guard alertAllowButton.existsAfterWait(timeout: .short) else { return false }
 
         // The alert animates into place, and the button can be found before it has settled.
-        // Dirty hack/fix is to sleep a second to let it settle and fail fast if alert was not dismissed.
-        Thread.sleep(forTimeInterval: 1)
-        alertAllowButton.tapWhenHittable()
+        // Fail fast if the alert was not dismissed.
+        alertAllowButton.tapWhenSettled()
 
         let alertDismissed = alertAllowButton.notExistsAfterWait()
         XCTAssertTrue(alertDismissed, "\(alertName) alert is still shown after tapping Allow")

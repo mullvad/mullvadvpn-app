@@ -125,6 +125,37 @@ extension XCUIElement {
 
         return self
     }
+
+    /// Waits for element to be hittable, gives it time to settle and then taps it.
+    /// `tapWhenHittable` often will hit a button whilst it is still "in-flight", i.e. it hasn't finished
+    /// annimating/appearing or there's an overlay blocking it. Thus, this function instead will wait after the button
+    /// appears to be hittable before calling `tapWhenHittable`.
+    ///
+    /// - Parameters:
+    ///     - timeout: Waiting time for the element to become hittable. Defaults to `Timeout.default`.
+    ///     - settleTime: Time to let the element settle before tapping it.
+    ///     - failOnUnmetCondition: If true, fails the test if the condition is not met.
+    ///     - description: String describing the reason for waiting.
+    @discardableResult
+    func tapWhenSettled(
+        timeout: Timeout = .default,
+        settleTime: TimeInterval = 1,
+        failOnUnmetCondition: Bool = true,
+        description: String? = nil
+    ) -> Self {
+        let isHittable = wait(
+            for: .hittable,
+            timeout: timeout,
+            failOnUnmetCondition: failOnUnmetCondition,
+            description: description
+        ).isHittable
+
+        guard isHittable else { return self }
+
+        Thread.sleep(forTimeInterval: settleTime)
+
+        return tapWhenHittable(failOnUnmetCondition: failOnUnmetCondition, description: description)
+    }
 }
 
 // Borrowed and adapted from https://eng.wealthfront.com/2025/03/17/how-we-sped-up-ios-end-to-end-tests-by-over-50-with-40-lines-of-code/.
