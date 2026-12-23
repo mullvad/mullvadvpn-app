@@ -23,7 +23,7 @@ extension AttributedString {
     /// to some momentary ugliness.
     init(safeMarkdown str: String) {
         do {
-            try self.init(markdown: str)
+            try self.init(markdown: str, options: .init(interpretedSyntax: .inlineOnly))
         } catch {
             // This is currently only used in in-app notifications,
             // which only use the emphasised (**) markup.
