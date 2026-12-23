@@ -51,6 +51,9 @@ pub struct ConnectingState {
     tunnel_close_event: TunnelCloseEvent,
     command_tx: mpsc::UnboundedSender<TunnelMonitorCommand>,
     retry_attempt: u32,
+    /// Lets split tunneling decide which packets enter the tunnel
+    #[cfg(target_os = "macos")]
+    packet_redirect: talpid_tunnel::split_tunnel::PacketRedirect,
 }
 
 impl ConnectingState {
@@ -194,11 +197,6 @@ impl ConnectingState {
             })
             .collect();
 
-        #[cfg(target_os = "macos")]
-        let redirect_interface = shared_values
-            .runtime
-            .block_on(shared_values.split_tunnel.interface());
-
         let policy = FirewallPolicy::Connecting {
             peer_endpoints,
             #[cfg(target_os = "windows")]
@@ -207,8 +205,6 @@ impl ConnectingState {
             allow_lan: shared_values.allow_lan,
             allowed_endpoint: shared_values.allowed_endpoint.clone(),
             allowed_tunnel_traffic,
-            #[cfg(target_os = "macos")]
-            redirect_interface,
         };
         shared_values
             .firewall
@@ -249,6 +245,9 @@ impl ConnectingState {
 
         let tunnel_parameters = parameters.clone();
 
+        #[cfg(target_os = "macos")]
+        let (packet_redirect, packet_redirect_rx) = talpid_tunnel::split_tunnel::packet_redirect();
+
         tokio::task::spawn_blocking(move || {
             let start = Instant::now();
 
@@ -263,6 +262,8 @@ impl ConnectingState {
                 tun_provider,
                 retry_attempt,
                 route_manager,
+                #[cfg(target_os = "macos")]
+                packet_redirect: packet_redirect_rx,
             };
 
             #[cfg(target_os = "windows")]
@@ -328,6 +329,8 @@ impl ConnectingState {
             tunnel_close_event: tunnel_close_event_rx.fuse(),
             command_tx,
             retry_attempt,
+            #[cfg(target_os = "macos")]
+            packet_redirect,
         }
     }
 
@@ -521,24 +524,8 @@ impl ConnectingState {
             #[cfg(target_os = "macos")]
             Some(TunnelCommand::SetExcludedApps(result_tx, paths)) => {
                 match shared_values.set_exclude_paths(paths) {
-                    Ok(added_device) => {
+                    Ok(()) => {
                         let _ = result_tx.send(Ok(()));
-
-                        if added_device
-                            && let Err(error) = Self::set_firewall_policy(
-                                shared_values,
-                                &self.tunnel_parameters,
-                                &self.tunnel_metadata,
-                                self.allowed_tunnel_traffic.clone(),
-                            )
-                        {
-                            return self.disconnect(
-                                shared_values,
-                                AfterDisconnect::Block(ErrorStateCause::SetFirewallPolicyError(
-                                    error,
-                                )),
-                            );
-                        }
                     }
                     Err(error) => {
                         let cause = ErrorStateCause::from(&error);
@@ -584,7 +571,9 @@ impl ConnectingState {
                 }
 
                 #[cfg(target_os = "macos")]
-                if let Err(error) = shared_values.enable_split_tunnel(&metadata) {
+                if let Err(error) =
+                    shared_values.enable_split_tunnel(&metadata, self.packet_redirect.clone())
+                {
                     return self.disconnect(shared_values, AfterDisconnect::Block(error));
                 }
 

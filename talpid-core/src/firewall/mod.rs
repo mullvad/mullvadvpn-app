@@ -97,9 +97,6 @@ pub enum FirewallPolicy {
         allowed_endpoint: AllowedEndpoint,
         /// Networks for which to permit in-tunnel traffic.
         allowed_tunnel_traffic: AllowedTunnelTraffic,
-        /// Interface to redirect (VPN tunnel) traffic to
-        #[cfg(target_os = "macos")]
-        redirect_interface: Option<String>,
     },
 
     /// Allow traffic only to server and over tunnel interface
@@ -116,9 +113,6 @@ pub enum FirewallPolicy {
         /// Servers that are allowed to respond to DNS requests.
         #[cfg(not(target_os = "android"))]
         dns_config: ResolvedDnsConfig,
-        /// Interface to redirect (VPN tunnel) traffic to
-        #[cfg(target_os = "macos")]
-        redirect_interface: Option<String>,
     },
 
     /// Allow traffic only to server
@@ -191,21 +185,6 @@ impl FirewallPolicy {
             | FirewallPolicy::Connected { allow_lan, .. }
             | FirewallPolicy::Blocked { allow_lan, .. }
             | FirewallPolicy::Disconnecting { allow_lan } => *allow_lan,
-        }
-    }
-
-    /// Return the interface to redirect (VPN tunnel) traffic to, if any.
-    #[cfg(target_os = "macos")]
-    pub fn redirect_interface(&self) -> Option<&str> {
-        match self {
-            FirewallPolicy::Connecting {
-                redirect_interface, ..
-            } => redirect_interface.as_deref(),
-            FirewallPolicy::Connected {
-                redirect_interface, ..
-            } => redirect_interface.as_deref(),
-            FirewallPolicy::Blocked { .. } => None,
-            FirewallPolicy::Disconnecting { .. } => None,
         }
     }
 }
