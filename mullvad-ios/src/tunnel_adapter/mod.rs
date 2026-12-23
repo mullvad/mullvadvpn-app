@@ -36,16 +36,13 @@ use talpid_netstack::{
     smoltcp_network::{SmoltcpHandle, SmoltcpNetworkGuard, smoltcp_network},
 };
 use talpid_tunnel_config_client::negotiation::{
-    Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
-    negotiate_ephemeral_peers,
+    IngressSession, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay,
+    Relays, negotiate_ephemeral_peers_over,
 };
 use talpid_types::net::wireguard::{PrivateKey, PublicKey};
-use tokio::{
-    join,
-    sync::{
-        Mutex,
-        mpsc::{UnboundedReceiver, UnboundedSender},
-    },
+use tokio::sync::{
+    Mutex,
+    mpsc::{UnboundedReceiver, UnboundedSender},
 };
 use tunnel_obfuscation::{
     gotatun_transport::{MaybeObfuscatingTransportFactory, RunningObfuscation},
@@ -61,6 +58,9 @@ use self::tun_device::IosTunDevice;
 
 pub use self::obfuscation::ObfuscationProxyError;
 pub use self::params::{PeerParameters, TunnelParameters};
+
+/// A session with the ingress relay that ephemeral peers are negotiated over.
+type NegotiationSession = IngressSession<MaybeObfuscatingTransportFactory<UdpSocketFactory>>;
 
 /// A UDP transport bound ahead of the tunnel starting.
 /// Allowing them to bind ahead of time allows for reusing them and also lets the tunnel connection
@@ -157,6 +157,7 @@ pub trait TunnelCallbackHandler: Send + Sync + 'static {
 }
 
 /// What the Swift side asks the running tunnel to do.
+#[derive(Debug)]
 pub(crate) enum TunnelAdapterChannelCommand {
     Wake,
     Suspend,
@@ -418,46 +419,6 @@ impl IosTunnelAdapter {
         result
     }
 
-    /// Selects a transport from the ones specified in the parameters.
-    /// If multiple transports are used the the command function needs to drive a connection as well,
-    /// otherwise the multiplexer will not be able to pick a transport.
-    ///
-    /// If only one one transport is configured then the multiplexer is not used.
-    /// This removes the need for the command function to drive a connection as well,
-    /// which is useful in testing.
-    async fn select_transport<T>(
-        params: &TunnelParameters,
-        callback: &dyn TunnelCallbackHandler,
-        command: impl AsyncFnOnce(RunningObfuscation) -> T,
-    ) -> Result<(T, Selected), TunnelError> {
-        let transports = transport_settings(params).map_err(TunnelError::ObfuscationProxyError)?;
-
-        let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
-            Arc::new(NoopBypass),
-            tunnel_obfuscation::multiplexer::Settings {
-                transports,
-                client_public_key: PrivateKey::from(params.private_key).public_key(),
-                timeout: None,
-            },
-        );
-
-        let obfuscation = RunningObfuscation::Transport(Arc::new(transport));
-        let command_output = command(obfuscation);
-
-        let multiplexer_output = async {
-            multiplexer.discover().await.map_err(|error| {
-                log::warn!("FWT multiplexer stopped before selecting a transport: {error}");
-                TunnelError::TunnelDevice(error)
-            })
-        };
-
-        // While the multiplexer is picking a transport, we need to drive a connection concurrently through it.
-        let (command, multiplexer) = join!(command_output, multiplexer_output);
-        let selected = multiplexer?;
-        callback.on_transport_selected(&selected.config);
-        Ok((command, selected))
-    }
-
     /// Build the tunnel: TUN device, obfuscation, peers, GotaTun device(s) and pinger.
     /// Returns `None` if the adapter was stopped meanwhile.
     async fn connect(
@@ -473,45 +434,41 @@ impl IosTunnelAdapter {
             .map_err(TunnelError::TunnelDevice)?;
         let user_tx = tun_dev.tx_packets();
 
-        // 2. Negotiate the PQ/DAITA ephemeral peer(s) over a smoltcp-only device,
-        //    or fall back to the static device peer(s).
-        let (negotiation, selected) =
-            Self::select_transport(&params, callback, async |transport| {
-                // The negotiation is used to drive the multiplexer for FWT, and thus a
-                // connection needs to be made for it to resolve.
-                let mut negotiate_pq = pin!(Self::negotiate_pq(&params, transport));
-                loop {
-                    tokio::select! {
-                        negotiated = &mut negotiate_pq => break negotiated.map(Some),
-                        command = rx.recv() => match command {
-                            Some(TunnelAdapterChannelCommand::Stop) | None => {
-                                // NOTE: PQ devices are stopped when dropped
-                                return Ok(None);
-                            }
-                            Some(_) => {}
-                        },
-                    }
-                }
-            })
-            .await?;
-
-        let Some(negotiated) = negotiation? else {
+        // 2. Select a transport, by handshaking with the ingress relay through the multiplexer.
+        let negotiation_config = Self::negotiation_config(&params);
+        let Some((selected, session)) = Self::until_stopped(
+            rx,
+            Self::select_transport(&params, &negotiation_config, callback),
+        )
+        .await?
+        else {
             return Ok(None);
         };
-        let obfuscation = match &selected.config {
-            Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
-                RunningObfuscation::Lwo(settings.clone())
-            }
-            _ => RunningObfuscation::Transport(selected.transport),
+        let current_transport = selected.config.clone();
+        let transport = Self::final_transport(selected);
+
+        // 3. Negotiate the PQ/DAITA ephemeral peer(s) over smoltcp-only devices, or fall back to
+        //    the static device peer(s).
+        let Some(negotiated) = Self::until_stopped(
+            rx,
+            Self::negotiate_pq(&params, &negotiation_config, session, &transport),
+        )
+        .await?
+        else {
+            return Ok(None);
         };
 
-        // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
-        let ingress_key = StaticSecret::from(negotiated.private_key.to_bytes());
+        // After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
+        let ingress_key = negotiated.as_ref().map_or_else(
+            || StaticSecret::from(params.private_key),
+            |negotiated| StaticSecret::from(negotiated.private_key.to_bytes()),
+        );
         let ingress_public_key =
             PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
+
         let obfuscation = ObfuscatingTransports::new(
             udp.clone(),
-            Some(obfuscation.with_client_public_key(ingress_public_key.clone())),
+            Some(transport.with_client_public_key(ingress_public_key.clone())),
             params.ingress_peer().endpoint,
         );
 
@@ -523,7 +480,7 @@ impl IosTunnelAdapter {
         let devices = Self::build_devices(
             &params,
             &obfuscation,
-            Some(&negotiated),
+            negotiated.as_ref(),
             ingress_key,
             mux_recv,
             mux_send,
@@ -537,7 +494,7 @@ impl IosTunnelAdapter {
             devices,
             transport_provider: udp,
             last_suspended_at: None,
-            current_transport: selected.config,
+            current_transport,
             obfuscation,
             params,
             ingress_public_key,
@@ -552,11 +509,115 @@ impl IosTunnelAdapter {
         }))
     }
 
-    /// Negotiate the post-quantum / DAITA ephemeral peer(s), if either is enabled.
+    /// Run `future` until it finishes, or the adapter is stopped, in which case `None` is
+    /// returned and `future` is dropped.
+    async fn until_stopped<T>(
+        rx: &mut UnboundedReceiver<TunnelAdapterChannelCommand>,
+        future: impl Future<Output = Result<T, TunnelError>>,
+    ) -> Result<Option<T>, TunnelError> {
+        let mut future = pin!(future);
+        loop {
+            tokio::select! {
+                result = &mut future => return result.map(Some),
+                command = rx.recv() => match command {
+                    Some(TunnelAdapterChannelCommand::Stop) | None => {
+                        // NOTE: The negotiation devices are stopped when dropped
+                        return Ok(None);
+                    }
+                    Some(unexpected_message) => {
+                        log::debug!("Received {unexpected_message:?} whilst connecting, ignoring it.");
+                    }
+                },
+            }
+        }
+    }
+
+    /// Select a transport to the ingress relay from the ones in `params`.
+    async fn select_transport(
+        params: &TunnelParameters,
+        negotiation_config: &NegotiationConfig,
+        callback: &dyn TunnelCallbackHandler,
+    ) -> Result<(Selected, NegotiationSession), TunnelError> {
+        let transports = transport_settings(params).map_err(TunnelError::ObfuscationProxyError)?;
+        let (multiplexer, transport) = tunnel_obfuscation::multiplexer::Multiplexer::new(
+            Arc::new(NoopBypass),
+            tunnel_obfuscation::multiplexer::Settings {
+                transports,
+                client_public_key: negotiation_config.private_key.public_key(),
+                timeout: None,
+            },
+        );
+
+        let session = IngressSession::new(
+            negotiation_config,
+            Self::ingress_transport(params, RunningObfuscation::Transport(Arc::new(transport))),
+        )
+        .await
+        .map_err(TunnelError::NegotiatePQError)?;
+        let discover = async {
+            multiplexer.discover().await.map_err(|error| {
+                log::warn!("FWT multiplexer stopped before selecting a transport: {error}");
+                TunnelError::TunnelDevice(error)
+            })
+        };
+        let handshake = async {
+            tokio::time::timeout(negotiation_config.handshake_timeout, session.handshake())
+                .await
+                .map_err(|elapsed| {
+                    TunnelError::NegotiatePQError(NegotiationError::Timeout(elapsed))
+                })?
+                .map_err(TunnelError::NegotiatePQError)
+        };
+        let (selected, ()) = tokio::try_join!(discover, handshake)?;
+        callback.on_transport_selected(&selected.config);
+        Ok((selected, session))
+    }
+
+    /// Negotiate the post-quantum / DAITA ephemeral peer(s) over `session`, if either is enabled.
+    /// The session is stopped either way.
     async fn negotiate_pq(
         params: &TunnelParameters,
-        transport: RunningObfuscation,
-    ) -> Result<NegotiatedPeers, TunnelError> {
+        negotiation_config: &NegotiationConfig,
+        session: NegotiationSession,
+        transport: &RunningObfuscation,
+    ) -> Result<Option<NegotiatedPeers>, TunnelError> {
+        let negotiate = Negotiables {
+            post_quantum: params.enable_pq,
+            daita: params.enable_daita,
+        };
+        if !negotiate.post_quantum && !negotiate.daita {
+            session.stop().await;
+            return Ok(None);
+        }
+
+        let entry_transport = |client_public_key: &PublicKey| {
+            Self::ingress_transport(
+                params,
+                transport
+                    .clone()
+                    .with_client_public_key(client_public_key.clone()),
+            )
+        };
+        negotiate_ephemeral_peers_over(negotiation_config, negotiate, session, entry_transport)
+            .await
+            .map(Some)
+            .map_err(TunnelError::NegotiatePQError)
+    }
+
+    /// The UDP transports of a negotiation device, which reaches the ingress relay through
+    /// `obfuscation`.
+    fn ingress_transport(
+        params: &TunnelParameters,
+        obfuscation: RunningObfuscation,
+    ) -> MaybeObfuscatingTransportFactory<UdpSocketFactory> {
+        MaybeObfuscatingTransportFactory::new(
+            UdpSocketFactory::default(),
+            Some(obfuscation),
+            params.ingress_peer().endpoint,
+        )
+    }
+
+    fn negotiation_config(params: &TunnelParameters) -> NegotiationConfig {
         let relay = |peer: &PeerParameters| Relay {
             public_key: PublicKey::from(peer.public_key),
             endpoint: peer.endpoint,
@@ -568,11 +629,7 @@ impl IosTunnelAdapter {
                 exit: relay(&params.exit_peer),
             },
         };
-        let negotiate = Negotiables {
-            post_quantum: params.enable_pq,
-            daita: params.enable_daita,
-        };
-        let negotiation_config = NegotiationConfig {
+        NegotiationConfig {
             private_key: PrivateKey::from(params.private_key),
             tunnel_ipv4: params.ipv4_addr,
             config_service_ip: params.ipv4_gateway,
@@ -585,23 +642,7 @@ impl IosTunnelAdapter {
             tcp_keep_alive: None,
             // Each relay has a device of its own, so it can have a key of its own.
             separate_exit_key: true,
-        };
-
-        let ingress_endpoint = params.ingress_peer().endpoint;
-        let ingress_transport = move |client_public_key: &PublicKey| {
-            let transport = transport
-                .clone()
-                .with_client_public_key(client_public_key.clone());
-
-            MaybeObfuscatingTransportFactory::new(
-                UdpSocketFactory::default(),
-                Some(transport),
-                ingress_endpoint,
-            )
-        };
-        negotiate_ephemeral_peers(&negotiation_config, negotiate, ingress_transport)
-            .await
-            .map_err(TunnelError::NegotiatePQError)
+        }
     }
 
     /// Build the GotaTun device(s) carrying user traffic, with the keys and PSKs from
@@ -729,6 +770,20 @@ impl IosTunnelAdapter {
             IpAddr::V6(..) => Ipv6Header::LEN + UdpHeader::LEN + WgData::OVERHEAD,
         };
         overhead as u16
+    }
+
+    /// Constructs an obfuscater instance for the final connection.
+    ///
+    /// LWO is rewritten in place over the device's own socket rather than through the transport
+    /// the multiplexer spawned, since that one is keyed for the device key, and the final
+    /// connection (or the multihop exit negotiation) may use an ephemeral key.
+    fn final_transport(selected: Selected) -> RunningObfuscation {
+        match selected.config {
+            Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
+                RunningObfuscation::Lwo(settings)
+            }
+            _ => RunningObfuscation::Transport(selected.transport),
+        }
     }
 }
 
@@ -864,13 +919,17 @@ mod tests {
     }
 
     /// Start a real adapter on a socket pair standing in for the TUN device, with a loopback
-    /// relay that never answers.
+    /// relay, `relay`, that never answers.
+    ///
+    /// The relay must be bound: datagrams to a closed port are refused, which makes the
+    /// multiplexer give up on the transport, and the adapter fail, at once.
     fn start_adapter(
         runtime: &tokio::runtime::Runtime,
         tun: &std::os::unix::net::UnixStream,
+        relay: &std::net::UdpSocket,
         enable_pq: bool,
     ) -> (IosTunnelAdapter, Arc<CountingCallback>) {
-        let mut params = super::params::tests::params("127.0.0.1:1");
+        let mut params = super::params::tests::params(relay.local_addr().unwrap());
         params.tun_fd = tun.as_raw_fd();
         params.enable_pq = enable_pq;
         let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
@@ -883,6 +942,7 @@ mod tests {
     fn stop_waits_for_the_task_and_fires_no_callback() {
         let runtime = tokio::runtime::Runtime::new().unwrap();
         let (tun, _peer) = std::os::unix::net::UnixStream::pair().unwrap();
+        let relay = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
 
         // Stopped at once, while establishing, and during PQ negotiation.
         for (delay, enable_pq) in [
@@ -890,7 +950,7 @@ mod tests {
             (Duration::from_millis(300), false),
             (Duration::from_millis(300), true),
         ] {
-            let (adapter, callback) = start_adapter(&runtime, &tun, enable_pq);
+            let (adapter, callback) = start_adapter(&runtime, &tun, &relay, enable_pq);
             std::thread::sleep(delay);
             adapter.stop();
 
