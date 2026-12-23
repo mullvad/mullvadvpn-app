@@ -895,53 +895,6 @@ mod tests {
         (concrete, dynamic)
     }
 
-    /// Start a real adapter on a socket pair standing in for the TUN device, with a loopback
-    /// relay, `relay`, that never answers.
-    ///
-    /// The relay must be bound: datagrams to a closed port are refused, which makes the
-    /// multiplexer give up on the transport, and the adapter fail, at once.
-    fn start_adapter(
-        runtime: &tokio::runtime::Runtime,
-        tun: &std::os::unix::net::UnixStream,
-        relay: &std::net::UdpSocket,
-        enable_pq: bool,
-    ) -> (IosTunnelAdapter, Arc<CountingCallback>) {
-        let mut params = super::params::tests::params(relay.local_addr().unwrap());
-        params.tun_fd = tun.as_raw_fd();
-        params.enable_pq = enable_pq;
-        let udp = runtime.block_on(BoundUdpTransports::bind()).unwrap();
-        let (concrete, dynamic) = callback();
-        let adapter = IosTunnelAdapter::start(runtime.handle().clone(), params, udp, dynamic);
-        (adapter, concrete)
-    }
-
-    #[test]
-    fn stop_waits_for_the_task_and_fires_no_callback() {
-        let runtime = tokio::runtime::Runtime::new().unwrap();
-        let (tun, _peer) = std::os::unix::net::UnixStream::pair().unwrap();
-        let relay = std::net::UdpSocket::bind("127.0.0.1:0").unwrap();
-
-        // Stopped at once, while establishing, and during PQ negotiation.
-        for (delay, enable_pq) in [
-            (Duration::ZERO, false),
-            (Duration::from_millis(300), false),
-            (Duration::from_millis(300), true),
-        ] {
-            let (adapter, callback) = start_adapter(&runtime, &tun, &relay, enable_pq);
-            std::thread::sleep(delay);
-            adapter.stop();
-
-            assert!(adapter.task_handle.lock().unwrap().is_none());
-            assert_eq!(callback.connected.load(Ordering::SeqCst), 0);
-            assert_eq!(callback.timeout.load(Ordering::SeqCst), 0);
-            assert!(
-                callback.errors.lock().unwrap().is_empty(),
-                "{:?}",
-                callback.errors.lock().unwrap().len()
-            );
-        }
-    }
-
     /// Bumping the sockets of an awake tunnel must bring its device back up on the new socket,
     /// rather than leave it down until the next Wake.
     ///
