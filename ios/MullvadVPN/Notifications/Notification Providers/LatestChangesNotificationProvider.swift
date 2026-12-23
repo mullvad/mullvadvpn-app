@@ -53,15 +53,10 @@ class LatestChangesNotificationProvider: NotificationProvider, InAppNotification
         )
     }
 
-    private func createNotificationBody() -> NSAttributedString {
-        NSAttributedString(
-            markdownString: NSLocalizedString("**Tap here** to see what’s new", comment: ""),
-            options: MarkdownStylingOptions(
-                font: .preferredFont(forTextStyle: .body)
-            )
-        ) { _, _ in
-            [.foregroundColor: UIColor.InAppNotificationBanner.titleColor]
-        }
+    private func createNotificationBody() -> AttributedString {
+        AttributedString(
+            safeMarkdown: NSLocalizedString("**Tap here** to see what’s new", comment: "")
+        )
     }
 
     private func createCloseButtonAction() -> InAppNotificationAction {

@@ -57,8 +57,8 @@ final class AccountExpiryInAppNotificationProvider: NotificationProvider, InAppN
             identifier: identifier,
             style: .warning,
             title: durationText,
-            body: NSAttributedString(
-                string: NSLocalizedString(
+            body: AttributedString(
+                NSLocalizedString(
                     "You can add more time via the account view or website to continue using the VPN.",
                     comment: ""
                 ))

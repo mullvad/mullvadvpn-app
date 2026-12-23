@@ -84,9 +84,9 @@ final class NewAppVersionInAppNotificationProvider:
         // we should show the "safe" banner whenever the tunnel is up and IAN is disabled. We keep this state until
         // the app is restarted. If neither of the above is true, we shouldn't show a banner at all since we don't
         // want to urge people to update while we're using phased releases on AppStore.
-        let body: String
+        let mainMessage: String
         if includeAllNetworksIsEnabled {
-            body = String(
+            mainMessage = String(
                 format:
                     NSLocalizedString(
                         "“%@” is enabled, please disable it or disconnect before updating or you will "
@@ -94,26 +94,20 @@ final class NewAppVersionInAppNotificationProvider:
                 NSLocalizedString("Force all apps", comment: "")
             )
         } else if hasEnabledIncludeAllNetworksAtLeastOnce {
-            body = NSLocalizedString("Install the latest app version to stay up to date.", comment: "")
+            mainMessage = NSLocalizedString("Install the latest app version to stay up to date.", comment: "")
         } else {
             return nil
         }
 
-        let string = NSMutableAttributedString(string: body)
-        string.append(NSAttributedString(string: "\n"))
-        string.append(
-            NSAttributedString(
-                string: NSLocalizedString("Tap here to go to AppStore", comment: ""),
-                attributes: [
-                    .font: UIFont.mullvadTinySemiBold,
-                    .foregroundColor: UIColor.white,
-                ]))
+        var formattedBody =
+            AttributedString(mainMessage) + "\n"
+            + AttributedString(emphasised: NSLocalizedString("Tap here to go to AppStore", comment: ""))
 
         return InAppNotificationDescriptor(
             identifier: identifier,
             style: .warning,
             title: NSLocalizedString("Update available", comment: "").localizedUppercase,
-            body: string,
+            body: formattedBody,
             tapAction: InAppNotificationAction(
                 handler: { [weak self] in
                     guard let self else { return }

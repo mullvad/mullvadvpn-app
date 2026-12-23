@@ -30,20 +30,12 @@ final class InvalidShadowsocksCipherInAppNotificationProvider: NotificationProvi
             return nil
         }
 
-        let string = NSMutableAttributedString(
-            string: NSLocalizedString(
-                "Please update it or enable a different one to be able to reach the API.", comment: "")
-        )
-        string.append(NSAttributedString(string: "\n"))
-        string.append(
-            NSAttributedString(
-                string: NSLocalizedString("Tap to view API access methods", comment: ""),
-                attributes: [
-                    .font: UIFont.mullvadTinySemiBold,
-                    .foregroundColor: UIColor.white,
-                ]
-            )
-        )
+        var string =
+            AttributedString(
+                NSLocalizedString(
+                    "Please update it or enable a different one to be able to reach the API.", comment: "")
+            ) + "\n"
+            + AttributedString(emphasised: NSLocalizedString("Tap to view API access methods", comment: ""))
 
         return InAppNotificationDescriptor(
             identifier: identifier,

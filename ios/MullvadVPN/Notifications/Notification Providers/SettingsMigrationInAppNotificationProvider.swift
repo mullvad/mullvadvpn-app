@@ -119,15 +119,8 @@ final class SettingsMigrationInAppNotificationProvider: NotificationProvider, In
         migratedSettingsUpdater.addObserver(migratedSettingsObserver)
     }
 
-    private func createNotificationBody(_ string: String) -> NSAttributedString {
-        NSAttributedString(
-            markdownString: string,
-            options: MarkdownStylingOptions(font: .mullvadSmall),
-            applyEffect: { markdownType, _ in
-                guard case .bold = markdownType else { return [:] }
-                return [.foregroundColor: UIColor.InAppNotificationBanner.titleColor]
-            }
-        )
+    private func createNotificationBody(_ string: String) -> AttributedString {
+        AttributedString(safeMarkdown: string)
     }
 
     private func createTapAction() -> InAppNotificationAction {

@@ -28,22 +28,14 @@ final class NewDeviceNotificationProvider: NotificationProvider,
     private var tunnelObserver: TunnelBlockObserver?
     private var isNewDeviceRegistered = false
 
-    private var attributedBody: NSAttributedString {
+    private var attributedBody: AttributedString {
         let formattedString = NSLocalizedString(
             "This device is now named **%@**. See more under \"Manage devices\" in Account.",
             comment: ""
         )
         let deviceName = storedDeviceData?.capitalizedName ?? ""
         let string = String(format: formattedString, deviceName)
-
-        return NSAttributedString(
-            markdownString: string,
-            options: MarkdownStylingOptions(
-                font: .preferredFont(forTextStyle: .subheadline)
-            )
-        ) { _, _ in
-            [.foregroundColor: UIColor.InAppNotificationBanner.titleColor]
-        }
+        return AttributedString(safeMarkdown: string)
     }
 
     // MARK: - public properties
