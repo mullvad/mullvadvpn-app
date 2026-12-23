@@ -34,10 +34,6 @@
     "node": ">=16",
     "npm": ">=8.3"
   },
-  "volta": {
-    "node": "24.22.3",
-    "npm": "12.2.3"
-  },
   "overrides": {
     "styled-components": {
       "postcss": "8.5.23"

@@ -453,20 +453,23 @@ if [[ "$DAEMON_ONLY" == "false" ]]; then
 
     log_header "Installing JavaScript dependencies"
 
-    pushd desktop
-    npm run ci
+    if nvm --help &> /dev/null ; then
+        pushd desktop
+        nvm install
+        npm run ci
 
-    pushd packages/mullvad-vpn
+        log_header "Packing Mullvad VPN $PRODUCT_VERSION artifact(s)"
 
-    log_header "Packing Mullvad VPN $PRODUCT_VERSION artifact(s)"
-
-    case "$(uname -s)" in
-        Linux*)     npm run pack:linux -- "${NPM_PACK_ARGS[@]}";;
-        Darwin*)    npm run pack:mac -- "${NPM_PACK_ARGS[@]}";;
-        MINGW*)     npm run pack:win -- "${NPM_PACK_ARGS[@]}";;
-    esac
-    popd
-    popd
+        case "$(uname -s)" in
+            Linux*)     npm run -w mullvad-vpn pack:linux -- "${NPM_PACK_ARGS[@]}";;
+            Darwin*)    npm run -w mullvad-vpn pack:mac -- "${NPM_PACK_ARGS[@]}";;
+            MINGW*)     npm run -w mullvad-vpn pack:win -- "${NPM_PACK_ARGS[@]}";;
+        esac
+        popd
+    else 
+        log_error "Unable to install JavaScript dependencies"
+        log_error "Please install \"nvm\" to complete."
+    fi
 else
     log_header "Packing Mullvad VPN daemon-only packages $PRODUCT_VERSION"
 
