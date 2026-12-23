@@ -174,7 +174,7 @@ class LoginViewModel(
         newDeviceRepository.newDeviceCreated()
 
         viewModelScope.launch(ioDispatcher) {
-            preferencesRepository.setOnboardingCheckpoint(OnboardingCheckpoint.PART_1_COMPLETED)
+            preferencesRepository.setOnboardingCheckpoint(OnboardingCheckpoint.COMPLETED)
 
             // Find if user is out of time
             val isOutOfTimeDeferred = async {
