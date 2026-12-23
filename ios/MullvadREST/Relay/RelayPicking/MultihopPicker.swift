@@ -37,7 +37,8 @@ public struct MultihopPicker: RelayPicking {
                 relayConstraint: entryConstraint,
                 filterConstraint: entryFilter,
                 daitaEnabled: daitaIsEnabled,
-                obfuscationState: tunnelSettings.wireGuardObfuscation.state
+                obfuscationState: tunnelSettings.wireGuardObfuscation.state,
+                ipVersion: tunnelSettings.ipVersion
             )
         )
 
@@ -53,7 +54,8 @@ public struct MultihopPicker: RelayPicking {
             in: relays,
             filterConstraint: entryFilter,
             daitaEnabled: daitaIsEnabled,
-            obfuscation: obfuscation
+            obfuscation: obfuscation,
+            ipVersion: tunnelSettings.ipVersion
         )
 
         let exitCandidates = try RelaySelector.WireGuard.findCandidates(
@@ -61,7 +63,8 @@ public struct MultihopPicker: RelayPicking {
             in: relays,
             filterConstraint: constraints.exitFilter,
             daitaEnabled: false,
-            obfuscation: nil
+            obfuscation: nil,
+            ipVersion: .automatic(.preferIPv4)
         )
 
         /*
