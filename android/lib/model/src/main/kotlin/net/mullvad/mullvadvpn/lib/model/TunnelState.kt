@@ -5,12 +5,14 @@ sealed class TunnelState {
 
     data class Connecting(
         val endpoint: TunnelEndpoint?,
+        val obfuscationMultiplexer: List<ObfuscationEndpoint>,
         val location: GeoIpLocation?,
         val featureIndicators: List<FeatureIndicator>,
     ) : TunnelState()
 
     data class Connected(
         val endpoint: TunnelEndpoint,
+        val selectedObfuscationEndpoint: ObfuscationEndpoint,
         val location: GeoIpLocation?,
         val featureIndicators: List<FeatureIndicator>,
     ) : TunnelState()

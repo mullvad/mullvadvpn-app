@@ -111,6 +111,20 @@ class ConnectScreenTest {
         }
     }
 
+    private fun createObfuscationEndpoint(
+        inIp: String = "1.1.1.1",
+        port: Int = 41280,
+        protocol: TransportProtocol = TransportProtocol.Udp,
+    ) =
+        ObfuscationEndpoint(
+            endpoint =
+                Endpoint(
+                    InetSocketAddress.createUnresolved(inIp, port),
+                    protocol = protocol,
+                ),
+            ObfuscationType.Direct,
+        )
+
     @Test
     fun testDefaultState() {
         composeExtension.use {
@@ -132,7 +146,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         deviceName = "",
                         daysLeftUntilExpiry = null,
                         inAppNotification = InAppNotification.TunnelStateBlocked,
@@ -159,17 +173,14 @@ class ConnectScreenTest {
             val mockTunnelEndpoint: TunnelEndpoint = mockk(relaxed = true)
             initScreen(
                 state =
-                    ConnectUiState(
-                        internetLocation = null,
-                        selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connected(mockTunnelEndpoint, null, emptyList()),
-                        deviceName = "",
-                        daysLeftUntilExpiry = null,
-                        inAppNotification = null,
-                        locations = emptyList(),
-                        hops = ConnectionPath(),
-                        isPlayBuild = false,
-                        showMigrationGuideNotificationDot = false,
+                    ConnectUiState.INITIAL.copy(
+                        tunnelState =
+                            TunnelState.Connected(
+                                mockTunnelEndpoint,
+                                createObfuscationEndpoint(),
+                                null,
+                                emptyList(),
+                            ),
                     ),
             )
 
@@ -399,7 +410,13 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connected(mockTunnelEndpoint, null, emptyList()),
+                        tunnelState =
+                            TunnelState.Connected(
+                                mockTunnelEndpoint,
+                                createObfuscationEndpoint(),
+                                null,
+                                emptyList(),
+                            ),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -430,7 +447,13 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connected(mockTunnelEndpoint, null, emptyList()),
+                        tunnelState =
+                            TunnelState.Connected(
+                                mockTunnelEndpoint,
+                                createObfuscationEndpoint(),
+                                null,
+                                emptyList(),
+                            ),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -490,7 +513,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -519,23 +542,16 @@ class ConnectScreenTest {
             val mockHostName = "Host-Name"
             val inHost = "192.0.2.1"
             val inPort = 99
-            val inProtocol = TransportProtocol.Udp
+            val tunnelState =
+                TunnelState.Connected(
+                    mockTunnelEndpoint,
+                    createObfuscationEndpoint(inHost, inPort),
+                    mockLocation,
+                    emptyList(),
+                )
             every { mockLocation.location } returns
                 mockk<GeoLocationId.Hostname> { every { code } returns mockHostName }
             every { mockLocation.entryLocation } returns null
-
-            // In
-            every { mockTunnelEndpoint.obfuscation } returns
-                listOf(
-                    ObfuscationEndpoint(
-                        endpoint =
-                            Endpoint(
-                                address = InetSocketAddress(inHost, inPort),
-                                protocol = inProtocol,
-                            ),
-                        obfuscationType = ObfuscationType.Direct,
-                    ),
-                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"
@@ -550,8 +566,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = mockLocation,
                         selectedRelayItemTitle = null,
-                        tunnelState =
-                            TunnelState.Connected(mockTunnelEndpoint, mockLocation, emptyList()),
+                        tunnelState = tunnelState,
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -588,7 +603,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -617,7 +632,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -647,7 +662,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -677,7 +692,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -707,7 +722,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = null,
                         selectedRelayItemTitle = null,
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -750,22 +765,16 @@ class ConnectScreenTest {
             val inHost = "1.1.1.1"
             val inPort = 99
             val inProtocol = TransportProtocol.Tcp
+            val tunnelState =
+                TunnelState.Connected(
+                    mockTunnelEndpoint,
+                    createObfuscationEndpoint(inHost, inPort, protocol = inProtocol),
+                    mockLocation,
+                    emptyList(),
+                )
             every { mockLocation.location } returns
                 mockk<GeoLocationId.Hostname> { every { code } returns mockHostName }
             every { mockLocation.entryLocation } returns null
-
-            // In
-            every { mockTunnelEndpoint.obfuscation } returns
-                listOf(
-                    ObfuscationEndpoint(
-                        endpoint =
-                            Endpoint(
-                                address = InetSocketAddress(inHost, inPort),
-                                protocol = inProtocol,
-                            ),
-                        obfuscationType = ObfuscationType.Udp2Tcp,
-                    ),
-                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"
@@ -780,8 +789,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = mockLocation,
                         selectedRelayItemTitle = null,
-                        tunnelState =
-                            TunnelState.Connected(mockTunnelEndpoint, mockLocation, emptyList()),
+                        tunnelState = tunnelState,
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -818,22 +826,16 @@ class ConnectScreenTest {
             val inHost = "8.8.8.8"
             val inPort = 55
             val inProtocol = TransportProtocol.Udp
+            val tunnelState =
+                TunnelState.Connected(
+                    mockTunnelEndpoint,
+                    createObfuscationEndpoint(inHost, inPort, protocol = inProtocol),
+                    mockLocation,
+                    emptyList(),
+                )
             every { mockLocation.location } returns
                 mockk<GeoLocationId.Hostname> { every { code } returns mockHostName }
             every { mockLocation.entryLocation } returns null
-
-            // In
-            every { mockTunnelEndpoint.obfuscation } returns
-                listOf(
-                    ObfuscationEndpoint(
-                        endpoint =
-                            Endpoint(
-                                address = InetSocketAddress(inHost, inPort),
-                                protocol = inProtocol,
-                            ),
-                        obfuscationType = ObfuscationType.Direct,
-                    ),
-                )
 
             // Out Ipv4
             val outIpv4 = "ipv4address"
@@ -848,8 +850,7 @@ class ConnectScreenTest {
                     ConnectUiState(
                         internetLocation = mockLocation,
                         selectedRelayItemTitle = null,
-                        tunnelState =
-                            TunnelState.Connected(mockTunnelEndpoint, mockLocation, emptyList()),
+                        tunnelState = tunnelState,
                         locations = emptyList(),
                         hops = ConnectionPath(),
                         deviceName = "",
@@ -887,9 +888,6 @@ class ConnectScreenTest {
                 mockk<GeoLocationId.Hostname> { every { code } returns mockHostName }
             every { mockLocation.entryLocation } returns null
 
-            // In
-            every { mockTunnelEndpoint.obfuscation } returns emptyList()
-
             val mockClickHandler = mockk<(FeatureIndicator) -> Unit>(relaxed = true)
 
             initScreen(
@@ -900,6 +898,7 @@ class ConnectScreenTest {
                         tunnelState =
                             TunnelState.Connected(
                                 mockTunnelEndpoint,
+                                createObfuscationEndpoint(),
                                 mockLocation,
                                 listOf(FeatureIndicator.MULTIHOP),
                             ),

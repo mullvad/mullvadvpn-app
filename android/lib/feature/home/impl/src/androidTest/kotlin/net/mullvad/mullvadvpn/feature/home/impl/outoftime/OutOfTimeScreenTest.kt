@@ -76,7 +76,7 @@ class OutOfTimeScreenTest {
         initScreen(
             state =
                 OutOfTimeUiState(
-                        tunnelState = TunnelState.Connecting(null, null, emptyList()),
+                        tunnelState = TunnelState.Connecting(null, emptyList(), null, emptyList()),
                         showSitePayment = true,
                     )
                     .toLc(),
