@@ -13,3 +13,21 @@ type_name = "AnyIPAddress"
 imports = ["MullvadTypes"]
 lift = "AnyIPAddress({})!"
 lower = "{}.debugDescription"
+
+[bindings.swift.custom_types.UniIpv4Addr]
+type_name = "IPv4Address"
+imports = ["Network"]
+lift = "IPv4Address({})!"
+lower = "{}.debugDescription"
+
+[bindings.swift.custom_types.UniIpv6Addr]
+type_name = "IPv6Address"
+imports = ["Network"]
+lift = "IPv6Address({})!"
+lower = "{}.debugDescription"
+
+[bindings.swift.custom_types.UniSocketAddr]
+type_name = "AnyIPEndpoint"
+imports = ["MullvadTypes"]
+lift = "AnyIPEndpoint(string: {})!"
+lower = "{}.description"

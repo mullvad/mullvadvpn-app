@@ -231,27 +231,19 @@ extension ConnectionViewViewModel {
     }
 
     var inAddress: String? {
-        guard let tunnelRelays = tunnelStatus.state.relays else {
-            return nil
-        }
-
         let observedTunnelState = tunnelStatus.observedState
 
         var portAndTransport = ""
         if let connectionState = observedTunnelState.connectionState {
             let inPort = connectionState.remotePort
             let protocolLayer = connectionState.transportLayer.name
-            portAndTransport = ":\(inPort) \(protocolLayer)"
+            if let endpoint = connectionState.endpoint {
+                portAndTransport = "\(endpoint) \(protocolLayer)"
+            } else {
+                portAndTransport = ":\(inPort) \(protocolLayer)"
+            }
         }
-
-        guard
-            let address = tunnelRelays.entry?.endpoint.socketAddress.ip
-                ?? tunnelStatus.state.relays?.exit.endpoint.socketAddress.ip
-        else {
-            return nil
-        }
-
-        return "\(address)\(portAndTransport)"
+        return "\(portAndTransport)"
     }
 
     var outAddressIpv4: String? {
