@@ -11,6 +11,7 @@
 import Routing
 import SwiftUI
 import UIKit
+import iOSViews
 
 class TermsOfServiceCoordinator: Coordinator, Presenting {
     private let navigationController: RootContainerViewController

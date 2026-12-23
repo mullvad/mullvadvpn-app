@@ -16,8 +16,10 @@ import MullvadRustRuntime
 import MullvadSettings
 import MullvadTypes
 import Operations
+import Services
 import UIKit
 import UserNotifications
+import ViewModels
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterDelegate, @unchecked Sendable {

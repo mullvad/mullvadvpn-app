@@ -13,6 +13,8 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 
+@testable import Services
+
 // this is still very minimal, and will be fleshed out as needed.
 final class MockTunnelInteractor: TunnelInteractor, @unchecked Sendable {
     var isConfigurationLoaded: Bool

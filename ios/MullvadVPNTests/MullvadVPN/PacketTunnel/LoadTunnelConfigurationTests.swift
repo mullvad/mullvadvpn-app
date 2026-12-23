@@ -14,6 +14,8 @@ import MullvadSettings
 import MullvadTypes
 import Testing
 
+@testable import Services
+
 struct LoadTunnelConfigurationTests {
     let task: LoadTunnelConfigurationTask
     let tunnelInteractor: MockTunnelInteractor

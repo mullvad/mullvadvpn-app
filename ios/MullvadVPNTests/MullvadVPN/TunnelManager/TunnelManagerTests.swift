@@ -15,6 +15,7 @@ import XCTest
 @testable import MullvadRustRuntime
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import Services
 
 class TunnelManagerTests: XCTestCase {
     let store = InMemorySettingsStore<SettingNotFound>()

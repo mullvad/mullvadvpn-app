@@ -13,6 +13,7 @@ import MullvadMockData
 
 @testable import MullvadREST
 @testable import MullvadTypes
+@testable import Services
 
 struct RelayCacheTrackerStub: RelayCacheTrackerProtocol {
     func startPeriodicUpdates() {}

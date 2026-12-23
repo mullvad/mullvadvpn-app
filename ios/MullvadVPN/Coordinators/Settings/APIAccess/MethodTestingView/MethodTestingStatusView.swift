@@ -8,7 +8,11 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 struct MethodTestingStatusView: View {
     let status: ApiAccessMethodTestState

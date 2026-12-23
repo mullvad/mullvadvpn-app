@@ -1,0 +1,48 @@
+// This Source Code Form is subject to the terms of the GPLv3 License.
+// You can obtain a copy of the license at https://www.gnu.org/licenses/gpl-3.0.en.html.
+//
+// This file incorporates work covered by the following copyright and
+// permission notice:
+//
+//   Copyright (c) Mullvad VPN AB. All rights reserved.
+//
+// SPDX-License-Identifier: GPL-3.0-only
+
+/// Settings navigation route.
+public enum SettingsNavigationRoute: Sendable, Equatable {
+    /// The route that's always displayed first upon entering settings.
+    case root
+
+    /// VPN settings.
+    case vpnSettings
+
+    /// Problem report.
+    case problemReport
+
+    /// FAQ section displayed as a modal safari browser.
+    case faq
+
+    /// API access route.
+    case apiAccess
+
+    /// changelog route.
+    case changelog
+
+    /// Multihop route.
+    case multihop
+
+    /// DAITA route.
+    case daita
+
+    /// Language route.
+    case language
+
+    /// Notification settings route.
+    case notificationSettings
+
+    /// IAN route.
+    case includeAllNetworks
+
+    /// Migrated settings route
+    case migratedSettings
+}

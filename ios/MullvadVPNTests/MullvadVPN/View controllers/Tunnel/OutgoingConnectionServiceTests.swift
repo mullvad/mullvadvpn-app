@@ -11,6 +11,7 @@
 import Foundation
 import XCTest
 
+@testable import Interactors
 @testable import MullvadMockData
 
 final class OutgoingConnectionServiceTests: XCTestCase {

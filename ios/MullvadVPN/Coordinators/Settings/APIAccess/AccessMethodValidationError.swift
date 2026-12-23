@@ -9,7 +9,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import Interactors
 import MullvadTypes
+import Services
+import ViewModels
+import iOSViews
 
 /// Access method validation error that holds an array of individual per-field validation errors.
 struct AccessMethodValidationError: LocalizedError, Equatable {

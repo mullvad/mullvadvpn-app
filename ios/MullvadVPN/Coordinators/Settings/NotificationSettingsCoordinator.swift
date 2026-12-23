@@ -13,6 +13,8 @@ import MullvadSettings
 import Routing
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 final class NotificationSettingsCoordinator: Coordinator, Presentable, SettingsChildCoordinator {
     private let viewModel: NotificationSettingsViewModel

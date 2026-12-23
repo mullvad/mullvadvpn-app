@@ -11,6 +11,8 @@
 import MullvadSettings
 import XCTest
 
+@testable import ViewModels
+
 class LocationNodeTests: XCTestCase {
     let listNode = CustomListLocationNode(
         name: "List",

@@ -24,6 +24,8 @@ esac
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 included_folders=(
+    "DependencyInjection"
+    "Interactors"
     "MullvadLogging"
     "MullvadMockData"
     "MullvadPostQuantum"
@@ -44,8 +46,12 @@ included_folders=(
     "PacketTunnelCoreTests"
     "Routing"
     "RoutingTests"
+    "Services"
     "Shared"
     "TunnelObfuscationTests"
+    "ViewModels"
+    "iOSViews"
+    "tvOSViews"
 )
 cd "$script_dir"
 

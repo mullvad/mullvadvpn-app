@@ -10,6 +10,8 @@
 
 import XCTest
 
+@testable import iOSViews
+
 @MainActor
 class InputTextFormatterTests: XCTestCase {
     private let accountNumber = "12345678"

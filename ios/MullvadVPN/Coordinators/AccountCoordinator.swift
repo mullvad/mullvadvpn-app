@@ -10,13 +10,11 @@
 
 import MullvadREST
 import Routing
+import Services
 import SwiftUI
 import UIKit
-
-enum AccountDismissReason: Equatable, Sendable {
-    case none
-    case userLoggedOut
-}
+import ViewModels
+import iOSViews
 
 final class AccountCoordinator: Coordinator, Presentable, Presenting, @unchecked Sendable {
     private let tunnelManager: TunnelManager

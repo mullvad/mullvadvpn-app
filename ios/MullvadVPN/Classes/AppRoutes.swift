@@ -10,6 +10,7 @@
 
 import Routing
 import UIKit
+import ViewModels
 
 /**
  Enum type describing groups of routes.

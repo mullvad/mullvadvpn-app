@@ -9,8 +9,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import Interactors
 import MullvadSettings
 import MullvadTypes
+import Services
+import ViewModels
+import iOSViews
 
 /// The view model used by view models editing access method data.
 struct AccessMethodViewModel: Identifiable, Equatable {

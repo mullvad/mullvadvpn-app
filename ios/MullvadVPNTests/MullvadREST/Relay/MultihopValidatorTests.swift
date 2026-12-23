@@ -14,6 +14,7 @@ import XCTest
 @testable import MullvadREST
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import ViewModels
 
 class MultihopValidatorTests: XCTestCase {
     let multihopWithFiltersConstraints = RelayConstraints(

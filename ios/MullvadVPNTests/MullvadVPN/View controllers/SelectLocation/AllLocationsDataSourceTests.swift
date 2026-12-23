@@ -14,6 +14,7 @@ import MullvadTypes
 import XCTest
 
 @testable import MullvadSettings
+@testable import ViewModels
 
 class AllLocationsDataSourceTests: XCTestCase {
     var allLocationNodes = [LocationNode]()

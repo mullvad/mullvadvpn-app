@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import MullvadREST
+@preconcurrency import Services
 
 struct OutgoingConnectionProxyStub: OutgoingConnectionHandling {
     var ipV4: IPV4ConnectionData

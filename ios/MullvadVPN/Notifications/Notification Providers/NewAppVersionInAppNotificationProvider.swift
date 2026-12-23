@@ -12,6 +12,7 @@ import Foundation
 import MullvadREST
 import MullvadSettings
 import MullvadTypes
+import Services
 import UIKit
 
 final class NewAppVersionInAppNotificationProvider:

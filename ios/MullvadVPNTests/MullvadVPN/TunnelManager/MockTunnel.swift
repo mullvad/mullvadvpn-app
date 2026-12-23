@@ -12,6 +12,8 @@ import Foundation
 import MullvadTypes
 import NetworkExtension
 
+@testable import Services
+
 actor MockTunnel: TunnelProtocol {
     func registerVPNNotifications() {}
 

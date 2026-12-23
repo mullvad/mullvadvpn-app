@@ -11,7 +11,9 @@
 import Foundation
 import MullvadSettings
 import MullvadTypes
+import Services
 import UserNotifications
+import ViewModels
 
 final class AccountExpirySystemNotificationProvider: NotificationProvider, SystemNotificationProvider,
     @unchecked Sendable

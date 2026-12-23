@@ -8,10 +8,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadLogging
 import MullvadSettings
 import MullvadTypes
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 @MainActor
 protocol ConfigureApiAccessMethodViewModelProtocol: AnyObject, Observable {

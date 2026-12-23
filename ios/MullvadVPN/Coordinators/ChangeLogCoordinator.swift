@@ -12,6 +12,8 @@ import MullvadLogging
 import Routing
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 final class ChangeLogCoordinator: Coordinator, Presentable, SettingsChildCoordinator {
     private let route: AppRoute

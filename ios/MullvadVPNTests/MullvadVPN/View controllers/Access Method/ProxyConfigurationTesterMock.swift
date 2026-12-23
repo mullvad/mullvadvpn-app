@@ -10,6 +10,8 @@
 
 import MullvadTypes
 
+@testable import Services
+
 actor ProxyConfigurationTesterMock: ProxyConfigurationTesterProtocol {
 
     private(set) var testedConfigurations: [PersistentAccessMethod] = []

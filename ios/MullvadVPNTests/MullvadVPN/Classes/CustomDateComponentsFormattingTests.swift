@@ -10,6 +10,8 @@
 
 import XCTest
 
+@testable import ViewModels
+
 class CustomDateComponentsFormattingTests: XCTestCase {
     func testEqualToTwoYearsFormatting() throws {
         var dateComponents = DateComponents()

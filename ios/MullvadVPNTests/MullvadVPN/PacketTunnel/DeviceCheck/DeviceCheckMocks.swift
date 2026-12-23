@@ -11,9 +11,11 @@
 import Foundation
 import MullvadSettings
 import MullvadTypes
+import PacketTunnelCore
 import os
 
 @testable import MullvadMockData
+@testable import Services
 
 /// Mock implementation of a remote service used by device checks to reach the API.
 final class MockRemoteService: DeviceCheckRemoteServiceProtocol, Sendable {

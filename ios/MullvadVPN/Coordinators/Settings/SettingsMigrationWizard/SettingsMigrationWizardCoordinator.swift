@@ -12,6 +12,8 @@ import Logging
 import MullvadSettings
 import Routing
 import SwiftUI
+import ViewModels
+import iOSViews
 
 class SettingsMigrationWizardCoordinator: Coordinator, SettingsChildCoordinator, Presentable, Presenting {
     private let logger = Logger(label: "SettingsMigrationWizardCoordinator")

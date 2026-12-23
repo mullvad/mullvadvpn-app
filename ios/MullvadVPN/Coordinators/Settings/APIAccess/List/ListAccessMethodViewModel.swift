@@ -1,8 +1,12 @@
 import Combine
+import Interactors
 import MullvadLogging
 import MullvadSettings
 import MullvadTypes
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 @MainActor
 protocol ListAccessMethodsViewModelProtocol: AnyObject {

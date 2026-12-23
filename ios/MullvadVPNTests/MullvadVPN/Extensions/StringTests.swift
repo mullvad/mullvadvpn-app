@@ -10,6 +10,8 @@
 
 import XCTest
 
+@testable import ViewModels
+
 class StringTests: XCTestCase {
     func testEmptyString() {
         XCTAssertTrue("".split(every: 4).isEmpty)

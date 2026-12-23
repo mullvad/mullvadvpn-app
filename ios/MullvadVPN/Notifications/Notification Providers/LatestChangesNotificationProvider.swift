@@ -11,6 +11,7 @@ import Foundation
 import MullvadSettings
 import MullvadTypes
 import UIKit
+import ViewModels
 
 class LatestChangesNotificationProvider: NotificationProvider, InAppNotificationProvider, @unchecked Sendable {
     private var appPreferences: AppPreferencesDataSource

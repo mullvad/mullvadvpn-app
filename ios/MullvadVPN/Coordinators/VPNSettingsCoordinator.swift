@@ -8,18 +8,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadSettings
 import MullvadTypes
 import Routing
 import SwiftUI
 import UIKit
-
-enum VPNSettingsSection: Equatable {
-    case quantumResistance
-    case obfuscation
-    case ipVersion
-    case none
-}
+import ViewModels
+import iOSViews
 
 class VPNSettingsCoordinator: Coordinator, Presenting, Presentable, SettingsChildCoordinator {
     private let navigationController: UINavigationController

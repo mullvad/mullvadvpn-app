@@ -12,6 +12,8 @@ import Combine
 import MullvadSettings
 import MullvadTypes
 
+@testable import Services
+
 final class MockEditAccessMethodInteractor: EditAccessMethodInteractorProtocol, @unchecked Sendable {
 
     private let accessMethodSubject = CurrentValueSubject<PersistentAccessMethod?, Never>(nil)

@@ -10,6 +10,8 @@
 
 import Routing
 import SwiftUI
+import ViewModels
+import iOSViews
 
 class DAITASettingsCoordinator: Coordinator, SettingsChildCoordinator, Presentable, Presenting {
     private let navigationController: UINavigationController

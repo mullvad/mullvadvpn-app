@@ -8,10 +8,14 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadSettings
 import Routing
+import Services
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 class ListAccessMethodCoordinator: Coordinator, Presenting, Presentable, SettingsChildCoordinator {
     let navigationController: UINavigationController

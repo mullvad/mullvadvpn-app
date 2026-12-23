@@ -5,6 +5,7 @@ import Testing
 @testable import MullvadRustRuntime
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import ViewModels
 
 @MainActor
 struct CustomListInteractorTests {

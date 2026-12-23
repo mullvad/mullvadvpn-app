@@ -11,8 +11,10 @@
 import Foundation
 import MullvadSettings
 import MullvadTypes
+import Services
 import UIKit.UIColor
 import UIKit.UIFont
+import ViewModels
 
 final class NewDeviceNotificationProvider: NotificationProvider,
     InAppNotificationProvider, @unchecked Sendable

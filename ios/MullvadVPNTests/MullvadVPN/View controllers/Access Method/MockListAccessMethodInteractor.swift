@@ -12,6 +12,8 @@ import Combine
 import Foundation
 import MullvadTypes
 
+@testable import Services
+
 final class MockListAccessMethodInteractor: ListAccessMethodInteractorProtocol {
 
     private let itemsSubject = CurrentValueSubject<[ListAccessMethodItem], Never>([])

@@ -12,6 +12,8 @@ import Combine
 import MullvadSettings
 import MullvadTypes
 
+@testable import Services
+
 final class AccessMethodRepositoryMock: AccessMethodRepositoryProtocol, @unchecked Sendable {
 
     // MARK: - Properties

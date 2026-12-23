@@ -12,6 +12,8 @@ import Foundation
 import MullvadTypes
 import NetworkExtension
 
+@testable import Services
+
 actor TunnelStoreStub: TunnelStoreProtocol, Sendable {
     typealias TunnelType = TunnelStub
     let backgroundTaskProvider: any BackgroundTaskProviding

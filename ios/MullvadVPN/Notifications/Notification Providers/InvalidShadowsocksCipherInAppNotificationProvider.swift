@@ -10,6 +10,8 @@
 
 import MullvadTypes
 import UIKit
+import ViewModels
+import iOSViews
 
 final class InvalidShadowsocksCipherInAppNotificationProvider: NotificationProvider, InAppNotificationProvider,
     @unchecked Sendable

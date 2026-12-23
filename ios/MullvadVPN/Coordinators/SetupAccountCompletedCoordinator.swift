@@ -11,6 +11,7 @@
 import Foundation
 import Routing
 import UIKit
+import iOSViews
 
 class SetupAccountCompletedCoordinator: Coordinator, Presenting {
     private let navigationController: RootContainerViewController

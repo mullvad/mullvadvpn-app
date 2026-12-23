@@ -16,6 +16,7 @@ import XCTest
 @testable import MullvadRustRuntime
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import Services
 
 final class OutgoingConnectionProxyTests: XCTestCase {
     func testSuccessGettingIPV4() async throws {

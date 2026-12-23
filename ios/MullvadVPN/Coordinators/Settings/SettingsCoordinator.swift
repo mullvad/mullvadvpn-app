@@ -8,13 +8,17 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadLogging
 import MullvadREST
 import MullvadSettings
 import Operations
 import Routing
+import Services
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 /// Top-level settings coordinator.
 final class SettingsCoordinator: Coordinator, Presentable, Presenting, UINavigationControllerDelegate, Sendable {

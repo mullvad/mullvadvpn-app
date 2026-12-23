@@ -11,6 +11,8 @@
 import MullvadSettings
 import Routing
 import SwiftUI
+import ViewModels
+import iOSViews
 
 class MultihopSettingsCoordinator: Coordinator, SettingsChildCoordinator, Presentable, Presenting {
     private let navigationController: UINavigationController

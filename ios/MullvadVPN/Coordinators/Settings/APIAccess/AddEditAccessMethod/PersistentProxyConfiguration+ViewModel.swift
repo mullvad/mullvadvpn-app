@@ -9,7 +9,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import Interactors
 import MullvadTypes
+import Services
+import ViewModels
+import iOSViews
 
 extension PersistentProxyConfiguration {
     /// View model for socks configuration.

@@ -8,11 +8,15 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadREST
 import MullvadSettings
 import Routing
+import Services
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 @MainActor
 final class SettingsViewControllerFactory {

@@ -10,6 +10,8 @@
 
 import Testing
 
+@testable import ViewModels
+
 struct CustomListSelectableLocationNodeTests {
 
     @Test func testAllNodesAreUnselected() async throws {

@@ -12,7 +12,10 @@ import MullvadREST
 import MullvadSettings
 import MullvadTypes
 import PacketTunnelCore
+import Services
 import UIKit
+import ViewModels
+import iOSViews
 
 final class SettingsMigrationInAppNotificationProvider: NotificationProvider, InAppNotificationProvider,
     @unchecked Sendable

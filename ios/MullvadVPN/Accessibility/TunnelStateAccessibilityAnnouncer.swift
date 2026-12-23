@@ -9,6 +9,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import Services
 import UIKit
 
 /// Posts VoiceOver announcements when the tunnel state changes so that

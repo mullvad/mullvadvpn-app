@@ -8,8 +8,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadTypes
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 protocol AccessMethodTypeViewModelProtocol {
     var current: AccessMethodKind { get }

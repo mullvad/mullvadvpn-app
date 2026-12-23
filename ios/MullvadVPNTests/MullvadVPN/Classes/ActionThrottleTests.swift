@@ -10,6 +10,8 @@
 
 import Testing
 
+@testable import ViewModels
+
 fileprivate actor TestCounter {
     var count: Int = 0
 

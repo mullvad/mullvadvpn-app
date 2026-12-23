@@ -10,6 +10,8 @@
 
 import MullvadTypes
 
+@testable import Services
+
 extension PersistentAccessMethod {
     static func makePersistentAccessMethod() -> PersistentAccessMethod {
         PersistentAccessMethod(

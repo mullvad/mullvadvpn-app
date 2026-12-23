@@ -11,7 +11,9 @@
 import Foundation
 import MullvadTypes
 import PacketTunnelCore
+import Services
 import UIKit
+import ViewModels
 
 final class TunnelStatusNotificationProvider: NotificationProvider, InAppNotificationProvider, @unchecked Sendable {
     enum ActionIdentifier: String {

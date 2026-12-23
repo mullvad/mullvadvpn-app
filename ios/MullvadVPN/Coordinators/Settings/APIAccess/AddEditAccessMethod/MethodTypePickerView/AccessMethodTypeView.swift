@@ -8,8 +8,12 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadTypes
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 struct AccessMethodTypeView: View {
     @State private var viewModel: any AccessMethodTypeViewModelProtocol

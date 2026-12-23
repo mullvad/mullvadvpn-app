@@ -12,6 +12,8 @@ import Combine
 import MullvadTypes
 import Testing
 
+@testable import Services
+
 @MainActor
 @Suite("ConfigureApiAccessMethodViewModel Tests")
 struct ConfigureApiAccessMethodViewModelTests {

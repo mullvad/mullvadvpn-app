@@ -13,6 +13,8 @@ import MullvadMockData
 import MullvadSettings
 import MullvadTypes
 
+@testable import Services
+
 final class MockAccessMethodRepository: AccessMethodRepositoryProtocol, @unchecked Sendable {
     private let stub: AccessMethodRepositoryStub
 

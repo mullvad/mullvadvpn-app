@@ -9,8 +9,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Combine
+import Interactors
 import MullvadSettings
 import MullvadTypes
+import Services
+import ViewModels
+import iOSViews
 
 /// A concrete implementation of an API access list interactor.
 struct ListAccessMethodInteractor: ListAccessMethodInteractorProtocol {

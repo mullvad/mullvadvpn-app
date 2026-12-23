@@ -10,6 +10,8 @@
 import Routing
 import SwiftUI
 import UIKit
+import ViewModels
+import iOSViews
 
 final class NotificationPromptCoordinator: Coordinator, Presentable {
     let navigationController: UINavigationController

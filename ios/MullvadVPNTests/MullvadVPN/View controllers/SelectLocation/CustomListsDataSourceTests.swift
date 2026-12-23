@@ -13,6 +13,7 @@ import XCTest
 
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import ViewModels
 
 class CustomListsDataSourceTests: XCTestCase {
     var allLocationNodes = [LocationNode]()

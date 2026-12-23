@@ -9,10 +9,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Foundation
+import Interactors
 import MullvadLogging
 import MullvadSettings
 import MullvadTypes
+import Services
 import SwiftUI
+import ViewModels
+import iOSViews
 
 @MainActor
 protocol AccessMethodViewModelFactoryProtocol {

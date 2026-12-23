@@ -10,6 +10,8 @@
 
 import Testing
 
+@testable import Services
+
 struct RedactionPolicyTests {
     let legacyLogRedaction = RedactionPolicy()
 

@@ -19,8 +19,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Combine
+import Interactors
 import MullvadSettings
 import MullvadTypes
+import Services
+import ViewModels
+import iOSViews
 
 enum EditAccessMethodError: Error {
     case notFound

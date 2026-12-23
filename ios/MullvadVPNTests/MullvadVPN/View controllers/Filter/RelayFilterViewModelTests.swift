@@ -13,6 +13,7 @@ import Testing
 @testable import MullvadREST
 @testable import MullvadSettings
 @testable import MullvadTypes
+@testable import ViewModels
 
 struct RelayFilterViewModelTests {
     @Test(

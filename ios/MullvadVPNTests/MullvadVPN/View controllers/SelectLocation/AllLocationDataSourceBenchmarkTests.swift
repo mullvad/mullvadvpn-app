@@ -14,6 +14,7 @@ import MullvadTypes
 import XCTest
 
 @testable import MullvadSettings
+@testable import ViewModels
 
 final class AllLocationDataSourceBenchmarkTests: XCTestCase {
     private var prebundledResponse: REST.ServerRelaysResponse!

@@ -12,6 +12,7 @@ import MullvadRustRuntime
 import XCTest
 
 @testable import MullvadLogging
+@testable import Services
 
 final class ConsolidatedApplicationLogTests: XCTestCase, @unchecked Sendable {
     nonisolated(unsafe) var consolidatedLog: ConsolidatedApplicationLog!

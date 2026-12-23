@@ -12,6 +12,7 @@ import Combine
 import MullvadLogging
 import MullvadSettings
 import NetworkExtension
+import Services
 import UIKit
 
 #if NEVER_IN_PRODUCTION

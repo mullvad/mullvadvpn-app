@@ -10,6 +10,7 @@
 
 import MullvadLogging
 import UIKit
+import iOSViews
 
 class InAppLogView: UIView {
     private let minPanelHeight: CGFloat = 120

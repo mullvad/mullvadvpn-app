@@ -10,7 +10,10 @@
 
 import MullvadSettings
 import MullvadTypes
+import PacketTunnelCore
 import XCTest
+
+@testable import Services
 
 final class WgKeyRotationTests: XCTestCase {
     func testKeyRotationLifecycle() {

@@ -9,13 +9,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import Combine
+import Interactors
 import MullvadLogging
 import MullvadREST
 import MullvadRustRuntime
 import MullvadSettings
 import MullvadTypes
 import Routing
+import Services
 import UIKit
+import ViewModels
+import iOSViews
 
 /**
  Application coordinator managing split view and two navigation contexts.

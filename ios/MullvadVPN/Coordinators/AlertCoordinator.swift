@@ -11,6 +11,7 @@
 import MullvadLogging
 import Routing
 import UIKit
+import iOSViews
 
 final class AlertCoordinator: Coordinator, Presentable {
     private var alertController: AlertViewController?

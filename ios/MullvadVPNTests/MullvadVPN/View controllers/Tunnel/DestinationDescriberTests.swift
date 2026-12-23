@@ -15,6 +15,7 @@ import XCTest
 
 @testable import MullvadREST
 @testable import MullvadSettings
+@testable import ViewModels
 
 final class DestinationDescriberTests: XCTestCase {
     let store = InMemorySettingsStore<SettingNotFound>()

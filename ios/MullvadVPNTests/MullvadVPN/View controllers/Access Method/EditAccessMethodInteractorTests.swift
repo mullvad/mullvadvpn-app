@@ -14,6 +14,8 @@ import MullvadSettings
 import MullvadTypes
 import Testing
 
+@testable import Services
+
 @Suite("EditAccessMethodInteractor Tests")
 struct EditAccessMethodInteractorTests {
     private func makeSUT(

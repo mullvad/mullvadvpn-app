@@ -8,12 +8,16 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
+import Interactors
 import MullvadLogging
 import MullvadREST
 import MullvadSettings
 import MullvadTypes
 import Operations
+import Services
 import UIKit
+import ViewModels
+import iOSViews
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate, @preconcurrency SettingsMigrationUIHandler {
     private let logger = Logger(label: "SceneDelegate")
