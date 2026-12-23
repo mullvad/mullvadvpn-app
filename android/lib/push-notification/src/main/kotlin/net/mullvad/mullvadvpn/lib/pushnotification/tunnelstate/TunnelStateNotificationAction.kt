@@ -108,8 +108,8 @@ internal fun NotificationAction.Tunnel.toCompatAction(context: Context): Notific
 fun NotificationAction.Tunnel.titleResource() =
     when (this) {
         NotificationAction.Tunnel.Cancel -> R.string.cancel
-        NotificationAction.Tunnel.Connect,
-        is NotificationAction.Tunnel.RequestVpnProfile -> R.string.connect
+        NotificationAction.Tunnel.Connect -> R.string.connect
+        is NotificationAction.Tunnel.RequestVpnProfile -> R.string.request_permission
         NotificationAction.Tunnel.Reconnect -> R.string.reconnect
         NotificationAction.Tunnel.Disconnect -> R.string.disconnect
         NotificationAction.Tunnel.Dismiss -> R.string.dismiss

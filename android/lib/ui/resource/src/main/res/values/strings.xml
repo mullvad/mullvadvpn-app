@@ -541,6 +541,7 @@
     <string name="rented_only">Rented only</string>
     <string name="report_a_problem">Report a problem</string>
     <string name="report_problem_message_is_empty">Please enter a message</string>
+    <string name="request_permission">Request permission</string>
     <string name="reset_to_default_button">Reset to default</string>
     <string name="retry">Retry</string>
     <string name="save">Save</string>
