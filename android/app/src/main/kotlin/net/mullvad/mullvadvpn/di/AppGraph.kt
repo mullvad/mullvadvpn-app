@@ -170,7 +170,6 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     @Provides
     @SingleIn(AppScope::class)
     fun provideTunnelStateNotificationProvider(
-        context: Context,
         connectionProxy: ConnectionProxy,
         deviceRepository: DeviceRepository,
         preferences: UserPreferencesRepository,
@@ -178,7 +177,6 @@ interface AppGraph : MetroAppComponentProviders, CloseableGraph {
     ): TunnelStateNotificationProvider =
         TunnelStateNotificationProvider(
             channelId = NotificationChannel.TunnelUpdates.id,
-            context = context,
             connectionProxy = connectionProxy,
             deviceRepository = deviceRepository,
             preferences = preferences,
