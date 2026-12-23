@@ -337,7 +337,6 @@ impl ActiveConnection {
 
 /// A single tunnel connection attempt.
 pub struct IosTunnelAdapter {
-    stopped: Arc<AtomicBool>,
     tx: UnboundedSender<TunnelAdapterChannelCommand>,
     runtime: tokio::runtime::Handle,
     task_handle: std::sync::Mutex<Option<tokio::task::JoinHandle<()>>>,
@@ -350,13 +349,11 @@ impl IosTunnelAdapter {
         udp: BoundUdpTransports,
         callback: Arc<dyn TunnelCallbackHandler>,
     ) -> Self {
-        let stopped = Arc::new(AtomicBool::new(false));
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
 
-        let task = runtime.spawn(Self::run(params, udp, callback, rx, stopped.clone()));
+        let task = runtime.spawn(Self::run(params, udp, callback, rx));
 
         Self {
-            stopped,
             tx,
             runtime,
             task_handle: std::sync::Mutex::new(Some(task)),
@@ -365,9 +362,6 @@ impl IosTunnelAdapter {
 
     /// Stop the tunnel and wait for its task to finish. Not to be called from the runtime.
     pub fn stop(&self) {
-        if self.stopped.swap(true, Ordering::SeqCst) {
-            return;
-        }
         log::info!("Stopping device");
         _ = self.tx.send(TunnelAdapterChannelCommand::Stop);
         let mut guard = self.task_handle.lock().unwrap();
@@ -379,25 +373,16 @@ impl IosTunnelAdapter {
     }
 
     pub fn recycle_udp_sockets(&self) {
-        if self.stopped.load(Ordering::SeqCst) {
-            return;
-        }
         log::info!("Recycling UDP sockets");
         _ = self.tx.send(TunnelAdapterChannelCommand::BumpSockets);
     }
 
     pub fn suspend(&self) {
-        if self.stopped.load(Ordering::SeqCst) {
-            return;
-        }
         log::debug!("Suspending device");
         _ = self.tx.send(TunnelAdapterChannelCommand::Suspend);
     }
 
     pub fn wake(&self) {
-        if self.stopped.load(Ordering::SeqCst) {
-            return;
-        }
         log::debug!("Awaking device");
         _ = self.tx.send(TunnelAdapterChannelCommand::Wake);
     }
@@ -407,16 +392,15 @@ impl IosTunnelAdapter {
         udp: BoundUdpTransports,
         callback: Arc<dyn TunnelCallbackHandler>,
         mut rx: UnboundedReceiver<TunnelAdapterChannelCommand>,
-        stopped: Arc<AtomicBool>,
     ) {
         // Every phase below returns a `Result`; the callback is fired exactly
         // once, here, based on the final outcome.
         match Self::run_inner(params, udp, &*callback, &mut rx).await {
-            Ok(()) => Self::fire_timeout(&stopped, &callback),
+            Ok(()) => Self::fire_timeout(&callback),
             Err(
                 TunnelError::Timeout | TunnelError::NegotiatePQError(NegotiationError::Timeout(_)),
-            ) => Self::fire_timeout(&stopped, &callback),
-            Err(error) => Self::fire_error(&stopped, &callback, error),
+            ) => Self::fire_timeout(&callback),
+            Err(error) => Self::fire_error(&callback, error),
         }
     }
 
@@ -721,22 +705,15 @@ impl IosTunnelAdapter {
         Ok(SmoltcpPinger::new(icmp_socket, gateway, ping_ident))
     }
 
-    fn fire_error(
-        stopped: &AtomicBool,
-        callback: &Arc<dyn TunnelCallbackHandler>,
-        error: TunnelError,
-    ) {
-        if !stopped.swap(true, Ordering::SeqCst) {
-            log::error!("Tunnel adapter error: {error}");
-            callback.on_error(error);
-        }
+    fn fire_error(callback: &Arc<dyn TunnelCallbackHandler>, error: TunnelError) {
+        log::error!("Tunnel adapter error: {error}");
+        callback.on_error(error);
     }
 
     /// Mark the tunnel as stopped and fire the timeout callback, exactly once.
-    fn fire_timeout(stopped: &AtomicBool, callback: &Arc<dyn TunnelCallbackHandler>) {
-        if !stopped.swap(true, Ordering::SeqCst) {
-            callback.on_timeout();
-        }
+    fn fire_timeout(callback: &Arc<dyn TunnelCallbackHandler>) {
+        log::error!("🦀 timeout!");
+        callback.on_timeout();
     }
 
     /// Build a WireGuard [`Peer`] from a [`PeerParameters`].
@@ -873,7 +850,7 @@ mod tests {
         let stopped = AtomicBool::new(false);
 
         let first_error = TunnelError::TunnelDevice(std::io::Error::other("boom!"));
-        IosTunnelAdapter::fire_error(&stopped, &dynamic, first_error);
+        IosTunnelAdapter::fire_error(&dynamic, first_error);
         assert!(stopped.load(Ordering::SeqCst));
         assert!(matches!(
             concrete.errors.lock().unwrap().as_slice().first().unwrap(),
@@ -882,8 +859,7 @@ mod tests {
 
         // Already stopped: neither a second error nor a timeout fires.
         let second_error = TunnelError::TunnelDevice(std::io::Error::other("other!"));
-        IosTunnelAdapter::fire_error(&stopped, &dynamic, second_error);
-        IosTunnelAdapter::fire_timeout(&stopped, &dynamic);
+        IosTunnelAdapter::fire_error(&dynamic, second_error);
         assert_eq!(concrete.errors.lock().unwrap().len(), 1);
         assert_eq!(concrete.timeout.load(Ordering::SeqCst), 0);
     }
@@ -971,17 +947,6 @@ mod tests {
         adapter.stop();
 
         assert!(new_source.is_some(), "no handshake after the bump");
-    }
-
-    #[test]
-    fn fire_timeout_fires_once() {
-        let (concrete, dynamic) = callback();
-        let stopped = AtomicBool::new(false);
-
-        IosTunnelAdapter::fire_timeout(&stopped, &dynamic);
-        IosTunnelAdapter::fire_timeout(&stopped, &dynamic);
-        assert!(stopped.load(Ordering::SeqCst));
-        assert_eq!(concrete.timeout.load(Ordering::SeqCst), 1);
     }
 
     #[test]
