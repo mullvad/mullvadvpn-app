@@ -22,13 +22,11 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     private let logger = Logger(label: "RustGotaTunAdapter")
     private var tunnel: GotaTunTunnel?
 
-    func startTunnel(config: PacketTunnelCore.GotaTunConfig, callbackHandler: GotaTunCallbackHandler) throws {
-        let ffiConfig = Self.makeFfiConfig(config)
+    func startTunnel(config: GotaTunConfig, callbackHandler: GotaTunCallbackHandler) throws {
 
         do {
             tunnel = try GotaTunTunnel.start(
-                tunFd: config.tunnelFd,
-                config: ffiConfig,
+                config: config,
                 callback: CallbackProxy(callbackHandler)
             )
         } catch let error as GotaTunFfiError {
@@ -58,53 +56,6 @@ final class RustGotaTunAdapter: GotaTunAdapterProtocol, @unchecked Sendable {
     deinit {
         stopTunnel()
     }
-
-    // MARK: - Mapping
-
-    /// Build the UniFFI config from the domain config.
-    private static func makeFfiConfig(_ config: PacketTunnelCore.GotaTunConfig) -> MullvadRustRuntime.GotaTunConfig {
-        let exitPeer = GotaTunPeer(
-            publicKey: config.exitPeerPublicKey,
-            endpoint: config.exitPeerEndpoint
-        )
-
-        let entryPeer: GotaTunPeer? = {
-            guard let key = config.entryPeerPublicKey, let endpoint = config.entryPeerEndpoint
-            else { return nil }
-            return GotaTunPeer(publicKey: key, endpoint: endpoint)
-        }()
-
-        return MullvadRustRuntime.GotaTunConfig(
-            privateKey: config.privateKey,
-            ipv4Address: "\(config.ipv4Address)",
-            ipv6Address: "\(config.ipv6Address)",
-            mtu: config.mtu,
-            exitPeer: exitPeer,
-            entryPeer: entryPeer,
-            ipv4Gateway: config.ipv4Gateway,
-            establishTimeoutSecs: config.establishTimeout,
-            enablePq: config.isPostQuantum,
-            enableDaita: config.isDaitaEnabled,
-            obfuscation: makeObfuscation(config)
-        )
-    }
-
-    private static func makeObfuscation(_ config: PacketTunnelCore.GotaTunConfig) -> GotaTunObfuscation {
-        switch config.obfuscationMethod {
-        case .off:
-            return .off
-        case .udpOverTcp:
-            return .udpOverTcp
-        case .shadowsocks:
-            return .shadowsocks
-        case let .quic(hostname, token):
-            return .quic(hostname: hostname, token: token)
-        case .lwo:
-            // LWO obfuscates the handshake with the ingress relay's key.
-            let ingressPeerKey = config.entryPeerPublicKey ?? config.exitPeerPublicKey
-            return .lwo(serverPublicKey: ingressPeerKey)
-        }
-    }
 }
 
 private final class CallbackProxy: GotaTunCallback {
@@ -112,6 +63,10 @@ private final class CallbackProxy: GotaTunCallback {
 
     init(_ handler: GotaTunCallbackHandler) {
         self.handler = handler
+    }
+
+    func onTransportSelected(transport: GotaTunTransport) {
+        handler.onTransportSelected(transport)
     }
 
     func onConnected() {

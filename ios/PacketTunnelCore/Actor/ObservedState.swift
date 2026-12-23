@@ -38,12 +38,13 @@ public struct ObservedConnectionState: Equatable, Codable, Sendable {
     public var lastKeyRotation: Date?
     public let isPostQuantum: Bool
     public let isDaitaEnabled: Bool
+    public var endpoint: AnyIPEndpoint?
 
     /// The obfuscation method the tunnel actually connected with.
     ///
     /// When the obfuscation setting is `.automatic` this is the method the relay selector
     /// resolved for this particular connection attempt, not the setting itself.
-    public let obfuscationMethod: ObfuscationMethod
+    public var obfuscationMethod: ObfuscationMethod
 
     public var isNetworkReachable: Bool {
         networkReachability != .unreachable
@@ -59,7 +60,8 @@ public struct ObservedConnectionState: Equatable, Codable, Sendable {
         lastKeyRotation: Date? = nil,
         isPostQuantum: Bool,
         isDaitaEnabled: Bool,
-        obfuscationMethod: ObfuscationMethod
+        obfuscationMethod: ObfuscationMethod,
+        endpoint: AnyIPEndpoint?
     ) {
         self.selectedRelays = selectedRelays
         self.relayConstraints = relayConstraints
@@ -71,6 +73,7 @@ public struct ObservedConnectionState: Equatable, Codable, Sendable {
         self.isPostQuantum = isPostQuantum
         self.isDaitaEnabled = isDaitaEnabled
         self.obfuscationMethod = obfuscationMethod
+        self.endpoint = endpoint
     }
 }
 
@@ -122,7 +125,8 @@ extension State.ConnectionData {
             lastKeyRotation: lastKeyRotation,
             isPostQuantum: isPostQuantum,
             isDaitaEnabled: isDaitaEnabled,
-            obfuscationMethod: connectedEndpoint.obfuscation
+            obfuscationMethod: connectedEndpoint.obfuscation,
+            endpoint: nil
         )
     }
 }
