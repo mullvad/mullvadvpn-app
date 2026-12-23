@@ -493,14 +493,8 @@ impl IosTunnelAdapter {
         //    or fall back to the static device peer(s).
         let (negotiation, selected) =
             Self::select_transport(&params, callback, async |transport| {
-                // Always do the negotiation when using multiple transports.
                 // The negotiation is used to drive the multiplexer for FWT, and thus a
                 // connection needs to be made for it to resolve.
-                //
-                // It is only done when not using DAITA/PQ/only one transport.
-                if !(params.enable_daita || params.enable_pq || params.transports.len() > 1) {
-                    return Ok(None);
-                }
                 let mut negotiate_pq = pin!(Self::negotiate_pq(&params, transport));
                 loop {
                     tokio::select! {
@@ -517,7 +511,9 @@ impl IosTunnelAdapter {
             })
             .await?;
 
-        let negotiated = negotiation?;
+        let Some(negotiated) = negotiation? else {
+            return Ok(None);
+        };
         let obfuscation = match &selected.config {
             Transport::Obfuscated(tunnel_obfuscation::Settings::Lwo(settings)) => {
                 RunningObfuscation::Lwo(settings.clone())
@@ -526,10 +522,7 @@ impl IosTunnelAdapter {
         };
 
         // 3. After PQ the WireGuard handshake uses the ephemeral ingress key, so point LWO at it.
-        let ingress_key = negotiated.as_ref().map_or_else(
-            || StaticSecret::from(params.private_key),
-            |negotiated| StaticSecret::from(negotiated.private_key.to_bytes()),
-        );
+        let ingress_key = StaticSecret::from(negotiated.private_key.to_bytes());
         let ingress_public_key =
             PublicKey::from(gotatun::x25519::PublicKey::from(&ingress_key).to_bytes());
         let obfuscation = ObfuscatingTransports::new(
@@ -546,7 +539,7 @@ impl IosTunnelAdapter {
         let devices = Self::build_devices(
             &params,
             &obfuscation,
-            negotiated.as_ref(),
+            Some(&negotiated),
             ingress_key,
             mux_recv,
             mux_send,
