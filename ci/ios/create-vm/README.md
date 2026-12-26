@@ -3,7 +3,7 @@ This guide assumes you are running on macOS.
 ## Prerequisites
 In order to create VMs on the fly, we decided to use [tart](https://tart.run/) and [packer](https://developer.hashicorp.com/packer).
 
-The various scripts that run in the VM are written in bash with the help of [shellcheck](shellcheck.net).
+The various scripts that run in the VM are written in bash with the help of [shellcheck](https://www.shellcheck.net/).
 
 ## VM requirements
 - You will need at least 60GB of available space on your VM host
