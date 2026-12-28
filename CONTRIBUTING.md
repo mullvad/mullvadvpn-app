@@ -17,15 +17,17 @@ regarding your account, and problems with the Mullvad VPN infrastructure or serv
 ## Submitting changes
 
 If you would like to contribute to the development of the Mullvad VPN app, please carefully read the
-following sections first and then feel free to submit a pull request on GitHub.
+following sections first. While we appreciate your interest in helping us to improve Mullvad VPN,
+please understand that whether we merge a contribution is fully at our discretion. Anything we merge
+is ours to maintain long-term, and a change that does not fit our other work can slow it down or
+limit what we can build in the future. We also have internal planned work that takes priority.
 
-While we appreciate your interest in helping us to improve Mullvad VPN, please understand that
-choosing which submitted changes to merge is fully at our discretion, based upon our development
-plans for the app. Before implementing new features, refactoring or making major changes, consider
-existing [discussions](https://github.com/mullvad/mullvadvpn-app/discussions) or creating a
-[new one](https://github.com/mullvad/mullvadvpn-app/discussions/new?category=feature-requests-ideas).
-If you are fixing a bug, feel free to comment on the relevant existing issue or create a [bug report](https://github.com/mullvad/mullvadvpn-app/issues/new/choose)
-before you start.
+Before implementing new features, refactoring or making major changes, consider existing
+[discussions](https://github.com/mullvad/mullvadvpn-app/discussions) or create a [new one](https://github.com/mullvad/mullvadvpn-app/discussions/new?category=feature-requests-ideas).
+Seek approval there before starting any larger changes, such as new features, as these are unlikely
+to be merged otherwise. If you are fixing a bug, feel free to comment on the relevant existing
+issue or create a [bug report](https://github.com/mullvad/mullvadvpn-app/issues/new/choose) before
+you start.
 
 ### AI-assisted contributions
 
