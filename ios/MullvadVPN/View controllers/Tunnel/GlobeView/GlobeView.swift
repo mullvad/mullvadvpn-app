@@ -34,7 +34,7 @@ enum GlobeTarget: Equatable {
     /// The view tries to fit the lat and long span into the viewport
     case region(
         center: GeoPoint,
-        minLatitudeSpan: Double = 30,
+        minLatitudeSpan: Double = 2,
         minLongitudeSpan: Double = 0
     )
 }
@@ -48,6 +48,8 @@ struct GlobeView: View {
     @State var pinContainer: Entity? = nil
     @State private var viewSize: CGSize? = nil
     @Environment(\.accessibilityReduceMotion) var reduceMotion
+
+    private let fov: Float = 90
     var body: some View {
         RealityView { content in
             do {
@@ -68,7 +70,7 @@ struct GlobeView: View {
                     PerspectiveCameraComponent(
                         near: 0.01,
                         far: 100,
-                        fieldOfViewInDegrees: 45
+                        fieldOfViewInDegrees: fov
                     )
                 )
 
@@ -121,14 +123,16 @@ struct GlobeView: View {
             let gothenburgCoordinates = GeoPoint(latitude: 57.70716, longitude: 11.96679)
             fitResult = fit(
                 center: gothenburgCoordinates,
-                minLatitudeSpan: 80,
+                minLatitudeSpan: 40,
                 minLongitudeSpan: 0,
-                viewSize: viewSize
+                viewSize: viewSize,
+                fov: fov
             )
         case .points(let points):
             fitResult = fit(
                 points: points,
-                viewSize: viewSize
+                viewSize: viewSize,
+                fov: fov
             )
 
         case .region(
@@ -140,13 +144,14 @@ struct GlobeView: View {
                 center: center,
                 minLatitudeSpan: minLatitudeSpan,
                 minLongitudeSpan: minLongitudeSpan,
-                viewSize: viewSize
+                viewSize: viewSize,
+                fov: fov
             )
         }
 
         var newGlobetransform = globe.transform
         newGlobetransform.rotation = fitResult.rotation
-        let oldGlobeAngle = globe.transform.rotation.angle
+        let oldGlobeAngle = globe.transform.rotation
         var newCameraTransform = camera.transform
         newCameraTransform.translation = [0, 0, fitResult.cameraDistance]
 
@@ -159,13 +164,24 @@ struct GlobeView: View {
                 Entity.animate(.easeInOut(duration: animationDuration)) {
                     globe.transform = newGlobetransform
                 }
-                let normTravelAngle =
-                    abs(
-                        oldGlobeAngle - fitResult.rotation.angle
-                    ) / Float.pi
+
+                /// 0 = same place facing the viewer, 1 = opposite side of the globe
+                func normalizedDistance(
+                    _ q1: simd_quatf, _ q2: simd_quatf
+                ) -> Float {
+                    let p1 = q1.conjugate.act(camera.position)
+                    let p2 = q2.conjugate.act(camera.position)
+                    return atan2(simd_length(simd_cross(p1, p2)), simd_dot(p1, p2)) / .pi
+                }
+
+                let travelDistance = normalizedDistance(
+                    oldGlobeAngle,
+                    fitResult.rotation
+                )
+
                 // only zoom out and in if zoom out level is further away than current distance
                 let currentCameraDistance = camera.transform.translation.z
-                let zoomOutCameraDistance = fitResult.cameraDistance * (1 + normTravelAngle * 2)
+                let zoomOutCameraDistance = fitResult.cameraDistance * (1 + travelDistance)
                 if currentCameraDistance < zoomOutCameraDistance {
                     Entity.animate(.easeInOut(duration: animationDuration / 2)) {
                         camera.position = [
@@ -226,8 +242,8 @@ struct GlobeView: View {
         globeTarget =
             .region(
                 center: .init(latitude: .random(in: -90...90), longitude: .random(in: -90...90)),
-                minLatitudeSpan: 5,
-                minLongitudeSpan: 5
+                minLatitudeSpan: 2,
+                minLongitudeSpan: 0
             )
     }
     Button("Add random location") {
@@ -247,7 +263,7 @@ struct GlobeView: View {
             .points(
                 [
                     .init(latitude: 51, longitude: 11),
-                    .init(latitude: 35, longitude: 11),
+                    .init(latitude: 35, longitude: -11),
                 ]
             )
     }

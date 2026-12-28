@@ -28,7 +28,7 @@ struct GlobeViewContainer: View {
                 .frame(width: geo.size.width, height: globeViewHeight)
                 .offset(y: min(offset, 0) * height)
                 .clipped()
-                .background(Color.mullvadDarkBackground.ignoresSafeArea())
+                .background(Color.mullvadBackground.ignoresSafeArea())
         }
     }
 }

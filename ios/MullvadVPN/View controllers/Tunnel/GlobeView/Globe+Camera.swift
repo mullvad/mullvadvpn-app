@@ -25,6 +25,7 @@ extension GlobeView {
         minLatitudeSpan: Double,
         minLongitudeSpan: Double,
         viewSize: CGSize,
+        fov: Float
     ) -> GlobeFit {
         let halfLat = minLatitudeSpan / 2
         let halfLon = minLongitudeSpan / 2
@@ -68,7 +69,7 @@ extension GlobeView {
             points: points,
             viewSize: viewSize,
             globeRadius: 1,
-            verticalFOVDegrees: 45,
+            verticalFOVDegrees: fov,
             minimumDistance: minimumCameraDistance,
             maximumDistance: maximumCameraDistance
         )
@@ -85,6 +86,7 @@ extension GlobeView {
     func fit(
         points: [GeoPoint],
         viewSize: CGSize,
+        fov: Float
     ) -> GlobeFit {
         guard let centerVector = sphericalCenter(of: points) else {
             return GlobeFit(
@@ -97,17 +99,12 @@ extension GlobeView {
             from: centerVector
         )
 
-        let radius = angularRadius(
-            center: centerVector,
-            points: points
-        )
-
         let distance = cameraDistanceThatFits(
             center: centerVector,
             points: points,
             viewSize: viewSize,
             globeRadius: 1,
-            verticalFOVDegrees: 45,
+            verticalFOVDegrees: fov,
             minimumDistance: minimumCameraDistance,
             maximumDistance: maximumCameraDistance
         )
