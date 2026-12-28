@@ -420,25 +420,6 @@ actor TunnelManager {
 
             await tunnel.setConfiguration(configuration)
             try? await tunnel.saveToPreferences()
-            if _tunnelStatus.state.isSecured {
-                stopTunnel(isOnDemandEnabled: true) { _ in
-                    Task {
-                        let tunnelStatus = await tunnel.status
-                        if case .disconnected = tunnelStatus {
-                            self.startTunnel()
-                        }
-                        /// A real device will have the `PacketTunnel`  automatically restart
-                        /// on network activity due to the `connectOnDemand` option
-                        /// The simulator cannot do that, and the `StopTunnelOperation` is considered successful
-                        /// on the `disconnecting` state as well. Give it a hand by manually restarting here
-                        #if targetEnvironment(simulator)
-                            if case .disconnecting = tunnelStatus {
-                                self.startTunnel()
-                            }
-                        #endif
-                    }
-                }
-            }
         }
     }
 
@@ -1048,7 +1029,7 @@ actor TunnelManager {
                     actor.reconnectTunnel(selectNewRelay: false)
                 case .newRelayReconnect:
                     actor.reconnectTunnel(selectNewRelay: true)
-                case .hardReconnect:
+                case .applyConfigOnly:
                     actor.reapplyTunnelConfiguration()
                 }
             }

@@ -38,7 +38,7 @@ public struct TunnelSettingsStrategy: TunnelSettingsStrategyProtocol, Sendable {
     ) -> TunnelSettingsReconnectionStrategy {
         switch (oldSettings, newSettings) {
         case let (old, new) where old.includeAllNetworks != new.includeAllNetworks:
-            return .hardReconnect
+            return .applyConfigOnly
         case let (old, new) where old != new:
             return .newRelayReconnect
         default:
@@ -53,5 +53,5 @@ public struct TunnelSettingsStrategy: TunnelSettingsStrategyProtocol, Sendable {
 public enum TunnelSettingsReconnectionStrategy {
     case currentRelayReconnect
     case newRelayReconnect
-    case hardReconnect
+    case applyConfigOnly
 }
