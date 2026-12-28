@@ -412,14 +412,15 @@ actor TunnelManager {
     func reapplyTunnelConfiguration() {
         Task {
             guard let tunnel = _tunnel else { return }
-            if _tunnelStatus.state.isSecured {
-                let configuration = TunnelConfiguration(
-                    includeAllNetworks: _tunnelSettings.includeAllNetworks.includeAllNetworksIsEnabled,
-                    excludeLocalNetworks: _tunnelSettings.includeAllNetworks.localNetworkSharingIsEnabled
-                )
+            let configuration = TunnelConfiguration(
+                includeAllNetworks: _tunnelSettings.includeAllNetworks.includeAllNetworksIsEnabled,
+                excludeLocalNetworks: _tunnelSettings.includeAllNetworks.localNetworkSharingIsEnabled,
+                isOnDemandEnabled: await tunnel.isOnDemandEnabled
+            )
 
-                await tunnel.setConfiguration(configuration)
-                try? await tunnel.saveToPreferences()
+            await tunnel.setConfiguration(configuration)
+            try? await tunnel.saveToPreferences()
+            if _tunnelStatus.state.isSecured {
                 stopTunnel(isOnDemandEnabled: true) { _ in
                     Task {
                         let tunnelStatus = await tunnel.status
