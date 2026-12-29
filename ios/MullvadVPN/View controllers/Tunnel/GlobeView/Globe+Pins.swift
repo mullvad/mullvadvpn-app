@@ -50,38 +50,34 @@ extension GlobeView {
                     for: pin.geoPoint
                 )
             } else {
-                Task { @MainActor in
-                    guard
-                        let pinEntity = try? await makePinEntity(
-                            image: pin.image
-                        )
-                    else {
-                        return
-                    }
-                    if #available(iOS 26.0, *) {
-                        pinEntity.components.set(
-                            OpacityComponent(opacity: 0)
-                        )
-                    }
-                    pinEntity.name = name
-                    pinContainer.addChild(pinEntity)
-
-                    // Animate to fully visible
-                    if #available(iOS 26.0, *) {
-                        Entity.animate(.easeIn(duration: animationDuration)) {
-                            pinEntity.components[
-                                OpacityComponent.self
-                            ]?.opacity = 1.0
-                        }
-                    } else {
-                        // Fallback on earlier versions
-                    }
-
-                    updatePinPosition(
-                        pinEntity,
-                        for: pin.geoPoint
+                guard
+                    let pinEntity = try? makePinEntity(
+                        image: pin.image
+                    )
+                else {
+                    return
+                }
+                if #available(iOS 26.0, *) {
+                    pinEntity.components.set(
+                        OpacityComponent(opacity: 0)
                     )
                 }
+                pinEntity.name = name
+                pinContainer.addChild(pinEntity)
+
+                // Animate to full opacity
+                if #available(iOS 26.0, *) {
+                    Entity.animate(.easeIn(duration: animationDuration)) {
+                        pinEntity.components[
+                            OpacityComponent.self
+                        ]?.opacity = 1.0
+                    }
+                }
+
+                updatePinPosition(
+                    pinEntity,
+                    for: pin.geoPoint
+                )
             }
         }
     }
@@ -108,10 +104,11 @@ extension GlobeView {
         pin.scale = 1 / globe.scale
     }
 
-    func makePinEntity(
+    @MainActor
+    private func makePinEntity(
         image: Image,
-        size: CGFloat = 512
-    ) async throws -> ModelEntity {
+        size: CGFloat = 128
+    ) throws -> ModelEntity {
         let renderer = ImageRenderer(
             content:
                 image
@@ -127,7 +124,7 @@ extension GlobeView {
             throw PinError.renderFailed
         }
 
-        let texture = try await TextureResource(
+        let texture = try TextureResource(
             image: cgImage,
             options: .init(semantic: .color)
         )
@@ -139,8 +136,8 @@ extension GlobeView {
 
         return ModelEntity(
             mesh: .generatePlane(
-                width: 0.04,
-                height: 0.04
+                width: 0.02,
+                height: 0.02
             ),
             materials: [material]
         )

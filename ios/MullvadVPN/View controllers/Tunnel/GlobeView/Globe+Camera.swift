@@ -13,13 +13,14 @@ import simd
 
 extension GlobeView {
     private var minimumCameraDistance: Float { 1.2 }
-    private var maximumCameraDistance: Float { 5.0 }
+    private var maximumCameraDistance: Float { 5 }
 
     struct GlobeFit {
         let rotation: simd_quatf
         let cameraDistance: Float
     }
 
+    /// Fits the center coordinates with the given minimum latutude and longitude span into the view port.
     func fit(
         center: GeoPoint,
         minLatitudeSpan: Double,
@@ -83,6 +84,7 @@ extension GlobeView {
         )
     }
 
+    /// Tries to fit as many given points as possible into the view port.
     func fit(
         points: [GeoPoint],
         viewSize: CGSize,

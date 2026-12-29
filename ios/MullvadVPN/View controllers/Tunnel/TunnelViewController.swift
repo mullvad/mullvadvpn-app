@@ -29,9 +29,7 @@ class TunnelViewController: UIViewController, RootContainment {
     var shouldShowCancelTunnelAlert: (() -> Void)?
     var shouldShowSettingsForFeature: ((FeatureType) -> Void)?
 
-    var globeViewModel: GlobeViewModel {
-        globeViewHostingController.rootView.viewModel
-    }
+    private let globeViewModel: GlobeViewModel
 
     private let globeViewHostingController = UIHostingController(
         rootView: GlobeViewContainer(viewModel: .init(), offset: -1 / 2)
@@ -83,7 +81,7 @@ class TunnelViewController: UIViewController, RootContainment {
             connectionViewModel: connectionViewViewModel,
             indicatorsViewModel: indicatorsViewViewModel
         )
-
+        globeViewModel = globeViewHostingController.rootView.viewModel
         super.init(nibName: nil, bundle: nil)
     }
 

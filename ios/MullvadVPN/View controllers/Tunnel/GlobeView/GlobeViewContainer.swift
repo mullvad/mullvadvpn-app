@@ -37,6 +37,7 @@ struct GlobeViewContainer: View {
     @Previewable @State var viewModel = GlobeViewModel()
     ZStack {
         GlobeViewContainer(viewModel: viewModel, offset: -1 / 2)
+            .ignoresSafeArea()
         VStack {
             Spacer()
             MullvadButton(text: "Random position", style: .primary) {

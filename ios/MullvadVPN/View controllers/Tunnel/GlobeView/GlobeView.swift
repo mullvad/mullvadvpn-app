@@ -32,9 +32,12 @@ enum GlobeTarget: Equatable {
     /// The view tries to fit all points into the view port.
     case points([GeoPoint])
     /// The view tries to fit the lat and long span into the viewport
+    /// `minLongitudeSpan` is 0 by default since longitudes cover less distance the further away they
+    /// are from the equator. That leads to different zoom levels.
+    /// Better to only use `minLatitudeSpan` for zoom.
     case region(
         center: GeoPoint,
-        minLatitudeSpan: Double = 2,
+        minLatitudeSpan: Double,
         minLongitudeSpan: Double = 0
     )
 }
@@ -65,7 +68,7 @@ struct GlobeView: View {
 
                 // Camera
                 let camera = Entity()
-
+                camera.name = "camera"
                 camera.components.set(
                     PerspectiveCameraComponent(
                         near: 0.01,
@@ -270,13 +273,12 @@ struct GlobeView: View {
     Button("Clear") {
         globeTarget = .none
     }
+    Text("\(span)")
     Slider(value: $span, in: 0...180)
         .onChange(of: span) {
-            guard case let .region(center, latitudeSpan, longitudeSpan) = globeTarget else {
-                return
-            }
+            let gothenburgCoordinates = GeoPoint(latitude: 57.70716, longitude: 11.96679)
             globeTarget =
                 GlobeTarget
-                .region(center: center, minLatitudeSpan: span, minLongitudeSpan: span)
+                .region(center: gothenburgCoordinates, minLatitudeSpan: span, minLongitudeSpan: 0)
         }
 }

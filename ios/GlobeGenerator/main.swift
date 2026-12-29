@@ -134,7 +134,9 @@ struct GlobeData {
     }
 }
 
-// generate vertices along borders
+// Unlike in OpenGL, RealityKit or Metal can not draw lines with a thickness greater than 1px.
+// In order to render a thicker line for the borders a round mesh needs to be 
+// generated around the line from the data source.
 func makeSphereStripMesh(positions: [SIMD3<Float>],  // on the sphere, centered at origin
                          indices: [UInt32],          // line strip: i0, i1, i2, ...
                          halfWidth: Float,

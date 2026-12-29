@@ -48,7 +48,8 @@ class GlobeViewModel {
                     center: GeoPoint(
                         latitude: center.latitude,
                         longitude: center
-                            .longitude)
+                            .longitude),
+                    minLatitudeSpan: 20
                 )
         } else {
             globeTarget =
