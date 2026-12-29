@@ -33,7 +33,7 @@ struct ListCustomListsView: View {
                                     context: viewModel.multihopContext,
                                     onDidSave: viewModel.customListsChanged
                                 )
-                            )
+                            ).interactiveDismissDisabled()
                         )
                     },
                     leading: {

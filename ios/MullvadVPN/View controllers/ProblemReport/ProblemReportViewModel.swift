@@ -33,6 +33,9 @@ import SwiftUI
 
     var modalState: ModalState?
     var isEditingMessage: Bool = false
+    var hasBeenEdited: Bool {
+        !email.isEmpty || !message.isEmpty
+    }
     var logText: String?
     var showLogs: Binding<Bool>!
     var alert: MullvadAlert?

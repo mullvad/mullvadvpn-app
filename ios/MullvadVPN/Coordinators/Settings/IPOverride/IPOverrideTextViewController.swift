@@ -72,5 +72,6 @@ class IPOverrideTextViewController: UIViewController {
 extension IPOverrideTextViewController: UITextViewDelegate {
     func textViewDidChange(_ textView: UITextView) {
         importButton.isEnabled = !textView.text.isEmpty
+        isModalInPresentation = !textView.text.isEmpty
     }
 }

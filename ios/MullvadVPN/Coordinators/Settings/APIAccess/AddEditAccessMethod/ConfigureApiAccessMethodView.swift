@@ -118,6 +118,7 @@ struct ConfigureApiAccessMethodView: View {
                 }
             )
         }
+        .interactiveDismissDisabled(viewModel.hasChanges)
     }
 
     private var promptView: some View {
