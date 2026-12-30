@@ -28,7 +28,7 @@ struct CustomListRootView: View {
                         onDidSave: viewModel.customListsChanged
                     ),
                     isRootView: true
-                )
+                ).interactiveDismissDisabled()
             case .list:
                 ListCustomListsView(
                     viewModel: ListCustomListsViewModelImpl(
@@ -46,7 +46,7 @@ struct CustomListRootView: View {
                         onDidSave: viewModel.customListsChanged
                     ),
                     isRootView: true
-                )
+                ).interactiveDismissDisabled()
             }
         }
         .environment(\.dismissSheet, { dismiss() })

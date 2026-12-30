@@ -60,6 +60,7 @@ struct ProblemReportView: View {
         }
         .navigationTitle("Report a problem")
         .navigationBarTitleDisplayMode((viewModel.modalState == nil) ? .automatic : .inline)
+        .interactiveDismissDisabled(viewModel.hasBeenEdited)
     }
 
     var privacyPolicyLink: AttributedString {

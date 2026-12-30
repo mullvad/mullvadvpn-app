@@ -9,7 +9,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 import MullvadSettings
-import SwiftUI
 import UIKit
 
 class CustomDNSViewController: UITableViewController {
@@ -17,14 +16,16 @@ class CustomDNSViewController: UITableViewController {
     private var dataSource: CustomDNSDataSource?
     private let alertPresenter: AlertPresenter
     private let editButton = AppButton(style: .default)
+    private let setModal: ((Bool) -> Void)?
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
         .lightContent
     }
 
-    init(interactor: VPNSettingsInteractor, alertPresenter: AlertPresenter) {
+    init(interactor: VPNSettingsInteractor, alertPresenter: AlertPresenter, setModal: ((Bool) -> Void)? = nil) {
         self.interactor = interactor
         self.alertPresenter = alertPresenter
+        self.setModal = setModal
 
         super.init(style: .grouped)
     }
@@ -97,6 +98,7 @@ class CustomDNSViewController: UITableViewController {
 
         // Disable swipe to dismiss when editing
         isModalInPresentation = editing
+        setModal?(editing)
     }
 
     @objc private func didPressEditButton() {
@@ -140,20 +142,5 @@ extension CustomDNSViewController: @preconcurrency DNSSettingsDataSourceDelegate
                 markdownString: item.description,
                 options: MarkdownStylingOptions(font: .preferredFont(forTextStyle: .body))
             ))
-    }
-}
-
-struct DNSView: UIViewControllerRepresentable {
-    typealias UIViewControllerType = CustomDNSViewController
-
-    let settingsInteractor: VPNSettingsInteractor
-    let alertPresenter: AlertPresenter
-
-    func makeUIViewController(context: Context) -> CustomDNSViewController {
-        CustomDNSViewController(interactor: settingsInteractor, alertPresenter: alertPresenter)
-    }
-
-    func updateUIViewController(_ uiViewController: CustomDNSViewController, context: Context) {
-        // No-op
     }
 }
