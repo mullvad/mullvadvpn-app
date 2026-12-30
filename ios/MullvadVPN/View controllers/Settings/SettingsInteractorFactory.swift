@@ -14,7 +14,7 @@ import MullvadSettings
 
 final class SettingsInteractorFactory {
     private let apiProxy: APIQuerying
-    private let relayCacheTracker: RelayCacheTracker
+    private let relayCacheTracker: RelayCacheTrackerProtocol
     private let ipOverrideRepository: IPOverrideRepositoryProtocol
     private let redactor: LogRedacting?
 
@@ -23,7 +23,7 @@ final class SettingsInteractorFactory {
     init(
         tunnelManager: TunnelManager,
         apiProxy: APIQuerying,
-        relayCacheTracker: RelayCacheTracker,
+        relayCacheTracker: RelayCacheTrackerProtocol,
         ipOverrideRepository: IPOverrideRepositoryProtocol,
         redactor: LogRedacting? = nil
     ) {

@@ -25,7 +25,7 @@ final class SettingsCoordinator: Coordinator, Presentable, Presenting, UINavigat
     private let interactorFactory: SettingsInteractorFactory
     private let accessMethodRepository: AccessMethodRepositoryProtocol
     private let appPreferences: AppPreferencesDataSource
-    private let relaySelectorWrapper: RelaySelectorWrapper
+    private let relaySelectorWrapper: RelaySelectorProtocol
     private let breadcrumbsProvider: BreadcrumbsProvider
     private var viewControllerFactory: SettingsViewControllerFactory?
     private let problemReportViewModel: ProblemReportViewModel
@@ -77,9 +77,9 @@ final class SettingsCoordinator: Coordinator, Presentable, Presenting, UINavigat
         interactorFactory: SettingsInteractorFactory,
         accessMethodRepository: AccessMethodRepositoryProtocol,
         proxyConfigurationTester: ProxyConfigurationTesterProtocol,
-        ipOverrideRepository: IPOverrideRepository,
+        ipOverrideRepository: IPOverrideRepositoryProtocol,
         appPreferences: AppPreferencesDataSource,
-        relaySelectorWrapper: RelaySelectorWrapper,
+        relaySelectorWrapper: RelaySelectorProtocol,
         problemReportViewModel: ProblemReportViewModel,
         breadcrumbsProvider: BreadcrumbsProvider
     ) {

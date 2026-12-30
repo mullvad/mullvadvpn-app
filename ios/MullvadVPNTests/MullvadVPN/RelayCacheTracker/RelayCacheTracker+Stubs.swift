@@ -27,6 +27,14 @@ struct RelayCacheTrackerStub: RelayCacheTrackerProtocol {
         AnyCancellable()
     }
 
+    func updateRelays() async throws -> RelaysFetchResult {
+        .sameContent
+    }
+
+    func fetchRelays() async throws -> RelaysFetchResult {
+        .sameContent
+    }
+
     func getCachedRelays() throws -> CachedRelays {
         CachedRelays(relays: ServerRelaysResponseStubs.sampleRelays, updatedAt: Date())
     }

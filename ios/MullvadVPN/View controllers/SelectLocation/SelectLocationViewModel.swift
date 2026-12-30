@@ -1,4 +1,5 @@
 import Combine
+import DependencyContainer
 import MullvadREST
 import MullvadSettings
 import MullvadTypes
@@ -94,9 +95,9 @@ class SelectLocationViewModelImpl: SelectLocationViewModel {
     }
 
     init(
-        tunnelManager: TunnelManager,
-        relaySelector: RelaySelectorProtocol,
-        relayCacheTracker: RelayCacheTrackerProtocol,
+        tunnelManager: TunnelManager = Container.main.tunnelManager(),
+        relaySelector: RelaySelectorProtocol = Container.main.relaySelector(),
+        relayCacheTracker: RelayCacheTrackerProtocol = Container.main.relayCacheTracker(),
         customListRepository: CustomListRepositoryProtocol,
         recentConnectionsRepository: RecentConnectionsRepositoryProtocol,
         delegate: SelectLocationDelegate

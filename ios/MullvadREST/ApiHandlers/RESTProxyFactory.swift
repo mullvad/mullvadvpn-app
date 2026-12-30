@@ -11,7 +11,7 @@
 import Foundation
 import MullvadRustRuntime
 
-public protocol ProxyFactoryProtocol {
+public protocol ProxyFactoryProtocol: Sendable {
     var apiTransportProvider: APITransportProviderProtocol { get }
 
     func createAPIProxy() -> APIQuerying

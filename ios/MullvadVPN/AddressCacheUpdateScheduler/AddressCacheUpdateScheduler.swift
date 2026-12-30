@@ -47,10 +47,10 @@ final class AddressCacheUpdateScheduler: @unchecked Sendable {
     /// Lock used for synchronizing member access.
     private let nslock = NSLock()
 
-    private let apiContext: ApiContext
+    private let apiContext: ApiContextProtocol
 
     /// Designated initializer
-    init(backgroundTaskProvider: BackgroundTaskProviding, apiProxy: APIQuerying, apiContext: ApiContext) {
+    init(backgroundTaskProvider: BackgroundTaskProviding, apiProxy: APIQuerying, apiContext: ApiContextProtocol) {
         self.backgroundTaskProvider = backgroundTaskProvider
         self.apiProxy = apiProxy
         self.apiContext = apiContext

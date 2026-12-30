@@ -8,7 +8,7 @@
 //
 // SPDX-License-Identifier: GPL-3.0-only
 
-public protocol APITransportProviderProtocol {
+public protocol APITransportProviderProtocol: Sendable {
     func makeTransport() async -> APITransportProtocol
 }
 
@@ -26,9 +26,9 @@ public final class APITransportProvider: APITransportProviderProtocol, Sendable 
 
 extension REST {
     public struct AnyAPITransportProvider: APITransportProviderProtocol {
-        private let block: () async -> APITransportProtocol
+        private let block: @Sendable () async -> APITransportProtocol
 
-        public init(_ block: @escaping @Sendable () async -> APITransportProtocol) async {
+        public init(_ block: @escaping @Sendable () async -> APITransportProtocol) {
             self.block = block
         }
 

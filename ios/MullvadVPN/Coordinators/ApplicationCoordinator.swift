@@ -44,7 +44,7 @@ final class ApplicationCoordinator: Coordinator, Presenting, @preconcurrency Roo
 
     private let tunnelManager: TunnelManager
     private let storePaymentManager: StorePaymentManager
-    private let relayCacheTracker: RelayCacheTracker
+    private let relayCacheTracker: RelayCacheTrackerProtocol
 
     private let apiProxy: APIQuerying
     private let devicesProxy: DeviceHandling
@@ -54,13 +54,13 @@ final class ApplicationCoordinator: Coordinator, Presenting, @preconcurrency Roo
     private var appPreferences: AppPreferencesDataSource
     private var outgoingConnectionService: OutgoingConnectionServiceHandling
     private var accessMethodRepository: AccessMethodRepositoryProtocol
-    private let ipOverrideRepository: IPOverrideRepository
-    private let relaySelectorWrapper: RelaySelectorWrapper
+    private let ipOverrideRepository: IPOverrideRepositoryProtocol
+    private let relaySelectorWrapper: RelaySelectorProtocol
     private let breadcrumbsProvider: BreadcrumbsProvider
     private var breadcrumbsObserver: BreadcrumbsBlockObserver?
     private let settingsManager: SettingsManager
     private let logRedactor: LogRedacting?
-    private let migratedSettingsListener: MigratedSettingsListener
+    private let migratedSettingsListener: MigratedSettingsPropagation
     private let inAppLogObserver: InAppLogBlockObserver
 
     private var isPresentingAccountExpiryBanner = false
@@ -80,19 +80,19 @@ final class ApplicationCoordinator: Coordinator, Presenting, @preconcurrency Roo
     init(
         tunnelManager: TunnelManager,
         storePaymentManager: StorePaymentManager,
-        relayCacheTracker: RelayCacheTracker,
+        relayCacheTracker: RelayCacheTrackerProtocol,
         apiProxy: APIQuerying,
         devicesProxy: DeviceHandling,
         accountsProxy: RESTAccountHandling,
         outgoingConnectionService: OutgoingConnectionServiceHandling,
         appPreferences: AppPreferencesDataSource,
         accessMethodRepository: AccessMethodRepositoryProtocol,
-        ipOverrideRepository: IPOverrideRepository,
-        relaySelectorWrapper: RelaySelectorWrapper,
+        ipOverrideRepository: IPOverrideRepositoryProtocol,
+        relaySelectorWrapper: RelaySelectorProtocol,
         breadcrumbsProvider: BreadcrumbsProvider,
         settingsManager: SettingsManager,
         logRedactor: LogRedacting? = nil,
-        migratedSettingsListener: MigratedSettingsListener,
+        migratedSettingsListener: MigratedSettingsPropagation,
         inAppLogObserver: InAppLogBlockObserver
     ) {
         self.tunnelManager = tunnelManager

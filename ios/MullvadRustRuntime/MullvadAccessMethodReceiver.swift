@@ -14,11 +14,11 @@ import MullvadTypes
 
 public class MullvadAccessMethodReceiver {
     private var cancellables = Set<Combine.AnyCancellable>()
-    let apiContext: ApiContext
+    let apiContext: ApiContextProtocol
     let validShadowsocksCiphers: [String]
 
     public init(
-        apiContext: ApiContext,
+        apiContext: ApiContextProtocol,
         validShadowsocksCiphers: [String],
         accessMethodsDataSource: AnyPublisher<[PersistentAccessMethod], Never>,
         requestDataSource: AnyPublisher<PersistentAccessMethod, Never>

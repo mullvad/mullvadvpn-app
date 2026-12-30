@@ -17,7 +17,7 @@ import SwiftUI
 class LocationCoordinator: Coordinator, Presentable, Presenting {
     private let tunnelManager: TunnelManager
     private var tunnelObserver: TunnelObserver?
-    private let relaySelectorWrapper: RelaySelectorWrapper
+    private let relaySelectorWrapper: RelaySelectorProtocol
     private let relayCacheTracker: RelayCacheTrackerProtocol
     private let customListRepository: CustomListRepositoryProtocol
     private let recentConnectionsRepository: RecentConnectionsRepositoryProtocol
@@ -35,7 +35,7 @@ class LocationCoordinator: Coordinator, Presentable, Presenting {
     init(
         navigationController: UINavigationController,
         tunnelManager: TunnelManager,
-        relaySelectorWrapper: RelaySelectorWrapper,
+        relaySelectorWrapper: RelaySelectorProtocol,
         relayCacheTracker: RelayCacheTrackerProtocol,
         customListRepository: CustomListRepositoryProtocol,
         recentConnectionsRepository: RecentConnectionsRepositoryProtocol
