@@ -41,7 +41,7 @@ public struct IncludeAllNetworksSettings: Codable, Equatable, Sendable, CustomDe
     }
 
     public var localNetworkSharingIsEnabled: Bool {
-        includeAllNetworksState.isEnabled && localNetworkSharingState.isEnabled
+        localNetworkSharingState.isEnabled
     }
 
     public init(

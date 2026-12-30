@@ -32,10 +32,9 @@ class IncludeAllNetworksSettingsViewModelImpl: IncludeAllNetworksSettingsViewMod
         case localNetworkSharing = "Local network sharing"
     }
 
-    var settings: IncludeAllNetworksSettings
-
     @Published var includeAllNetworksState: IncludeAllNetworksState {
         didSet {
+            guard oldValue != includeAllNetworksState else { return }
             if includeAllNetworksState == .on {
                 Task {
                     if await UNUserNotificationCenter.isDisabled {
@@ -45,14 +44,24 @@ class IncludeAllNetworksSettingsViewModelImpl: IncludeAllNetworksSettingsViewMod
                     }
                 }
             }
-
+            var settings = tunnelManager.settings.includeAllNetworks
             settings.includeAllNetworksState = includeAllNetworksState
+
+            // Disable local network sharing so it doesn't get
+            // silently enabled when `includeAllNetworks` get reenabled.
+            if includeAllNetworksState == .off {
+                settings.localNetworkSharingState = .off
+            }
             tunnelManager.updateSettings([.includeAllNetworks(settings)])
         }
     }
 
     @Published var localNetworkSharingState: LocalNetworkSharingState {
         didSet {
+            guard oldValue != localNetworkSharingState,
+                includeAllNetworksState == .on
+            else { return }
+            var settings = tunnelManager.settings.includeAllNetworks
             settings.localNetworkSharingState = localNetworkSharingState
             tunnelManager.updateSettings([.includeAllNetworks(settings)])
         }
@@ -76,19 +85,25 @@ class IncludeAllNetworksSettingsViewModelImpl: IncludeAllNetworksSettingsViewMod
 
     let tunnelManager: TunnelManager
     var appPreferences: AppPreferencesDataSource
+    var observer: TunnelBlockObserver?
 
     init(tunnelManager: TunnelManager, appPreferences: AppPreferencesDataSource) {
         self.tunnelManager = tunnelManager
         self.appPreferences = appPreferences
 
-        settings = IncludeAllNetworksSettings(
-            includeAllNetworksState: tunnelManager.settings.includeAllNetworks.includeAllNetworksState,
-            localNetworkSharingState: tunnelManager.settings.includeAllNetworks.localNetworkSharingState
+        includeAllNetworksState = tunnelManager.settings.includeAllNetworks.includeAllNetworksState
+        localNetworkSharingState = tunnelManager.settings.includeAllNetworks.localNetworkSharingState
+        consent = appPreferences.includeAllNetworksConsent
+
+        let observer = TunnelBlockObserver(
+            didUpdateTunnelSettings: { _, newSettings in
+                self.includeAllNetworksState = newSettings.includeAllNetworks.includeAllNetworksState
+                self.localNetworkSharingState = newSettings.includeAllNetworks.localNetworkSharingState
+            }
         )
 
-        includeAllNetworksState = settings.includeAllNetworksState
-        localNetworkSharingState = settings.localNetworkSharingState
-        consent = appPreferences.includeAllNetworksConsent
+        self.observer = observer
+        tunnelManager.addObserver(observer)
     }
 }
 
