@@ -20,9 +20,7 @@ use system_configuration::{
         string::CFString,
     },
     dynamic_store::{SCDynamicStore, SCDynamicStoreBuilder, SCDynamicStoreCallBackContext},
-    sys::schema_definitions::{
-        kSCPropNetDNSServerAddresses, kSCPropNetDNSServerPort, kSCPropNetInterfaceDeviceName,
-    },
+    sys::schema_definitions::{kSCPropNetDNSServerAddresses, kSCPropNetDNSServerPort},
 };
 use talpid_routing::debounce::BurstGuard;
 
@@ -42,14 +40,6 @@ pub enum Error {
     /// Failed to initialize dynamic store
     #[error("Failed to initialize dynamic store")]
     DynamicStoreInitError,
-
-    /// Failed to obtain name for interface
-    #[error("Failed to obtain interface name")]
-    GetInterfaceNameError,
-
-    /// Failed to load interface config
-    #[error("Failed to load interface config at path {0}")]
-    LoadInterfaceConfigError(String),
 
     /// Failed to load DNS config
     #[error("Failed to load DNS config at path {0}")]
@@ -84,15 +74,13 @@ impl State {
     fn apply_new_config(
         &mut self,
         store: &SCDynamicStore,
-        interface: &str,
         servers: &[IpAddr],
         port: u16,
     ) -> Result<()> {
         talpid_error::detect_flood!();
 
         let servers: Vec<DnsServer> = servers.iter().map(|ip| ip.to_string()).collect();
-        let new_settings =
-            DnsSettings::from_server_addresses(&servers, interface.to_string(), port);
+        let new_settings = DnsSettings::from_server_addresses(&servers, port);
         match &self.dns_settings {
             None => {
                 self.dns_settings = Some(new_settings);
@@ -221,13 +209,12 @@ impl State {
 #[derive(Debug, Eq, PartialEq, Clone)]
 struct DnsSettings {
     dict: CFDictionary,
-    name: String,
 }
 
 unsafe impl Send for DnsSettings {}
 
 impl DnsSettings {
-    pub fn from_server_addresses(server_addresses: &[DnsServer], name: String, port: u16) -> Self {
+    pub fn from_server_addresses(server_addresses: &[DnsServer], port: u16) -> Self {
         let mut mut_dict = CFMutableDictionary::new();
         if !server_addresses.is_empty() {
             let cf_string_servers: Vec<CFString> =
@@ -249,10 +236,10 @@ impl DnsSettings {
             }
         }
         let dict = mut_dict.to_immutable();
-        DnsSettings { dict, name }
+        DnsSettings { dict }
     }
 
-    /// Get DNS settings for a given service path. Returns `None` If the path does not exist.
+    /// Get DNS settings for a given service path. Returns an error if the path does not exist.
     pub fn load<S: Into<CFString>>(store: &SCDynamicStore, path: S) -> Result<Self> {
         let cf_path = path.into();
 
@@ -261,10 +248,7 @@ impl DnsSettings {
             .and_then(CFPropertyList::downcast_into::<CFDictionary>)
             .ok_or(Error::LoadDnsConfigError(cf_path.to_string()))?;
 
-        let name =
-            InterfaceSettings::load_from_dns_key(store, cf_path.to_string())?.interface_name()?;
-
-        Ok(DnsSettings { dict, name })
+        Ok(DnsSettings { dict })
     }
 
     /// Set the dynamic store entry at `path` to a dictionary these DNS settings.
@@ -331,39 +315,6 @@ impl DnsSettings {
     }
 }
 
-#[derive(Debug, Eq, PartialEq)]
-struct InterfaceSettings(CFDictionary);
-
-impl InterfaceSettings {
-    /// Get network interface settings for the given path
-    pub fn load_from_dns_key(store: &SCDynamicStore, dns_path: String) -> Result<Self> {
-        // remove the "DNS" part of the path
-        let path = match dns_path.strip_prefix("State") {
-            Some(service_path) => "Setup".to_owned() + service_path,
-            None => dns_path.clone(),
-        };
-        let interface_path = path.replace("/DNS", "/Interface");
-
-        Ok(Self(
-            store
-                .get(CFString::from(interface_path.as_str()))
-                .and_then(CFPropertyList::downcast_into::<CFDictionary>)
-                .ok_or(Error::LoadInterfaceConfigError(path))?,
-        ))
-    }
-
-    pub fn interface_name(&self) -> Result<String> {
-        self.0
-            .find(unsafe { kSCPropNetInterfaceDeviceName }.to_void())
-            .map(|str_pointer| unsafe { CFType::wrap_under_get_rule(*str_pointer) })
-            .and_then(|string| string.downcast::<CFString>())
-            .map(|cf_string| cf_string.to_string())
-            .ok_or(Error::GetInterfaceNameError)
-    }
-}
-
-unsafe impl Send for InterfaceSettings {}
-
 pub struct DnsMonitor {
     /// The backing "System Configuration framework" store, which allow us to access and detect
     /// changes to the device's network configuration.
@@ -400,12 +351,12 @@ impl super::DnsMonitorT for DnsMonitor {
     ///
     /// Note that the `interface` parameter does nothing on macOS. Since we can't configure DNS
     /// on the tunnel interface, we have to configure all interfaces.
-    fn set(&mut self, interface: &str, config: ResolvedDnsConfig) -> Result<()> {
+    fn set(&mut self, _interface: &str, config: ResolvedDnsConfig) -> Result<()> {
         let port = config.port;
         let servers: Vec<_> = config.addresses().collect();
 
         let mut state = self.state.lock();
-        state.apply_new_config(&self.store, interface, &servers, port)
+        state.apply_new_config(&self.store, &servers, port)
     }
 
     fn reset(&mut self) -> Result<()> {
@@ -568,7 +519,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -577,7 +527,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -599,7 +548,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -607,7 +555,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -615,7 +562,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.3.3.7".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -626,7 +572,6 @@ mod test {
                 "a".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_a".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -635,7 +580,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -644,7 +588,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -653,7 +596,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -664,7 +606,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -672,7 +613,6 @@ mod test {
                 "c".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_c".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -680,7 +620,6 @@ mod test {
                 "d".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["4.3.2.1".to_owned()],
-                    "iface_d".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -701,7 +640,6 @@ mod test {
                 "a".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["10.64.0.1".to_owned()],
-                    "iface_a".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -709,7 +647,6 @@ mod test {
                 "b".to_owned(),
                 Some(DnsSettings::from_server_addresses(
                     &["1.2.3.4".to_owned()],
-                    "iface_b".to_owned(),
                     DNS_PORT,
                 )),
             ),
@@ -736,7 +673,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.100.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);
@@ -744,7 +680,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.1.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);
@@ -752,7 +687,6 @@ mod test {
             "a".to_owned(),
             Some(DnsSettings::from_server_addresses(
                 &["192.168.1.1".to_owned()],
-                "iface_a".to_owned(),
                 DNS_PORT,
             )),
         )]);

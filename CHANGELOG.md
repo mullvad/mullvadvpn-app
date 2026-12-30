@@ -59,6 +59,8 @@ Line wrap the file at 100 chars.                                              Th
 - Fix split tunneling corrupting fragmented IPv4 TCP and UDP packets.
 - Fix the app getting stuck in the offline state after switching network location. Previously,
   the daemon had to be restarted to be able to connect again.
+- Fix continuous DNS rewrite loop on services without a hardware interface name (such as Wi-Fi
+  Calling or third-party VPN services).
 
 ### Security
 - Do not reset metadata version counter when the app has been upgraded. This addresses the advisory
