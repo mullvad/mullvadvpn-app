@@ -84,8 +84,5 @@
     "pack:mac": "node tasks/pack-mac.cjs",
     "pack:win": "node tasks/pack-windows.cjs",
     "pack:linux": "node tasks/pack-linux.cjs"
-  },
-  "volta": {
-    "extends": "../../package.json"
   }
 }
