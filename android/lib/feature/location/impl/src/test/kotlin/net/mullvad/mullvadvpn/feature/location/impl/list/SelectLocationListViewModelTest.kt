@@ -266,6 +266,7 @@ class SelectLocationListViewModelTest {
             tunnelState.value =
                 TunnelState.Connected(
                     endpoint = mockk(relaxed = true),
+                    selectedObfuscationEndpoint = mockk(),
                     location = mockGeoIpLocation,
                     featureIndicators = emptyList(),
                 )

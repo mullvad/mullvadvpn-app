@@ -20,6 +20,13 @@ object TunnelStatePreviewData {
         TunnelState.Connecting(
             endpoint = generateTunnelEndpoint(quantumResistant = quantumResistant, daita = false),
             location = generateLocation(),
+            obfuscationMultiplexer =
+                listOf(
+                    ObfuscationEndpoint(
+                        endpoint = generateEndpoint(TransportProtocol.Tcp),
+                        ObfuscationType.Udp2Tcp,
+                    ),
+                ),
             featureIndicators = generateFeatureIndicators(featureIndicators),
         )
 
@@ -27,6 +34,11 @@ object TunnelStatePreviewData {
         TunnelState.Connected(
             endpoint = generateTunnelEndpoint(quantumResistant = quantumResistant, daita = true),
             location = generateLocation(),
+            selectedObfuscationEndpoint =
+                ObfuscationEndpoint(
+                    endpoint = generateEndpoint(TransportProtocol.Tcp),
+                    ObfuscationType.Udp2Tcp,
+                ),
             featureIndicators = generateFeatureIndicators(featureIndicators),
         )
 
@@ -43,11 +55,6 @@ object TunnelStatePreviewData {
             entryEndpoint = null,
             endpoint = generateEndpoint(TransportProtocol.Udp),
             quantumResistant = quantumResistant,
-            obfuscation =
-                ObfuscationEndpoint(
-                    endpoint = generateEndpoint(TransportProtocol.Tcp),
-                    ObfuscationType.Udp2Tcp,
-                ),
             daita = daita,
         )
 

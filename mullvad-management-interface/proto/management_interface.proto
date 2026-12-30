@@ -343,11 +343,13 @@ message TunnelState {
   }
   message Connecting {
     TunnelStateRelayInfo relay_info = 1;
-    FeatureIndicators feature_indicators = 2;
+    ObfuscationMultiplexer obfuscation_multiplexer = 2;
+    FeatureIndicators feature_indicators = 3;
   }
   message Connected {
     TunnelStateRelayInfo relay_info = 1;
-    FeatureIndicators feature_indicators = 2;
+    ObfuscationEndpoint selected_obfuscation = 2;
+    FeatureIndicators feature_indicators = 3;
   }
   message Disconnecting { AfterDisconnect after_disconnect = 1; }
   message Error { ErrorState error_state = 1; }
@@ -370,10 +372,9 @@ message TunnelEndpoint {
   string address = 1;
   TransportProtocol protocol = 2;
   bool quantum_resistant = 3;
-  ObfuscationInfo obfuscation = 4;
-  Endpoint entry_endpoint = 5;
-  TunnelMetadata tunnel_metadata = 6;
-  bool daita = 7;
+  Endpoint entry_endpoint = 4;
+  TunnelMetadata tunnel_metadata = 5;
+  bool daita = 6;
 }
 
 message FeatureIndicators { repeated FeatureIndicator active_features = 1; }
@@ -398,18 +399,7 @@ enum FeatureIndicator {
   CUSTOM_VPN = 16;
 }
 
-message ObfuscationInfo {
-  oneof type {
-    ObfuscationEndpoint single = 1;
-    MultiplexObfuscation multiple = 2;
-  }
-}
-
-message MultiplexObfuscation {
-  // optional direct endpoint
-  Endpoint direct = 1;
-  repeated ObfuscationEndpoint obfuscators = 2;
-}
+message ObfuscationMultiplexer { repeated ObfuscationEndpoint endpoints = 1; }
 
 message ObfuscationEndpoint {
   enum ObfuscationType {
@@ -417,6 +407,8 @@ message ObfuscationEndpoint {
     SHADOWSOCKS = 1;
     QUIC = 2;
     LWO = 3;
+    // Plain WireGuard, without any obfuscation.
+    DIRECT = 4;
   }
 
   Endpoint endpoint = 1;

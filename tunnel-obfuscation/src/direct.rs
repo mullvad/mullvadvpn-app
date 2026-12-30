@@ -33,8 +33,4 @@ impl ObfuscatedTransport for Direct {
     async fn recv(&self, buf: &mut [u8]) -> io::Result<usize> {
         self.socket.recv(buf).await
     }
-
-    fn packet_overhead(&self) -> u16 {
-        0
-    }
 }

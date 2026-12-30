@@ -110,8 +110,9 @@ impl<S: UdpSend> UdpSend for LwoSend<S> {
         send_buf: &mut Self::SendManyBuf,
         packets: &mut Vec<(Packet, SocketAddr)>,
     ) -> io::Result<()> {
-        for (packet, _) in packets.iter_mut() {
+        for (packet, destination) in packets.iter_mut() {
             pad_and_obfuscate(packet, &self.keys);
+            *destination = self.endpoint;
         }
         self.inner.send_many_to(send_buf, packets).await
     }
@@ -201,5 +202,24 @@ impl<F: UdpTransportFactory> UdpTransportFactory for LwoUdpTransportFactory<F> {
                 keys: self.keys,
             },
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::gotatun_transport::{self, tests::*};
+    use std::sync::{Arc, Mutex};
+
+    #[tokio::test]
+    async fn send_many_to_uses_the_selected_endpoint() {
+        let destination = Arc::new(Mutex::new(STALE_ENDPOINT.parse().unwrap()));
+        let send = gotatun_transport::MaybeObfuscatingSend::Lwo(LwoSend {
+            inner: RecordingSend(destination.clone()),
+            keys: LwoKeys::V2 { key: [0; 32] },
+            endpoint: SELECTED_ENDPOINT.parse().unwrap(),
+        });
+
+        assert_selected_destinations(send, destination).await;
     }
 }

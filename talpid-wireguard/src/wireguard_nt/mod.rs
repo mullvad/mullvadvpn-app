@@ -1201,8 +1201,6 @@ mod tests {
         ipv4_gateway: "0.0.0.0".parse().unwrap(),
         ipv6_gateway: None,
         mtu: 0,
-        obfuscator_config: None,
-        obfuscation_mtu: 0,
         quantum_resistant: false,
         daita: false,
         routes: vec!["1.3.3.0/24".parse().unwrap()],

@@ -181,7 +181,8 @@ class ConnectViewModelTest {
 
     @Test
     fun `given change in tunnel state uiState should emit new tunnel state`() = runTest {
-        val tunnelStateTestItem = TunnelState.Connected(mockk(relaxed = true), null, emptyList())
+        val tunnelStateTestItem =
+            TunnelState.Connected(mockk(relaxed = true), mockk(), null, emptyList())
 
         viewModel.uiState.test {
             assertEquals(ConnectUiState.INITIAL, awaitItem())
@@ -196,7 +197,8 @@ class ConnectViewModelTest {
         // Arrange
         val tunnelEndpoint: TunnelEndpoint = mockk()
         val location: GeoIpLocation = mockk()
-        val tunnelStateTestItem = TunnelState.Connected(tunnelEndpoint, location, emptyList())
+        val tunnelStateTestItem =
+            TunnelState.Connected(tunnelEndpoint, mockk(), location, emptyList())
         every { location.ipv4?.hostAddress } returns "1.1.1.1"
 
         // Act, Assert
@@ -433,7 +435,8 @@ class ConnectViewModelTest {
             // Act
             viewModel.uiState.test {
                 assertEquals(ConnectUiState.INITIAL, awaitItem())
-                tunnelState.value = TunnelState.Connected(mockk(relaxed = true), null, emptyList())
+                tunnelState.value =
+                    TunnelState.Connected(mockk(relaxed = true), mockk(), null, emptyList())
                 cancelAndIgnoreRemainingEvents()
             }
             advanceTimeBy(1.seconds)
@@ -452,7 +455,7 @@ class ConnectViewModelTest {
                 viewModel.uiState.test {
                     assertEquals(ConnectUiState.INITIAL, awaitItem())
                     tunnelState.value =
-                        TunnelState.Connected(mockk(relaxed = true), null, emptyList())
+                        TunnelState.Connected(mockk(relaxed = true), mockk(), null, emptyList())
                     cancelAndIgnoreRemainingEvents()
                 }
 

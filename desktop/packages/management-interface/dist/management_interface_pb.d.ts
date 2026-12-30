@@ -677,6 +677,11 @@ export namespace TunnelState {
         getRelayInfo(): TunnelStateRelayInfo | undefined;
         setRelayInfo(value?: TunnelStateRelayInfo): Connecting;
 
+        hasObfuscationMultiplexer(): boolean;
+        clearObfuscationMultiplexer(): void;
+        getObfuscationMultiplexer(): ObfuscationMultiplexer | undefined;
+        setObfuscationMultiplexer(value?: ObfuscationMultiplexer): Connecting;
+
         hasFeatureIndicators(): boolean;
         clearFeatureIndicators(): void;
         getFeatureIndicators(): FeatureIndicators | undefined;
@@ -695,6 +700,7 @@ export namespace TunnelState {
     export namespace Connecting {
         export type AsObject = {
             relayInfo?: TunnelStateRelayInfo.AsObject,
+            obfuscationMultiplexer?: ObfuscationMultiplexer.AsObject,
             featureIndicators?: FeatureIndicators.AsObject,
         }
     }
@@ -705,6 +711,11 @@ export namespace TunnelState {
         clearRelayInfo(): void;
         getRelayInfo(): TunnelStateRelayInfo | undefined;
         setRelayInfo(value?: TunnelStateRelayInfo): Connected;
+
+        hasSelectedObfuscation(): boolean;
+        clearSelectedObfuscation(): void;
+        getSelectedObfuscation(): ObfuscationEndpoint | undefined;
+        setSelectedObfuscation(value?: ObfuscationEndpoint): Connected;
 
         hasFeatureIndicators(): boolean;
         clearFeatureIndicators(): void;
@@ -724,6 +735,7 @@ export namespace TunnelState {
     export namespace Connected {
         export type AsObject = {
             relayInfo?: TunnelStateRelayInfo.AsObject,
+            selectedObfuscation?: ObfuscationEndpoint.AsObject,
             featureIndicators?: FeatureIndicators.AsObject,
         }
     }
@@ -820,11 +832,6 @@ export class TunnelEndpoint extends jspb.Message {
     getQuantumResistant(): boolean;
     setQuantumResistant(value: boolean): TunnelEndpoint;
 
-    hasObfuscation(): boolean;
-    clearObfuscation(): void;
-    getObfuscation(): ObfuscationInfo | undefined;
-    setObfuscation(value?: ObfuscationInfo): TunnelEndpoint;
-
     hasEntryEndpoint(): boolean;
     clearEntryEndpoint(): void;
     getEntryEndpoint(): Endpoint | undefined;
@@ -852,7 +859,6 @@ export namespace TunnelEndpoint {
         address: string,
         protocol: TransportProtocol,
         quantumResistant: boolean,
-        obfuscation?: ObfuscationInfo.AsObject,
         entryEndpoint?: Endpoint.AsObject,
         tunnelMetadata?: TunnelMetadata.AsObject,
         daita: boolean,
@@ -881,69 +887,25 @@ export namespace FeatureIndicators {
     }
 }
 
-export class ObfuscationInfo extends jspb.Message { 
-
-    hasSingle(): boolean;
-    clearSingle(): void;
-    getSingle(): ObfuscationEndpoint | undefined;
-    setSingle(value?: ObfuscationEndpoint): ObfuscationInfo;
-
-    hasMultiple(): boolean;
-    clearMultiple(): void;
-    getMultiple(): MultiplexObfuscation | undefined;
-    setMultiple(value?: MultiplexObfuscation): ObfuscationInfo;
-
-    getTypeCase(): ObfuscationInfo.TypeCase;
+export class ObfuscationMultiplexer extends jspb.Message { 
+    clearEndpointsList(): void;
+    getEndpointsList(): Array<ObfuscationEndpoint>;
+    setEndpointsList(value: Array<ObfuscationEndpoint>): ObfuscationMultiplexer;
+    addEndpoints(value?: ObfuscationEndpoint, index?: number): ObfuscationEndpoint;
 
     serializeBinary(): Uint8Array;
-    toObject(includeInstance?: boolean): ObfuscationInfo.AsObject;
-    static toObject(includeInstance: boolean, msg: ObfuscationInfo): ObfuscationInfo.AsObject;
+    toObject(includeInstance?: boolean): ObfuscationMultiplexer.AsObject;
+    static toObject(includeInstance: boolean, msg: ObfuscationMultiplexer): ObfuscationMultiplexer.AsObject;
     static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
     static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
-    static serializeBinaryToWriter(message: ObfuscationInfo, writer: jspb.BinaryWriter): void;
-    static deserializeBinary(bytes: Uint8Array): ObfuscationInfo;
-    static deserializeBinaryFromReader(message: ObfuscationInfo, reader: jspb.BinaryReader): ObfuscationInfo;
+    static serializeBinaryToWriter(message: ObfuscationMultiplexer, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): ObfuscationMultiplexer;
+    static deserializeBinaryFromReader(message: ObfuscationMultiplexer, reader: jspb.BinaryReader): ObfuscationMultiplexer;
 }
 
-export namespace ObfuscationInfo {
+export namespace ObfuscationMultiplexer {
     export type AsObject = {
-        single?: ObfuscationEndpoint.AsObject,
-        multiple?: MultiplexObfuscation.AsObject,
-    }
-
-    export enum TypeCase {
-        TYPE_NOT_SET = 0,
-        SINGLE = 1,
-        MULTIPLE = 2,
-    }
-
-}
-
-export class MultiplexObfuscation extends jspb.Message { 
-
-    hasDirect(): boolean;
-    clearDirect(): void;
-    getDirect(): Endpoint | undefined;
-    setDirect(value?: Endpoint): MultiplexObfuscation;
-    clearObfuscatorsList(): void;
-    getObfuscatorsList(): Array<ObfuscationEndpoint>;
-    setObfuscatorsList(value: Array<ObfuscationEndpoint>): MultiplexObfuscation;
-    addObfuscators(value?: ObfuscationEndpoint, index?: number): ObfuscationEndpoint;
-
-    serializeBinary(): Uint8Array;
-    toObject(includeInstance?: boolean): MultiplexObfuscation.AsObject;
-    static toObject(includeInstance: boolean, msg: MultiplexObfuscation): MultiplexObfuscation.AsObject;
-    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
-    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
-    static serializeBinaryToWriter(message: MultiplexObfuscation, writer: jspb.BinaryWriter): void;
-    static deserializeBinary(bytes: Uint8Array): MultiplexObfuscation;
-    static deserializeBinaryFromReader(message: MultiplexObfuscation, reader: jspb.BinaryReader): MultiplexObfuscation;
-}
-
-export namespace MultiplexObfuscation {
-    export type AsObject = {
-        direct?: Endpoint.AsObject,
-        obfuscatorsList: Array<ObfuscationEndpoint.AsObject>,
+        endpointsList: Array<ObfuscationEndpoint.AsObject>,
     }
 }
 
@@ -977,6 +939,7 @@ export namespace ObfuscationEndpoint {
     SHADOWSOCKS = 1,
     QUIC = 2,
     LWO = 3,
+    DIRECT = 4,
     }
 
 }

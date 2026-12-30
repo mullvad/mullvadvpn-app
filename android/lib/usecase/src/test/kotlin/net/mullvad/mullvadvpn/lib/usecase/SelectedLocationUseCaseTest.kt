@@ -35,6 +35,7 @@ class SelectedLocationUseCaseTest {
         MutableStateFlow<TunnelState>(
             TunnelState.Connected(
                 endpoint = mockk(),
+                selectedObfuscationEndpoint = mockk(),
                 location = mockk(),
                 featureIndicators = listOf(FeatureIndicator.MULTIHOP_AUTO),
             ),

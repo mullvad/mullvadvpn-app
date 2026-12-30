@@ -16,8 +16,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.constraintlayout.compose.Dimension
 import net.mullvad.mullvadvpn.feature.home.impl.connect.ConnectionDetails
+import net.mullvad.mullvadvpn.lib.model.ObfuscationEndpoint
 import net.mullvad.mullvadvpn.lib.model.TransportProtocol
-import net.mullvad.mullvadvpn.lib.model.TunnelEndpoint
 import net.mullvad.mullvadvpn.lib.ui.component.SPACE_CHAR
 import net.mullvad.mullvadvpn.lib.ui.resource.R
 import net.mullvad.mullvadvpn.lib.ui.tag.LOCATION_INFO_CONNECTION_IN_TEST_TAG
@@ -217,16 +217,10 @@ fun ConnectionDetails(
 }
 
 @Composable
-fun TunnelEndpoint.toInAddress(): String {
-    // Order is important
-    // First we check for obfuscation (Shadowsocks, UDP-Over-UDP)
-    // Then we check for entry if we have multihop
-    // Finally we check for exit endpoint
-    val relayEndpoint = obfuscation?.endpoint ?: entryEndpoint ?: endpoint
-
-    val host = relayEndpoint.address.address.hostAddress.orEmpty()
-    val port = relayEndpoint.address.port
-    val protocol = relayEndpoint.protocol
+fun ObfuscationEndpoint.toInAddress(): String {
+    val host = endpoint.address.hostString.orEmpty()
+    val port = endpoint.address.port
+    val protocol = endpoint.protocol
 
     return buildString {
         append(host)

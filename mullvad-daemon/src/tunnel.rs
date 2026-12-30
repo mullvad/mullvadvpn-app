@@ -19,7 +19,7 @@ use mullvad_types::{
 use talpid_core::tunnel_state_machine::TunnelParametersGenerator;
 use talpid_types::net::{
     ALLOWED_LAN_MULTICAST_NETS, ALLOWED_LAN_NETS, ipnetwork_sub::IpNetworkSub,
-    obfuscation::Obfuscators, wireguard,
+    obfuscation::ObfuscatedTransports, wireguard,
 };
 use talpid_types::{net::IpAvailability, tunnel::ParameterGenerationError};
 
@@ -241,7 +241,7 @@ impl InnerParametersGenerator {
         &self,
         mut endpoint: MullvadEndpoint,
         data: PrivateAccountAndDevice,
-        obfuscator_config: Option<Obfuscators>,
+        obfuscator_config: ObfuscatedTransports,
     ) -> TunnelParameters {
         let tunnel_ipv4 = data.device.wg_data.addresses.ipv4_address.ip();
         let tunnel_ipv6 = data.device.wg_data.addresses.ipv6_address.ip();

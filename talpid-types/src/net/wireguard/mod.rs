@@ -1,5 +1,5 @@
 use crate::net::{
-    Endpoint, GenericTunnelOptions, ObfuscationInfo, TransportProtocol, TunnelEndpoint,
+    Endpoint, GenericTunnelOptions, ObfuscationMultiplexer, TransportProtocol, TunnelEndpoint,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use ipnetwork::IpNetwork;
@@ -19,7 +19,7 @@ pub struct TunnelParameters {
     pub connection: ConnectionConfig,
     pub options: TunnelOptions,
     pub generic_options: GenericTunnelOptions,
-    pub obfuscation: Option<super::obfuscation::Obfuscators>,
+    pub obfuscation: super::obfuscation::ObfuscatedTransports,
     #[cfg(feature = "custom-vpn")]
     pub custom_vpn: Option<CustomVpnConfig>,
 }
@@ -27,20 +27,17 @@ pub struct TunnelParameters {
 impl TunnelParameters {
     /// Returns the endpoint that will be connected to
     pub fn get_next_hop_endpoints(&self) -> Vec<Endpoint> {
-        self.obfuscation
-            .as_ref()
-            .map(|proxy| proxy.endpoints())
-            .unwrap_or_else(|| vec![self.connection.get_endpoint()])
+        self.obfuscation.endpoints()
     }
 
-    pub fn get_tunnel_endpoint(&self) -> TunnelEndpoint {
+    pub fn get_tunnel_endpoint(&self) -> TunnelEndpoint<ObfuscationMultiplexer> {
         TunnelEndpoint {
             quantum_resistant: self.options.quantum_resistant,
             endpoint: self
                 .connection
                 .get_exit_endpoint()
                 .unwrap_or_else(|| self.connection.get_endpoint()),
-            obfuscation: self.obfuscation.as_ref().map(ObfuscationInfo::from),
+            obfuscation: ObfuscationMultiplexer::from(&self.obfuscation),
             entry_endpoint: self
                 .connection
                 .get_exit_endpoint()
@@ -131,6 +128,16 @@ pub struct TunnelConfig {
     pub private_key: PrivateKey,
     /// Local IP addresses associated with a key pair.
     pub addresses: Vec<IpAddr>,
+}
+
+impl TunnelConfig {
+    /// Return the IPv4 address of the tunnel, if it has one.
+    pub fn tunnel_ipv4(&self) -> Option<Ipv4Addr> {
+        self.addresses.iter().find_map(|ip| match ip {
+            IpAddr::V4(ipv4_addr) => Some(*ipv4_addr),
+            IpAddr::V6(..) => None,
+        })
+    }
 }
 
 /// Options in [`TunnelParameters`] that apply to any WireGuard connection.

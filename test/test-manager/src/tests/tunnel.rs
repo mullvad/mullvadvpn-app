@@ -12,7 +12,7 @@ use anyhow::{Context, ensure};
 use duplicate::duplicate_item;
 use mullvad_management_interface::MullvadProxyClient;
 use mullvad_relay_selector::query::builder::RelayQueryBuilder;
-use mullvad_types::wireguard;
+use mullvad_types::{states::TunnelState, wireguard};
 use std::{
     assert_matches,
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
@@ -62,9 +62,20 @@ pub async fn test_wireguard_tunnel_ipvx(
                 panic!("connection must succeed for port {port}: {connection_result:?}");
             };
 
-            let endpoint = connection_result.endpoint().expect("must have endpoint");
-            let endpoint = endpoint.entry_endpoint.unwrap_or(endpoint.endpoint);
-            assert_matches!(endpoint.address.ip(), IpAddr::VX(..));
+            assert_matches!(
+                match connection_result {
+                    TunnelState::Connecting { endpoint, .. } => {
+                        endpoint.entry_endpoint.unwrap_or(endpoint.endpoint)
+                    }
+                    TunnelState::Connected { endpoint, .. } => {
+                        endpoint.entry_endpoint.unwrap_or(endpoint.endpoint)
+                    }
+                    _ => panic!("must have endpoint"),
+                }
+                .address
+                .ip(),
+                IpAddr::VX(..),
+            );
 
             assert!(
                 helpers::using_mullvad_exit(&rpc).await,

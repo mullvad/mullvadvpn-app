@@ -1,6 +1,8 @@
 //! Shadowsocks obfuscation
 
-use crate::{socket::create_remote_socket, transport::ObfuscatedTransport};
+use crate::{
+    multiplexer::ip_udp_overhead, socket::create_remote_socket, transport::ObfuscatedTransport,
+};
 
 use async_trait::async_trait;
 use shadowsocks::{
@@ -32,7 +34,6 @@ pub struct Shadowsocks {
     socket: ShadowSocket,
     shadowsocks_endpoint: SocketAddr,
     wireguard_endpoint: Address,
-    packet_overhead: u16,
 }
 
 #[derive(Debug, Clone)]
@@ -51,11 +52,13 @@ impl Settings {
         // Those packets look like this: [salt][address][payload][tag]
         debug_assert!(SHADOWSOCKS_CIPHER.is_aead());
 
-        let overhead = SHADOWSOCKS_CIPHER.salt_len()
+        let endpoint_overhead = ip_udp_overhead(self.shadowsocks_endpoint.ip());
+        let protocol_overhead = SHADOWSOCKS_CIPHER.salt_len()
             + Address::SocketAddress(self.wireguard_endpoint).serialized_len()
             + SHADOWSOCKS_CIPHER.tag_len();
 
-        u16::try_from(overhead).expect("packet overhead is less than u16::MAX")
+        u16::try_from(endpoint_overhead as usize + protocol_overhead)
+            .expect("packet overhead is less than u16::MAX")
     }
 }
 
@@ -71,7 +74,6 @@ impl Shadowsocks {
             socket,
             shadowsocks_endpoint: settings.shadowsocks_endpoint,
             wireguard_endpoint: Address::SocketAddress(settings.wireguard_endpoint),
-            packet_overhead: settings.packet_overhead(),
         })
     }
 }
@@ -130,9 +132,5 @@ impl ObfuscatedTransport for Shadowsocks {
 
             return Ok(n);
         }
-    }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
     }
 }

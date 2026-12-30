@@ -17,6 +17,7 @@ use tunnel_obfuscation::{
         MaybeObfuscatingRecv, MaybeObfuscatingSend, MaybeObfuscatingTransportFactory,
         RunningObfuscation,
     },
+    multiplexer::{Selected, Transport},
 };
 
 use super::BoundUdpTransports;
@@ -30,26 +31,19 @@ use super::params::{ObfuscationParameters, TunnelParameters};
 #[derive(Clone)]
 pub struct ObfuscatingTransports {
     udp: BoundUdpTransports,
-    obfuscation: Arc<Mutex<Option<RunningObfuscation>>>,
-    /// The relay this addresses. See [`MaybeObfuscatingTransportFactory`].
-    peer_endpoint: SocketAddr,
+    obfuscation: Arc<Mutex<RunningObfuscation>>,
 }
 
 impl ObfuscatingTransports {
-    pub fn new(
-        udp: BoundUdpTransports,
-        obfuscation: Option<RunningObfuscation>,
-        peer_endpoint: SocketAddr,
-    ) -> Self {
+    pub fn new(udp: BoundUdpTransports, obfuscation: RunningObfuscation) -> Self {
         Self {
             udp,
             obfuscation: Arc::new(Mutex::new(obfuscation)),
-            peer_endpoint,
         }
     }
 
     /// Replace the obfuscation. The device uses it from its next bind on.
-    pub async fn replace(&self, obfuscation: Option<RunningObfuscation>) {
+    pub async fn replace(&self, obfuscation: RunningObfuscation) {
         *self.obfuscation.lock().await = obfuscation;
     }
 }
@@ -63,7 +57,7 @@ impl UdpTransportFactory for ObfuscatingTransports {
         params: &UdpTransportFactoryParams,
     ) -> io::Result<(Self::Send, Self::Recv)> {
         let obfuscation = self.obfuscation.lock().await.clone();
-        MaybeObfuscatingTransportFactory::new(self.udp.clone(), obfuscation, self.peer_endpoint)
+        MaybeObfuscatingTransportFactory::new(self.udp.clone(), obfuscation)
             .bind(params)
             .await
     }
@@ -85,13 +79,12 @@ impl std::fmt::Display for ObfuscationProxyError {
 
 /// Create the obfuscation that reaches the ingress relay. It is used by the temporary devices
 /// that negotiate ephemeral peers, and then reused by the tunnel devices.
-/// Returns `None` if obfuscation is off.
 pub async fn create_obfuscation(
     params: &TunnelParameters,
-) -> Result<Option<RunningObfuscation>, ObfuscationProxyError> {
+) -> Result<RunningObfuscation, ObfuscationProxyError> {
     let Some(settings) = obfuscation_settings(params)? else {
         log::info!("Obfuscation is off");
-        return Ok(None);
+        return Ok(RunningObfuscation::Plain(params.ingress_peer().endpoint));
     };
     log::info!(
         "Obfuscating the traffic towards {} with {}",
@@ -102,13 +95,14 @@ pub async fn create_obfuscation(
     let obfuscation = match settings {
         // LWO obfuscates each datagram in place, over the socket of the device.
         tunnel_obfuscation::Settings::Lwo(settings) => RunningObfuscation::Lwo(settings),
-        settings => RunningObfuscation::Transport(
-            create_transport(Arc::new(NoopBypass), &settings)
+        settings => RunningObfuscation::Transport(Selected {
+            config: Transport::Obfuscated(settings.clone()),
+            transport: create_transport(Arc::new(NoopBypass), &settings)
                 .await
                 .map_err(ObfuscationProxyError::LocalSocketError)?,
-        ),
+        }),
     };
-    Ok(Some(obfuscation))
+    Ok(obfuscation)
 }
 
 fn obfuscation_type(settings: &tunnel_obfuscation::Settings) -> ObfuscationType {

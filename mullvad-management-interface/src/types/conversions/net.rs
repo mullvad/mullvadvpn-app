@@ -1,12 +1,12 @@
 use crate::types::{FromProtobufTypeError, conversions::arg_from_str, proto};
+use vec1::Vec1;
 
-impl From<talpid_types::net::TunnelEndpoint> for proto::TunnelEndpoint {
-    fn from(endpoint: talpid_types::net::TunnelEndpoint) -> Self {
+impl<O> From<talpid_types::net::TunnelEndpoint<O>> for proto::TunnelEndpoint {
+    fn from(endpoint: talpid_types::net::TunnelEndpoint<O>) -> Self {
         proto::TunnelEndpoint {
             address: endpoint.endpoint.address.to_string(),
             protocol: i32::from(proto::TransportProtocol::from(endpoint.endpoint.protocol)),
             quantum_resistant: endpoint.quantum_resistant,
-            obfuscation: endpoint.obfuscation.map(proto::ObfuscationInfo::from),
             entry_endpoint: endpoint.entry_endpoint.map(proto::Endpoint::from),
             tunnel_metadata: endpoint
                 .tunnel_interface
@@ -36,30 +36,35 @@ impl TryFrom<proto::Endpoint> for talpid_types::net::Endpoint {
     }
 }
 
-impl From<talpid_types::net::ObfuscationInfo> for proto::ObfuscationInfo {
-    fn from(info: talpid_types::net::ObfuscationInfo) -> Self {
-        match info {
-            talpid_types::net::ObfuscationInfo::Single(endpoint) => proto::ObfuscationInfo {
-                r#type: Some(proto::obfuscation_info::Type::Single(
-                    proto::ObfuscationEndpoint::from(endpoint),
-                )),
-            },
-            talpid_types::net::ObfuscationInfo::Multiplexer {
-                direct,
-                obfuscators,
-            } => proto::ObfuscationInfo {
-                r#type: Some(proto::obfuscation_info::Type::Multiple(
-                    proto::MultiplexObfuscation {
-                        direct: direct.map(proto::Endpoint::from),
-                        obfuscators: obfuscators
-                            .iter()
-                            .cloned()
-                            .map(proto::ObfuscationEndpoint::from)
-                            .collect(),
-                    },
-                )),
-            },
+impl From<talpid_types::net::ObfuscationMultiplexer> for proto::ObfuscationMultiplexer {
+    fn from(info: talpid_types::net::ObfuscationMultiplexer) -> Self {
+        proto::ObfuscationMultiplexer {
+            endpoints: info
+                .0
+                .iter()
+                .cloned()
+                .map(proto::ObfuscationEndpoint::from)
+                .collect(),
         }
+    }
+}
+
+impl TryFrom<proto::ObfuscationMultiplexer> for talpid_types::net::ObfuscationMultiplexer {
+    type Error = FromProtobufTypeError;
+
+    fn try_from(multiplexer: proto::ObfuscationMultiplexer) -> Result<Self, Self::Error> {
+        let endpoints = multiplexer
+            .endpoints
+            .into_iter()
+            .map(talpid_types::net::ObfuscationEndpoint::try_from)
+            .collect::<Result<Vec<_>, _>>()?;
+        Vec1::try_from_vec(endpoints)
+            .map(talpid_types::net::ObfuscationMultiplexer)
+            .map_err(|_| {
+                FromProtobufTypeError::invalid_argument(
+                    "obfuscation multiplexer must have at least one endpoint",
+                )
+            })
     }
 }
 
@@ -79,6 +84,9 @@ impl From<talpid_types::net::ObfuscationEndpoint> for proto::ObfuscationEndpoint
                 }
                 talpid_types::net::ObfuscationType::Lwo => {
                     i32::from(proto::obfuscation_endpoint::ObfuscationType::Lwo)
+                }
+                talpid_types::net::ObfuscationType::Direct => {
+                    i32::from(proto::obfuscation_endpoint::ObfuscationType::Direct)
                 }
             },
         }
@@ -110,6 +118,9 @@ impl TryFrom<proto::ObfuscationEndpoint> for talpid_types::net::ObfuscationEndpo
                 Ok(proto::obfuscation_endpoint::ObfuscationType::Lwo) => {
                     talpid_net::ObfuscationType::Lwo
                 }
+                Ok(proto::obfuscation_endpoint::ObfuscationType::Direct) => {
+                    talpid_net::ObfuscationType::Direct
+                }
                 Err(_) => {
                     return Err(FromProtobufTypeError::invalid_argument(
                         "unknown obfuscation type",
@@ -120,61 +131,35 @@ impl TryFrom<proto::ObfuscationEndpoint> for talpid_types::net::ObfuscationEndpo
     }
 }
 
-impl TryFrom<proto::TunnelEndpoint> for talpid_types::net::TunnelEndpoint {
-    type Error = FromProtobufTypeError;
+/// Reconstruct a [`talpid_types::net::TunnelEndpoint`] from its tunnel info and obfuscation,
+/// which are kept separate on the wire (and differ between connecting and connected states).
+pub(super) fn tunnel_endpoint_from_parts<O>(
+    endpoint: proto::TunnelEndpoint,
+    obfuscation: O,
+) -> Result<talpid_types::net::TunnelEndpoint<O>, FromProtobufTypeError> {
+    use talpid_types::net as talpid_net;
 
-    fn try_from(endpoint: proto::TunnelEndpoint) -> Result<Self, Self::Error> {
-        use talpid_types::net as talpid_net;
-
-        Ok(talpid_net::TunnelEndpoint {
-            endpoint: talpid_net::Endpoint {
-                address: arg_from_str(&endpoint.address, "invalid endpoint address")?,
-                protocol: try_transport_protocol_from_i32(endpoint.protocol)?,
-            },
-            quantum_resistant: endpoint.quantum_resistant,
-            obfuscation: endpoint
-                .obfuscation
-                .map(|info| match info.r#type {
-                    Some(proto::obfuscation_info::Type::Single(endpoint)) => {
-                        Ok(talpid_types::net::ObfuscationInfo::Single(
-                            talpid_net::ObfuscationEndpoint::try_from(endpoint)?,
-                        ))
-                    }
-                    Some(proto::obfuscation_info::Type::Multiple(multiple)) => {
-                        let direct = multiple
-                            .direct
-                            .map(talpid_net::Endpoint::try_from)
-                            .transpose()?;
-                        let obfuscators = multiple
-                            .obfuscators
-                            .into_iter()
-                            .map(talpid_net::ObfuscationEndpoint::try_from)
-                            .collect::<Result<Vec<_>, _>>()?;
-                        Ok(talpid_types::net::ObfuscationInfo::Multiplexer {
-                            direct,
-                            obfuscators,
-                        })
-                    }
-                    None => Err(FromProtobufTypeError::invalid_argument(
-                        "unknown obfuscation info type",
-                    )),
+    Ok(talpid_net::TunnelEndpoint {
+        endpoint: talpid_net::Endpoint {
+            address: arg_from_str(&endpoint.address, "invalid endpoint address")?,
+            protocol: try_transport_protocol_from_i32(endpoint.protocol)?,
+        },
+        quantum_resistant: endpoint.quantum_resistant,
+        obfuscation,
+        entry_endpoint: endpoint
+            .entry_endpoint
+            .map(|entry| {
+                Ok(talpid_net::Endpoint {
+                    address: arg_from_str(&entry.address, "invalid entry endpoint address")?,
+                    protocol: try_transport_protocol_from_i32(entry.protocol)?,
                 })
-                .transpose()?,
-            entry_endpoint: endpoint
-                .entry_endpoint
-                .map(|entry| {
-                    Ok(talpid_net::Endpoint {
-                        address: arg_from_str(&entry.address, "invalid entry endpoint address")?,
-                        protocol: try_transport_protocol_from_i32(entry.protocol)?,
-                    })
-                })
-                .transpose()?,
-            tunnel_interface: endpoint
-                .tunnel_metadata
-                .map(|tunnel_metadata| tunnel_metadata.tunnel_interface),
-            daita: endpoint.daita,
-        })
-    }
+            })
+            .transpose()?,
+        tunnel_interface: endpoint
+            .tunnel_metadata
+            .map(|tunnel_metadata| tunnel_metadata.tunnel_interface),
+        daita: endpoint.daita,
+    })
 }
 
 impl From<talpid_types::net::TransportProtocol> for proto::TransportProtocol {

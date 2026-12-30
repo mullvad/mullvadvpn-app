@@ -2,10 +2,10 @@
 //! ephemeral peers.
 
 use crate::{
-    CloseMsg, Error,
-    config::Config,
-    connectivity,
-    gotatun::{TransportFactory, lwo_timer_params, lwo_version, transport_factory},
+    CloseMsg, Error, connectivity,
+    gotatun::{
+        TransportFactory, lwo_timer_params, multiplexer_transport_factory, transport_factory,
+    },
     obfuscation::RunningObfuscation,
 };
 use std::{sync::Arc, time::Duration};
@@ -14,9 +14,10 @@ use talpid_tunnel_config_client::negotiation::{
     self, Negotiables, NegotiatedPeers, NegotiationConfig, NegotiationError, Relay, Relays,
 };
 use talpid_types::net::{
-    obfuscation::LwoVersion,
-    wireguard::{PeerConfig, PublicKey},
+    obfuscation::{LwoVersion, ObfuscatorConfig, TransportConfig},
+    wireguard::{ConnectionConfig, PeerConfig, PublicKey, TunnelParameters},
 };
+use tunnel_obfuscation::multiplexer::MultiplexerTransport;
 
 /// How long the TCP handshake with a config service may take, and how long the connection may
 /// then go without receiving anything.
@@ -33,19 +34,33 @@ pub type IngressSession = negotiation::IngressSession<TransportFactory>;
 /// The session uses a temporary GotaTun device, whichever WireGuard implementation the tunnel uses,
 /// so it does not depend on a tunnel device.
 pub async fn open_ingress_session(
-    config: &Config,
-    retry_attempt: u32,
-    obfuscation: Option<RunningObfuscation>,
+    negotiation_config: &NegotiationConfig,
+    obfuscation: RunningObfuscation,
     bypass: &Arc<dyn SocketBypass>,
 ) -> Result<IngressSession, CloseMsg> {
-    let negotiation_config = negotiation_config(config, retry_attempt)?;
     let transport = ingress_transport(
-        config,
-        obfuscation.as_ref(),
+        obfuscation,
         bypass,
-        &config.tunnel.private_key.public_key(),
+        &negotiation_config.private_key.public_key(),
     );
-    IngressSession::new(&negotiation_config, transport)
+    open_ingress_session_with_transport(negotiation_config, transport).await
+}
+
+/// Open a session through a multiplexer that has not selected a transport yet.
+pub async fn open_multiplexer_ingress_session(
+    negotiation_config: &NegotiationConfig,
+    transport: MultiplexerTransport,
+) -> Result<IngressSession, CloseMsg> {
+    let transport =
+        multiplexer_transport_factory(transport, negotiation_config.relays.ingress().endpoint);
+    open_ingress_session_with_transport(negotiation_config, transport).await
+}
+
+async fn open_ingress_session_with_transport(
+    negotiation_config: &NegotiationConfig,
+    transport: TransportFactory,
+) -> Result<IngressSession, CloseMsg> {
+    IngressSession::new(negotiation_config, transport)
         .await
         .map_err(|error| CloseMsg::SetupError(Error::EphemeralPeerNegotiationError(error)))
 }
@@ -64,24 +79,19 @@ pub async fn handshake(session: &IngressSession) -> Result<(), CloseMsg> {
 /// In multihop, the exit relay is reached through the entry relay, by temporary GotaTun devices
 /// that reach the entry relay through `obfuscation`.
 pub async fn negotiate_ephemeral_peers(
-    config: &Config,
+    negotiables: Negotiables,
+    negotiation_config: &NegotiationConfig,
     retry_attempt: u32,
     ingress: IngressSession,
-    obfuscation: Option<&RunningObfuscation>,
+    obfuscation: RunningObfuscation,
     bypass: &Arc<dyn SocketBypass>,
 ) -> Result<NegotiatedPeers, CloseMsg> {
-    let negotiation_config = negotiation_config(config, retry_attempt)?;
-    let negotiate = Negotiables {
-        post_quantum: config.quantum_resistant,
-        daita: config.daita,
-    };
-    let entry_transport = |client_public_key: &PublicKey| {
-        ingress_transport(config, obfuscation, bypass, client_public_key)
-    };
+    let entry_transport =
+        |client_public_key: &PublicKey| ingress_transport(obfuscation, bypass, client_public_key);
 
     negotiation::negotiate_ephemeral_peers_over(
-        &negotiation_config,
-        negotiate,
+        negotiation_config,
+        negotiables,
         ingress,
         entry_transport,
     )
@@ -92,8 +102,8 @@ pub async fn negotiate_ephemeral_peers(
                 "Timeout while negotiating ephemeral peers \
                  (retry {retry_attempt}, handshake timeout {:?}, PQ={}, DAITA={})",
                 negotiation_config.handshake_timeout,
-                negotiate.post_quantum,
-                negotiate.daita,
+                negotiables.post_quantum,
+                negotiables.daita,
             );
             CloseMsg::EphemeralPeerNegotiationTimeout
         }
@@ -104,34 +114,37 @@ pub async fn negotiate_ephemeral_peers(
 /// The transport of a temporary device with `client_public_key`, which reaches the ingress relay
 /// the same way as the tunnel does.
 fn ingress_transport(
-    config: &Config,
-    obfuscation: Option<&RunningObfuscation>,
+    obfuscation: RunningObfuscation,
     bypass: &Arc<dyn SocketBypass>,
     client_public_key: &PublicKey,
 ) -> TransportFactory {
-    let obfuscation = obfuscation
-        .cloned()
-        .map(|obfuscation| obfuscation.with_client_public_key(client_public_key.clone()));
-    transport_factory(
-        false,
-        obfuscation,
-        config.entry_peer.endpoint,
-        Arc::clone(bypass),
-    )
+    let obfuscation = obfuscation.with_client_public_key(client_public_key.clone());
+    transport_factory(false, obfuscation, Arc::clone(bypass))
 }
 
 /// Parameters for negotiating with the relays of `config`, on attempt `retry_attempt` to connect.
-fn negotiation_config(config: &Config, retry_attempt: u32) -> Result<NegotiationConfig, CloseMsg> {
+pub fn negotiation_config(
+    TunnelParameters {
+        connection,
+        obfuscation,
+        ..
+    }: &TunnelParameters,
+    retry_attempt: u32,
+) -> Result<NegotiationConfig, CloseMsg> {
     // An unreachable relay should fail as fast as the connectivity check would.
     let handshake_timeout = connectivity::establish_timeout(retry_attempt);
     Ok(NegotiationConfig {
-        private_key: config.tunnel.private_key.clone(),
-        tunnel_ipv4: config.tunnel_ipv4().ok_or(CloseMsg::SetupError(
+        private_key: connection.tunnel.private_key.clone(),
+        tunnel_ipv4: connection.tunnel.tunnel_ipv4().ok_or(CloseMsg::SetupError(
             Error::WireguardConfigError(crate::config::Error::InvalidTunnelIpError),
         ))?,
-        config_service_ip: config.ipv4_gateway,
-        relays: relays(config),
-        ingress_timer_params: (lwo_version(config) == Some(LwoVersion::V2)).then(lwo_timer_params),
+        config_service_ip: connection.ipv4_gateway,
+        relays: relays(connection),
+        // Return LWO v2 timer params, if it's the _only_ transport.
+        ingress_timer_params: match obfuscation.as_slice() {
+            [config] => timer_params_if_lwo_v2(config),
+            _ => None,
+        },
         // A stalled exchange is caught by the TCP timeout.
         timeout: None,
         handshake_timeout,
@@ -142,16 +155,29 @@ fn negotiation_config(config: &Config, retry_attempt: u32) -> Result<Negotiation
     })
 }
 
+pub fn timer_params_if_lwo_v2(
+    obfuscation: &TransportConfig,
+) -> Option<gotatun::noise::TimerParams> {
+    match obfuscation {
+        TransportConfig::Obfuscation(ObfuscatorConfig::Lwo { version, .. })
+            if version == &LwoVersion::V2 =>
+        {
+            Some(lwo_timer_params())
+        }
+        _ => None,
+    }
+}
+
 /// The relays of `config` to negotiate ephemeral peers with.
-fn relays(config: &Config) -> Relays {
+fn relays(connection: &ConnectionConfig) -> Relays {
     let relay = |peer: &PeerConfig| Relay {
         public_key: peer.public_key.clone(),
         endpoint: peer.endpoint,
     };
-    match &config.exit_peer {
-        None => Relays::Singlehop(relay(&config.entry_peer)),
+    match &connection.exit_peer {
+        None => Relays::Singlehop(relay(&connection.peer)),
         Some(exit_peer) => Relays::Multihop {
-            entry: relay(&config.entry_peer),
+            entry: relay(&connection.peer),
             exit: relay(exit_peer),
         },
     }

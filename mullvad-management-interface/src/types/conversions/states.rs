@@ -1,5 +1,5 @@
 use crate::types::{FromProtobufTypeError, proto};
-use talpid_types::net::IpVersion;
+use talpid_types::net::{IpVersion, ObfuscationEndpoint};
 
 impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
     fn from(state: mullvad_types::states::TunnelState) -> Self {
@@ -49,6 +49,9 @@ impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
                 location,
                 feature_indicators,
             } => proto::tunnel_state::State::Connecting(proto::tunnel_state::Connecting {
+                obfuscation_multiplexer: Some(proto::ObfuscationMultiplexer::from(
+                    endpoint.obfuscation.clone(),
+                )),
                 relay_info: Some(proto::TunnelStateRelayInfo {
                     tunnel_endpoint: Some(proto::TunnelEndpoint::from(endpoint)),
                     location: location.map(proto::GeoIpLocation::from),
@@ -60,6 +63,10 @@ impl From<mullvad_types::states::TunnelState> for proto::TunnelState {
                 location,
                 feature_indicators,
             } => proto::tunnel_state::State::Connected(proto::tunnel_state::Connected {
+                // Once connected, the tunnel has committed to the first working transport.
+                selected_obfuscation: Some(proto::ObfuscationEndpoint::from(
+                    endpoint.obfuscation.clone(),
+                )),
                 relay_info: Some(proto::TunnelStateRelayInfo {
                     tunnel_endpoint: Some(proto::TunnelEndpoint::from(endpoint)),
                     location: location.map(proto::GeoIpLocation::from),
@@ -317,9 +324,13 @@ impl TryFrom<proto::TunnelState> for mullvad_types::states::TunnelState {
                         tunnel_endpoint: Some(tunnel_endpoint),
                         location,
                     }),
+                obfuscation_multiplexer: Some(obfuscation_multiplexer),
                 feature_indicators,
             })) => MullvadState::Connecting {
-                endpoint: talpid_net::TunnelEndpoint::try_from(tunnel_endpoint)?,
+                endpoint: super::net::tunnel_endpoint_from_parts(
+                    tunnel_endpoint,
+                    talpid_net::ObfuscationMultiplexer::try_from(obfuscation_multiplexer)?,
+                )?,
                 location: location
                     .map(mullvad_types::location::GeoIpLocation::try_from)
                     .transpose()?,
@@ -335,9 +346,13 @@ impl TryFrom<proto::TunnelState> for mullvad_types::states::TunnelState {
                         tunnel_endpoint: Some(tunnel_endpoint),
                         location,
                     }),
+                selected_obfuscation: Some(selected_obfuscation),
                 feature_indicators,
             })) => MullvadState::Connected {
-                endpoint: talpid_net::TunnelEndpoint::try_from(tunnel_endpoint)?,
+                endpoint: super::net::tunnel_endpoint_from_parts(
+                    tunnel_endpoint,
+                    ObfuscationEndpoint::try_from(selected_obfuscation)?,
+                )?,
                 location: location
                     .map(mullvad_types::location::GeoIpLocation::try_from)
                     .transpose()?,

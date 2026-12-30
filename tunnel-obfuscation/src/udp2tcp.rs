@@ -11,7 +11,7 @@ use tokio::{
 use tokio_util::task::AbortOnDropHandle;
 use udp2tcp::{DatagramSocket, HEADER_LEN, process_udp_over_tcp};
 
-use crate::transport::ObfuscatedTransport;
+use crate::{multiplexer::ip_header_size, transport::ObfuscatedTransport};
 
 /// How many datagrams may be waiting in either direction between us and the forwarder.
 ///
@@ -26,12 +26,9 @@ pub struct Settings {
 impl Settings {
     /// The overhead (in bytes) that this obfuscation protocol adds to every packet.
     pub fn packet_overhead(&self) -> u16 {
-        let max_tcp_header_len = 60; // https://datatracker.ietf.org/doc/html/rfc9293#section-3.1-6.22.1
-        let udp_header_len = 8; // https://datatracker.ietf.org/doc/html/rfc768
+        let max_tcp_header_len: u16 = 60; // https://datatracker.ietf.org/doc/html/rfc9293#section-3.1-6.22.1
 
-        let overhead = max_tcp_header_len - udp_header_len + HEADER_LEN;
-
-        u16::try_from(overhead).expect("packet overhead is less than u16::MAX")
+        max_tcp_header_len + ip_header_size(self.peer.ip()) + HEADER_LEN as u16
     }
 }
 
@@ -70,8 +67,6 @@ pub struct Udp2Tcp {
 
     /// Keeps the TCP socket excluded from tunnel traffic.
     _bypass: BypassGuard,
-
-    packet_overhead: u16,
 }
 
 impl Udp2Tcp {
@@ -113,7 +108,6 @@ impl Udp2Tcp {
             incoming: Mutex::new(incoming),
             _forwarder: AbortOnDropHandle::new(forwarder),
             _bypass,
-            packet_overhead: settings.packet_overhead(),
         })
     }
 }
@@ -136,10 +130,6 @@ impl ObfuscatedTransport for Udp2Tcp {
             .await
             .ok_or_else(stopped)?;
         copy_datagram(&datagram, buf)
-    }
-
-    fn packet_overhead(&self) -> u16 {
-        self.packet_overhead
     }
 }
 

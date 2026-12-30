@@ -20,15 +20,13 @@ use futures::{
 use talpid_routing::RouteManagerHandle;
 #[cfg(feature = "custom-vpn")]
 use talpid_types::Stats;
-use talpid_types::net::{AllowedTunnelTraffic, obfuscation::ObfuscatorConfig};
+use talpid_types::net::{AllowedTunnelTraffic, ObfuscationEndpoint};
 use tun_provider::TunProvider;
 
-/// Size of IPv4 header in bytes
-pub const IPV4_HEADER_SIZE: u16 = 20;
-/// Size of IPv6 header in bytes
-pub const IPV6_HEADER_SIZE: u16 = 40;
-/// WireGuard overhead. Size of UDP header, plus header and footer of a WireGuard data packet.
-pub const WIREGUARD_HEADER_SIZE: u16 = 8 + 32;
+pub use talpid_types::net::{IPV4_HEADER_SIZE, IPV6_HEADER_SIZE, UDP_HEADER_SIZE};
+
+/// Size of header and footer of a WireGuard data packet. Does not include the UDP header.
+pub const WIREGUARD_HEADER_SIZE: u16 = 32;
 /// Size of ICMP header in bytes
 pub const ICMP_HEADER_SIZE: u16 = 8;
 /// Smallest allowed MTU for IPv4 in bytes
@@ -119,15 +117,6 @@ impl TunnelMetadata {
     }
 }
 
-/// The single transport that the tunnel has committed to.
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
-pub enum SelectedObfuscation {
-    /// Traffic is sent directly to the relay, without obfuscation.
-    Direct,
-    /// Traffic passes through this obfuscator.
-    Obfuscated(ObfuscatorConfig),
-}
-
 /// Possible events from the VPN tunnel and the child process managing it.
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
 pub enum TunnelEvent {
@@ -138,14 +127,14 @@ pub enum TunnelEvent {
     /// Sent when the tunnel comes up and is ready for traffic.
     Up {
         metadata: TunnelMetadata,
-        /// The transport that the obfuscation multiplexer settled on, or `None`.
+        /// The endpoint that the obfuscation multiplexer settled on, or `None`.
         ///
         /// This is only set when obfuscation is multiplexed over several candidates,
         /// in which case only one of them is in use once the tunnel is up.
         ///
         /// If set, this must replace the previous endpoints in
         /// [talpid_types::net::wireguard::TunnelParameters].
-        selected_obfuscation: Option<SelectedObfuscation>,
+        selected_endpoint: ObfuscationEndpoint,
     },
     /// Sent when the tunnel goes down, but before destroying the tunnel device.
     Down,

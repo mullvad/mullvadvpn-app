@@ -88,8 +88,8 @@ class OutOfTimeUseCaseTest {
         val tunnelStateChanges =
             listOf(
                 TunnelState.Disconnected(),
-                TunnelState.Connected(mockk(), null, emptyList()),
-                TunnelState.Connecting(null, null, emptyList()),
+                TunnelState.Connected(mockk(), mockk(), null, emptyList()),
+                TunnelState.Connecting(null, mockk(), null, emptyList()),
                 TunnelState.Disconnecting(mockk()),
                 TunnelState.Error(ErrorState(ErrorStateCause.StartTunnelError, false)),
             )

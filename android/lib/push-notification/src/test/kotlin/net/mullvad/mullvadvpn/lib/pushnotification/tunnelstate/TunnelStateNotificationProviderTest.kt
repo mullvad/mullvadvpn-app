@@ -124,7 +124,7 @@ class TunnelStateNotificationProviderTest {
             awaitItem() // Skip initial emission
 
             // When tunnel state becomes Connected
-            tunnelStateFlow.value = TunnelState.Connected(mockk(), mockk(), emptyList())
+            tunnelStateFlow.value = TunnelState.Connected(mockk(), mockk(), mockk(), emptyList())
 
             // Then a Connected notification update is emitted
             val update = awaitItem()
@@ -182,7 +182,7 @@ class TunnelStateNotificationProviderTest {
 
                 // When tunnel state becomes Connected
                 tunnelStateFlow.value =
-                    TunnelState.Connected(mockk(), location = location, emptyList())
+                    TunnelState.Connected(mockk(), mockk(), location = location, emptyList())
 
                 // Then a Connected notification update is emitted
                 val update = awaitItem()
