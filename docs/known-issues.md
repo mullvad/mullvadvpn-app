@@ -2,10 +2,12 @@
 
 A collection of known security and privacy issues currently affecting the Mullvad VPN app.
 
-This is not a bug tracker. This is not a collection of post mortems. This is not a historical
-record of past issues. This is not a list of issues we plan on solving soon.
-This document is for listing issues affecting the app, that cannot be fixed or that we have
-decided to not address for some reason. Some example reasons why issues might end up here is:
+This is not a bug tracker, a collection of post mortems or a historical record of past issues. This
+document lists where the app currently falls short of the [threat model](./threat-model.md), because
+of issues that cannot be fixed, that we have decided not to address, or that remain open for a
+longer time. Other violations of the threat model are tracked in the issue tracker under the label
+[`threat model violation`], with the exception that the threat model describes. Some example reasons
+why issues might end up in this document is:
 
 * The issue is caused by bugs in the operating system, that the app for some reason cannot
   provide a mitigation for
@@ -14,11 +16,14 @@ decided to not address for some reason. Some example reasons why issues might en
 * We are not able to reliably reproduce the issue. Enough anecdotal evidence exists to indicate
   the issue is real, but Mullvad is unable to reproduce it. As a result, it is really hard to fix.
 
-This document should only contain issues related to security and privacy. This document is a
-compliment to the [security documentation](./security.md). Where the security documentation
-is a more or less static description of the apps threat model and how the app implements its
-security mechanisms, this known issues document is a more dynamic document, describing the current
-deviations from said security document.
+[`threat model violation`]: https://github.com/mullvad/mullvadvpn-app/issues?q=state%3Aopen%20label%3A%22threat%20model%20violation%22
+
+This document should only contain issues related to security and privacy. It complements the
+[threat model](./threat-model.md), which states the security properties the app must uphold, and
+the [security document](./security.md), which specifies the rules that uphold those properties.
+Those two documents describe how the app is meant to behave. They change when the intended design
+changes. This document records where the app currently falls short of that behavior, and changes
+as issues are found and fixed.
 
 The goal and motivation for this document is to provide:
 
@@ -113,7 +118,6 @@ The known leaks include, but may not be limited to, the following type of traffi
 - Any traffic sent by the current VPN app (e.g API requests).
 - DNS lookups performed directly with the C function `getaddrinfo`.
 - Private DNS traffic (e.g DNS-over-TLS).
-- [OS connectivity checks](https://issuetracker.google.com/issues/250529027).
 
 Multiple reports with variants of this behaviour have surfaced over the years, however the problems
 still persist. Mullvad is not aware of any mitigation to these leaks.
@@ -313,3 +317,101 @@ tunnel IP.
 [2024 app audit]: ../audits/2024-12-10-X41-D-Sec.md
 [`MLLVD-CR-24-03`]: ../audits/2024-12-10-X41-D-Sec.md#MLLVD-CR-24-03
 [upstream to Google]: https://issuetracker.google.com/issues/378814597
+
+
+### Android exempts some traffic from the VPN
+
+Android always sends the following traffic outside the VPN, even with "Block connections without
+VPN" enabled:
+
+* Connectivity checks (DNS lookups and HTTP(S) connections).
+* Time synchronization over NTP.
+
+See also [the security document](./security.md#exempt-traffic).
+
+A network observer can see this traffic, and it comes from the device's real IP address. VPN apps
+cannot prevent it. All Android versions we know of are affected.
+
+Users can turn off the connectivity checks, but not from within the app. GrapheneOS has
+[a setting for it]. On other Android devices it requires [running ADB commands]. With the checks
+turned off, Android no longer detects networks that require the user to sign in on a web page.
+
+#### Timeline
+
+* September 30, 2022 - Mullvad reported [the incorrect documentation of "Block connections without
+  VPN"] to Google.
+* October 3, 2022 - Mullvad [asked Google to add a setting for turning off connectivity checks].
+* October 10, 2022 - Mullvad published [a blog post] with more details.
+
+[the incorrect documentation of "Block connections without VPN"]: https://issuetracker.google.com/issues/249990229
+[asked Google to add a setting for turning off connectivity checks]: https://issuetracker.google.com/issues/250529027
+[a blog post]: https://mullvad.net/blog/android-leaks-connectivity-check-traffic
+[a setting for it]: https://grapheneos.org/faq#default-connections
+[running ADB commands]: https://mullvad.net/help/configure-connectivity-checks-on-android
+
+
+### Traffic from hotspot clients bypasses the VPN on Android
+
+When an Android device shares its internet connection as a hotspot, Android sends all internet
+traffic of the connected devices outside the VPN. This happens even with "Block connections without
+VPN" enabled. The VPN on the Android device does not protect the connected devices.
+
+A network observer can see this traffic, and it comes from the Android device's real IP address. VPN
+apps cannot prevent it. All Android versions we know of are affected.
+
+To protect the traffic of a connected device, run a VPN on that device.
+
+#### Timeline
+
+* September 17, 2015 - Someone [asked Google to make hotspots work with a VPN].
+* August 16, 2019 - Someone [asked Google to let a VPN handle hotspot traffic]. Google closed both
+  requests in 2020 without adding the feature.
+
+[asked Google to make hotspots work with a VPN]: https://issuetracker.google.com/issues/37062056
+[asked Google to let a VPN handle hotspot traffic]: https://issuetracker.google.com/issues/139464508
+
+
+### iOS exempts some traffic from the VPN
+
+iOS always sends some of its own traffic outside the VPN. [Apple documents] the following kinds:
+
+* Captive portal negotiation with a Wi-Fi hotspot.
+* Mobile carrier services that use only the cellular network, such as VoLTE.
+* Communication with a companion device, such as an Apple Watch.
+
+VPN apps cannot prevent this.
+
+Even with the app's _Force all apps_ setting on, iOS sends two more kinds of traffic outside the
+VPN:
+
+* Traffic to the Apple Push Notification service.
+* Traffic for mobile carrier services that can also use Wi-Fi, such as Wi-Fi Calling, MMS and SMS.
+
+iOS exempts these two kinds by default. A VPN app can route them through the tunnel by turning off
+`excludeAPNs` and `excludeCellularServices` in the VPN profile that the app creates. The Mullvad VPN
+app always leaves both on. We have decided not to change this, for the following reasons:
+
+* If push notifications had to go through the tunnel, they would not arrive while the tunnel is
+  down. The tunnel is always down after boot, until the user has unlocked the device for the first
+  time.
+* Routing the mobile carrier services through the tunnel could stop them from working.
+
+All the traffic listed above violates the threat model. When such traffic goes to the internet, its
+recipient and network observers on its path can see the device's real IP address.
+
+[Apple documents]: https://developer.apple.com/documentation/networkextension/nevpnprotocol/includeallnetworks
+
+
+### Traffic from hotspot clients bypasses the VPN on iOS
+
+When an iOS device shares its internet connection through Personal Hotspot, iOS sends all internet
+traffic of the connected devices outside the VPN. The VPN on the iOS device does not protect the
+connected devices.
+
+A network observer can see this traffic, and it comes from the iOS device's real IP address. The
+leak affects all versions of the iOS app on all versions of iOS.
+
+To protect the traffic of a connected device, run a VPN on that device.
+
+Personal Hotspot does not work while the app's _Force all apps_ setting is on. The connected devices
+then have no internet access.
