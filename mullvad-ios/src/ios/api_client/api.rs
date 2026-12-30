@@ -2,7 +2,7 @@ use super::{do_request, response::ApiResponse, retry_request, retry_strategy::Re
 use crate::{
     api_client::{ApiContext, ApiContextError, access_method_settings::AccessMethodSettingWrapper},
     tokio_bridge::TokioBridge,
-    type_bridges::AnyError,
+    type_bridges::error::AnyError,
 };
 use chrono::DateTime;
 use mullvad_api::{
