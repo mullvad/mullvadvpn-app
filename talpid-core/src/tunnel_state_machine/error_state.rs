@@ -264,7 +264,7 @@ impl TunnelState for ErrorState {
             }
             #[cfg(target_os = "macos")]
             Some(TunnelCommand::SetExcludedApps(result_tx, paths)) => {
-                let _ = result_tx.send(shared_values.set_exclude_paths(paths).map(|_| ()));
+                let _ = result_tx.send(shared_values.set_exclude_paths(paths));
                 SameState(self)
             }
             #[cfg(feature = "custom-vpn")]

@@ -127,11 +127,6 @@ impl ConnectedState {
             })
             .collect();
 
-        #[cfg(target_os = "macos")]
-        let redirect_interface = shared_values
-            .runtime
-            .block_on(shared_values.split_tunnel.interface());
-
         FirewallPolicy::Connected {
             peer_endpoints,
             #[cfg(target_os = "windows")]
@@ -140,8 +135,6 @@ impl ConnectedState {
             allow_lan: shared_values.allow_lan,
             #[cfg(not(target_os = "android"))]
             dns_config: Self::resolve_dns(&self.metadata, shared_values),
-            #[cfg(target_os = "macos")]
-            redirect_interface,
         }
     }
 
@@ -379,19 +372,8 @@ impl ConnectedState {
             #[cfg(target_os = "macos")]
             Some(TunnelCommand::SetExcludedApps(result_tx, paths)) => {
                 match shared_values.set_exclude_paths(paths) {
-                    Ok(interface_changed) => {
+                    Ok(()) => {
                         let _ = result_tx.send(Ok(()));
-
-                        if interface_changed
-                            && let Err(error) = self.set_firewall_policy(shared_values)
-                        {
-                            return self.disconnect(
-                                shared_values,
-                                AfterDisconnect::Block(ErrorStateCause::SetFirewallPolicyError(
-                                    error,
-                                )),
-                            );
-                        }
                     }
                     Err(error) => {
                         let cause = ErrorStateCause::from(&error);

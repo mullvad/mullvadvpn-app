@@ -8,6 +8,7 @@ use std::{
 #[path = "windows.rs"]
 pub mod network_interface;
 
+pub mod split_tunnel;
 pub mod tun_provider;
 use futures::channel::mpsc;
 use futures::{
@@ -52,6 +53,9 @@ pub struct TunnelArgs<'a> {
     pub retry_attempt: u32,
     /// Route manager handle.
     pub route_manager: RouteManagerHandle,
+    /// Lets split tunneling decide which packets routed to the tunnel device enter the tunnel.
+    #[cfg(target_os = "macos")]
+    pub packet_redirect: split_tunnel::PacketRedirectReceiver,
 }
 
 pub enum TunnelMonitorCommand {

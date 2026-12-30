@@ -102,10 +102,6 @@ pub struct SplitTunnel {
 }
 
 enum Message {
-    /// Return the name of the split tunnel interface
-    GetInterface {
-        result_tx: oneshot::Sender<Option<String>>,
-    },
     /// Shut down split tunnel service
     Shutdown { result_tx: oneshot::Sender<()> },
     /// Set paths to exclude from the VPN tunnel
@@ -144,13 +140,6 @@ impl Handle {
         }
     }
 
-    /// Return name of split tunnel interface
-    pub async fn interface(&self) -> Option<String> {
-        let (result_tx, result_rx) = oneshot::channel();
-        let _ = self.tx.send(Message::GetInterface { result_tx });
-        result_rx.await.ok()?
-    }
-
     /// Set paths to exclude
     pub async fn set_exclude_paths(&self, paths: HashSet<PathBuf>) -> Result<(), Error> {
         let (result_tx, result_rx) = oneshot::channel();
@@ -168,8 +157,7 @@ impl Handle {
         result_rx.await.map_err(|_| Error::unavailable())?
     }
 
-    /// Forget the VPN tunnel interface. This destroys the split tunneling interface when it is
-    /// active.
+    /// Forget the VPN tunnel interface. This stops split tunneling when it is active.
     pub async fn reset_tunnel(&self) -> Result<(), Error> {
         let (result_tx, result_rx) = oneshot::channel();
         let _ = self.tx.send(Message::ResetTunnel { result_tx });
@@ -261,9 +249,6 @@ impl SplitTunnel {
     /// Return whether the actor should continue running
     async fn handle_message(&mut self, message: Message) -> bool {
         match message {
-            Message::GetInterface { result_tx } => {
-                let _ = result_tx.send(self.interface().map(str::to_owned));
-            }
             Message::Shutdown { result_tx } => {
                 self.shutdown_tx = Some(result_tx);
                 return false;
@@ -303,30 +288,22 @@ impl SplitTunnel {
             State::Failed { .. } | State::NoExclusions { .. } | State::StandBy { .. } => (),
         }
     }
-
-    /// Return name of split tunnel interface
-    fn interface(&self) -> Option<&str> {
-        match &self.state {
-            State::Active { tun_handle, .. } => Some(tun_handle.name()),
-            _ => None,
-        }
-    }
 }
 
 enum State {
     /// The initial state: no paths have been provided
     NoExclusions { route_manager: RouteManagerHandle },
-    /// There is an active VPN connection but no split tunnel utun
+    /// There is an active VPN connection but no paths to exclude
     StandBy {
         route_manager: RouteManagerHandle,
         vpn_interface: VpnInterface,
     },
-    /// There is a process monitor (and paths) but no split tunnel utun yet
+    /// There is a process monitor (and paths) but no VPN connection yet
     ProcessMonitorOnly {
         route_manager: RouteManagerHandle,
         process: process::ProcessMonitorHandle,
     },
-    /// There is a split tunnel utun as well as paths to exclude
+    /// There is a VPN connection as well as paths to exclude
     Active {
         route_manager: RouteManagerHandle,
         process: process::ProcessMonitorHandle,
@@ -444,9 +421,6 @@ impl State {
             State::NoExclusions { .. } | State::StandBy { .. } => Ok(self),
             // If 'paths' is empty but split tunneling was enabled for an active VPN connection,
             // disable split tunneling while caching the VPN interface.
-            //
-            // Note that the point is to drop the split tunnel handle to clean up the split tunnel
-            // interface from the user's system.
             State::Active {
                 route_manager,
                 mut process,
@@ -494,8 +468,7 @@ impl State {
         }
     }
 
-    /// Forget the VPN tunnel interface. This destroys the split tunneling interface when it is
-    /// active.
+    /// Forget the VPN tunnel interface. This stops split tunneling when it is active.
     pub async fn reset_tunnel(&mut self) -> Result<(), Error> {
         self.transition(|state| state.reset_tunnel_inner()).await
     }
@@ -503,7 +476,7 @@ impl State {
     async fn reset_tunnel_inner(self) -> Result<Self, ErrorWithTransition> {
         match self {
             // If split tunneling is currently active, that means that there are paths to exclude,
-            // so shut down the ST utun but keep the process monitor.
+            // so stop split tunneling but keep the process monitor.
             State::Active {
                 route_manager,
                 process,
@@ -573,10 +546,10 @@ impl State {
                     }
                 };
 
-                log::debug!("Updating split tunnel device");
+                log::debug!("Updating split tunnel interfaces");
 
                 match tun_handle
-                    .set_interfaces(default_interface, Some(vpn_interface.clone()))
+                    .set_interfaces(default_interface, vpn_interface.clone())
                     .await
                 {
                     Ok(tun_handle) => Ok(State::Active {
@@ -611,13 +584,12 @@ impl State {
                     }
                 };
 
-                log::debug!("Initializing split tunnel device");
+                log::debug!("Initializing split tunnel");
 
                 let states = process.states().clone();
                 let result = tun::create_split_tunnel(
                     default_interface,
-                    Some(vpn_interface.clone()),
-                    route_manager.clone(),
+                    vpn_interface.clone(),
                     Box::new(move |packet| {
                         match states.get_process_status(packet.header.pth_pid) {
                             ExclusionStatus::Excluded => tun::RoutingDecision::DefaultInterface,
@@ -628,8 +600,7 @@ impl State {
                             }
                         }
                     }),
-                )
-                .await;
+                );
 
                 match result {
                     Ok(tun_handle) => Ok(State::Active {

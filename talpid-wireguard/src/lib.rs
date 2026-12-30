@@ -221,6 +221,8 @@ impl WireguardMonitor {
         let runtime = args.runtime.clone();
         let tun_provider = args.tun_provider.clone();
 
+        #[cfg(target_os = "macos")]
+        let packet_redirect = args.packet_redirect;
         #[cfg(target_os = "windows")]
         let resource_dir = args.resource_dir.to_owned();
         let log_path = _log_path.map(Path::to_owned);
@@ -266,6 +268,8 @@ impl WireguardMonitor {
                         &resource_dir,
                         tun_provider,
                         bypass,
+                        #[cfg(target_os = "macos")]
+                        packet_redirect,
                         #[cfg(target_os = "windows")]
                         setup_done_tx,
                         userspace_wireguard,
@@ -720,6 +724,7 @@ impl WireguardMonitor {
         obfuscation: Option<obfuscation::RunningObfuscation>,
         tun_provider: Arc<std::sync::Mutex<tun_provider::TunProvider>>,
         bypass: Arc<dyn SocketBypass>,
+        packet_redirect: talpid_tunnel::split_tunnel::PacketRedirectReceiver,
         _userspace_wireguard: bool,
         _log_path: Option<&Path>,
     ) -> Result<(TunnelType, TunnelMetadata)> {
@@ -732,6 +737,7 @@ impl WireguardMonitor {
                 obfuscation,
                 tun_provider,
                 bypass,
+                packet_redirect,
             ))
             .map(Box::new)?;
         let metadata = tunnel_metadata(tunnel.get_interface_name(), config);

@@ -26,6 +26,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 use talpid_net::bypass::SocketBypass;
+#[cfg(target_os = "macos")]
+use talpid_tunnel::split_tunnel::PacketRedirectReceiver;
 use talpid_tunnel::tun_provider::{self, Tun, TunProvider};
 use talpid_tunnel_config_client::DaitaSettings;
 use talpid_types::net::{obfuscation::LwoVersion, wireguard::PeerConfig};
@@ -45,14 +47,23 @@ mod conversions;
 mod custom_vpn;
 mod obfuscation;
 mod source_filter;
+#[cfg(any(target_os = "macos", test))]
+mod split_tunnel;
 
 use conversions::to_gotatun_peer;
 pub use obfuscation::{TransportFactory, lwo_timer_params, lwo_version, transport_factory};
 use source_filter::SourceFilter;
 
-/// Everything read from the TUN device passes the source filter before it enters the tunnel.
+/// Reads the packets that enter the tunnel.
+#[cfg(not(target_os = "macos"))]
+type TunSource = GotaTunDevice;
+/// Reads the packets that enter the tunnel, either from the TUN device or from split tunneling.
+#[cfg(target_os = "macos")]
+type TunSource = split_tunnel::Redirectable<GotaTunDevice>;
+
+/// Everything read from [TunSource] passes the source filter before it enters the tunnel.
 #[cfg(not(feature = "custom-vpn"))]
-type TunRx = SourceFilter<GotaTunDevice>;
+type TunRx = SourceFilter<TunSource>;
 #[cfg(not(feature = "custom-vpn"))]
 type TunTx = GotaTunDevice;
 
@@ -75,6 +86,9 @@ pub struct GotaTun {
     devices: Devices,
     /// Name of the tun interface.
     interface_name: String,
+    /// Writes packets from split tunneling to the tun device.
+    #[cfg(target_os = "macos")]
+    _redirect_writer: tokio_util::task::AbortOnDropHandle<()>,
 }
 
 impl GotaTun {
@@ -85,18 +99,32 @@ impl GotaTun {
         config: &Config,
         daita: Option<&DaitaSettings>,
         interface_name: String,
+        #[cfg(target_os = "macos")] packet_redirect: PacketRedirectReceiver,
     ) -> Result<Self, TunnelError> {
         let tun_dev = GotaTunDevice::from_tun_device(tun_dev)
             .map_err(|e| TunnelError::RecoverableStartWireguardError(Box::new(e)))?;
 
+        #[cfg(not(target_os = "macos"))]
+        let tun_source = tun_dev.clone();
+        #[cfg(target_os = "macos")]
+        let tun_source =
+            split_tunnel::Redirectable::new(tun_dev.clone(), packet_redirect.tunnel_packets);
+        #[cfg(target_os = "macos")]
+        let redirect_writer = tokio_util::task::AbortOnDropHandle::new(tokio::spawn(
+            split_tunnel::write_to_tun(tun_dev.clone(), packet_redirect.tun_packets),
+        ));
+
         let obfuscation = obfuscation.map(|obfuscation| {
             obfuscation.with_client_public_key(config.tunnel.private_key.public_key())
         });
-        let devices = create_devices(config, daita, tun_dev, bypass, obfuscation).await?;
+        let devices =
+            create_devices(config, daita, tun_dev, tun_source, bypass, obfuscation).await?;
 
         Ok(Self {
             interface_name,
             devices,
+            #[cfg(target_os = "macos")]
+            _redirect_writer: redirect_writer,
         })
     }
 }
@@ -118,12 +146,16 @@ struct TunIo {
 
 impl TunIo {
     #[cfg_attr(not(feature = "custom-vpn"), expect(clippy::unused_async))]
-    async fn new(config: &Config, tun_dev: &GotaTunDevice) -> Result<Self, TunnelError> {
+    async fn new(
+        config: &Config,
+        tun_dev: &GotaTunDevice,
+        tun_source: TunSource,
+    ) -> Result<Self, TunnelError> {
         #[cfg(feature = "custom-vpn")]
         if let Some(custom_vpn) = &config.custom_vpn {
             // Note: the inner custom VPN device is only (re)built here. A change in custom
             // VPN config must trigger a full tunnel reconnect.
-            let frontend = custom_vpn::build(custom_vpn, config, tun_dev).await?;
+            let frontend = custom_vpn::build(custom_vpn, config, tun_dev, tun_source).await?;
             return Ok(Self {
                 tx: frontend.tun_tx,
                 rx: frontend.tun_rx,
@@ -134,7 +166,7 @@ impl TunIo {
 
         // The addresses assigned to the tun device, i.e. the only source addresses we accept
         // packets from. See [SourceFilter].
-        let filter = SourceFilter::new(tun_dev.clone(), config.tunnel_ipv4(), config.tunnel_ipv6());
+        let filter = SourceFilter::new(tun_source, config.tunnel_ipv4(), config.tunnel_ipv6());
         Ok(Self {
             tx: cfg_select! {
                 feature = "custom-vpn" => TunTx::Tun(tun_dev.clone()),
@@ -316,6 +348,7 @@ pub async fn start_gotatun(
     daita: Option<&DaitaSettings>,
     obfuscation: Option<RunningObfuscation>,
     bypass: Arc<dyn SocketBypass>,
+    #[cfg(target_os = "macos")] packet_redirect: PacketRedirectReceiver,
 ) -> super::Result<GotaTun> {
     log::info!("GotaTun::start_tunnel");
 
@@ -327,6 +360,8 @@ pub async fn start_gotatun(
         config,
         daita,
         tun.interface_name,
+        #[cfg(target_os = "macos")]
+        packet_redirect,
     )
     .await
     .inspect_err(|e| log::error!("Failed to open GotaTun: {e:?}"))?;
@@ -351,9 +386,19 @@ pub async fn open_gotatun_tunnel(
     obfuscation: Option<RunningObfuscation>,
     tun_provider: Arc<Mutex<tun_provider::TunProvider>>,
     bypass: Arc<dyn SocketBypass>,
+    #[cfg(target_os = "macos")] packet_redirect: PacketRedirectReceiver,
 ) -> super::Result<GotaTun> {
     let tun = open_tun(config, tun_provider)?;
-    start_gotatun(tun, config, daita, obfuscation, bypass).await
+    start_gotatun(
+        tun,
+        config,
+        daita,
+        obfuscation,
+        bypass,
+        #[cfg(target_os = "macos")]
+        packet_redirect,
+    )
+    .await
 }
 
 /// Configure a gotatun entry or singlehop device
@@ -477,6 +522,7 @@ async fn create_devices(
     config: &Config, // TODO: do not include config to reduce confusion
     daita: Option<&DaitaSettings>,
     tun_dev: GotaTunDevice,
+    tun_source: TunSource,
     bypass: Arc<dyn SocketBypass>,
     obfuscation: Option<RunningObfuscation>,
 ) -> Result<Devices, TunnelError> {
@@ -563,7 +609,7 @@ async fn create_devices(
         Ok(devices)
     }
 
-    let tun_io = TunIo::new(config, &tun_dev).await?;
+    let tun_io = TunIo::new(config, &tun_dev, tun_source.clone()).await?;
     match create_devices_inner(
         config,
         daita,
@@ -587,7 +633,7 @@ async fn create_devices(
                 && nix::errno::Errno::from_raw(errno) == nix::errno::Errno::ENOBUFS =>
         {
             log::error!("Failed to bind UDP socket - retrying with default buffer sizes");
-            let tun_io = TunIo::new(config, &tun_dev).await?;
+            let tun_io = TunIo::new(config, &tun_dev, tun_source).await?;
             create_devices_inner(config, daita, tun_io, bypass, obfuscation, false)
                 .await
                 .map_err(TunnelError::GotaTunDevice)

@@ -7,6 +7,7 @@ repository.workspace = true
 license.workspace = true
 
 [dependencies]
+bytes = { workspace = true }
 cfg-if = "1.0"
 futures = { workspace = true }
 ipnetwork = { workspace = true }
@@ -14,7 +15,7 @@ log = { workspace = true }
 talpid-routing.workspace = true
 talpid-types.workspace = true
 thiserror = { workspace = true }
-tokio = { workspace = true, features = ["fs", "process", "rt-multi-thread"] }
+tokio = { workspace = true, features = ["fs", "process", "rt-multi-thread", "sync"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 tun = { workspace = true }
