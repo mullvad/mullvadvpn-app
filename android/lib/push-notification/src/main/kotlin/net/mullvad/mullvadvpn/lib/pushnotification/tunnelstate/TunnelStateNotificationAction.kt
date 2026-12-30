@@ -42,13 +42,7 @@ private fun NotificationTunnelState.contentTitleResourceId(context: Context): St
     when (this) {
         is NotificationTunnelState.Connected -> context.getString(R.string.connected)
         is NotificationTunnelState.Connecting -> context.getString(R.string.connecting)
-        is NotificationTunnelState.Disconnected -> {
-            when (prepareError) {
-                is PrepareError.NotPrepared ->
-                    context.getString(R.string.disconnected_vpn_permission_error)
-                else -> context.getString(R.string.disconnected)
-            }
-        }
+        is NotificationTunnelState.Disconnected -> context.getString(R.string.disconnected)
         NotificationTunnelState.Disconnecting -> context.getString(R.string.disconnecting)
         NotificationTunnelState.Blocking -> context.getString(R.string.blocking)
         NotificationTunnelState.Error.Blocked -> context.getString(R.string.blocking_internet)
@@ -68,6 +62,19 @@ private fun NotificationTunnelState.contentText(context: Context): CharSequence?
         when (this) {
             is NotificationTunnelState.Connected -> location
             is NotificationTunnelState.Connecting -> location
+            is NotificationTunnelState.Disconnected ->
+                return when (val prepareError = prepareError) {
+                    is PrepareError.NotPrepared ->
+                        context.getString(R.string.disconnected_vpn_permission_error)
+                    is PrepareError.OtherAlwaysOnApp ->
+                        context.getString(
+                            R.string.disconnected_always_on_vpn_error,
+                            prepareError.appName,
+                        )
+                    is PrepareError.OtherLegacyAlwaysOnVpn ->
+                        context.getString(R.string.disconnected_legacy_always_on_vpn_error)
+                    null -> null
+                }
             else -> null
         }
     return location?.let {
@@ -108,8 +115,8 @@ internal fun NotificationAction.Tunnel.toCompatAction(context: Context): Notific
 fun NotificationAction.Tunnel.titleResource() =
     when (this) {
         NotificationAction.Tunnel.Cancel -> R.string.cancel
-        NotificationAction.Tunnel.Connect,
-        is NotificationAction.Tunnel.RequestVpnProfile -> R.string.connect
+        NotificationAction.Tunnel.Connect -> R.string.connect
+        is NotificationAction.Tunnel.RequestVpnProfile -> R.string.request_permission
         NotificationAction.Tunnel.Reconnect -> R.string.reconnect
         NotificationAction.Tunnel.Disconnect -> R.string.disconnect
         NotificationAction.Tunnel.Dismiss -> R.string.dismiss
