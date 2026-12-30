@@ -1,17 +1,28 @@
 use crate::Result;
 use std::{env, path::PathBuf};
 
-/// Creates and returns the logging directory pointed to by `MULLVAD_LOG_DIR`, or the default
-/// one if that variable is unset.
-pub fn log_dir() -> Result<PathBuf> {
-    let permissions = Some(crate::UserPermissions {
-        read: true,
-        write: false,
-        // Unix: Make directory contents readable
-        execute: cfg!(unix),
-    });
+/// User permissions of the cache directory.
+#[cfg(unix)]
+const PERMISSIONS: crate::UserPermissions = crate::UserPermissions {
+    read: true,
+    write: false,
+    execute: cfg!(unix),
+};
 
-    crate::create_dir(get_log_dir()?, permissions)
+/// Create and return the default logging directory.
+///
+/// If `MULLVAD_LOG_DIR` is set, that path is returned instead, but no directory is created.
+pub fn log_dir() -> Result<PathBuf> {
+    if let Some(path) = env::var_os("MULLVAD_LOG_DIR") {
+        let path = PathBuf::from(path);
+        crate::ensure_path_exists(&path)?;
+        return Ok(path);
+    }
+
+    cfg_select! {
+        unix => crate::unix::create_dir(get_log_dir()?, Some(PERMISSIONS)),
+        windows => crate::windows::data_dir(),
+    }
 }
 
 /// Get the logging directory, but don't try to create it.
@@ -30,8 +41,7 @@ pub fn get_default_log_dir() -> Result<PathBuf> {
 
 #[cfg(windows)]
 pub fn get_default_log_dir() -> Result<PathBuf> {
-    let dir = crate::windows::get_allusersprofile_dir()?.join(crate::PRODUCT_NAME);
-    Ok(dir)
+    crate::windows::get_data_dir()
 }
 
 /// Returns the directory where any Mullvad-related frontend stores its logs.

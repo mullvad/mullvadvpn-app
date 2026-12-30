@@ -1,6 +1,7 @@
 #![cfg(not(target_os = "android"))]
 
-use std::io;
+use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 #[cfg(windows)]
 pub mod windows;
@@ -20,6 +21,9 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum Error {
     #[error("Failed to create directory {0}")]
     CreateDirFailed(String, #[source] io::Error),
+
+    #[error("File or directory does not exist: {0:?}")]
+    FileNotFound(PathBuf, #[source] io::Error),
 
     #[error("Failed to remove directory {0}")]
     RemoveDir(String, #[source] io::Error),
@@ -66,11 +70,30 @@ impl UserPermissions {
     }
 }
 
-#[cfg(unix)]
-use unix::create_dir;
+/// Call [`fs::create_dir`], but do not error on [`io::ErrorKind::AlreadyExists`].
+///
+/// This function does not set any permissions the newly created folder.
+/// You should only use this in a location where the directory will inherit acceptable permissions.
+pub fn create_dir_if_not_exists(path: &Path) -> Result<()> {
+    fs::create_dir(path)
+        .or_else(|e| match e.kind() {
+            io::ErrorKind::AlreadyExists => Ok(()),
+            _anything_else => Err(e),
+        })
+        .map_err(|e| Error::CreateDirFailed(path.to_string_lossy().to_string(), e))
+}
 
-#[cfg(windows)]
-use windows::create_dir;
+/// Return [`Error::FileNotFound`] if a path does not exist.
+pub fn ensure_path_exists(path: &Path) -> Result<()> {
+    if path.exists() {
+        Ok(())
+    } else {
+        Err(Error::FileNotFound(
+            path.into(),
+            io::ErrorKind::NotFound.into(),
+        ))
+    }
+}
 
 mod cache;
 pub use crate::cache::{cache_dir, get_cache_dir, get_default_cache_dir};

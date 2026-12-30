@@ -15,6 +15,7 @@ anyhow.workspace = true
 mullvad-paths.workspace = true
 nsis-plugin-api.workspace = true
 talpid-platform-metadata.workspace = true
+talpid-types.workspace = true
 widestring.workspace = true
 windows-registry.workspace = true
 windows-sys = { workspace = true, features = [
