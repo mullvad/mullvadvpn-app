@@ -4,7 +4,7 @@ This directory contains the files specific to the Electron app for the desktop p
 
 ## Building and running the app
 
-See the [build instructions](../BuildInstructions.md) for help building or running the app in
+See the [build instructions](../../../BuildInstructions.md) for help building or running the app in
 development mode.
 
 

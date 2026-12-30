@@ -118,7 +118,7 @@ want to specify `--interface en0`.
 
         - If not, ask for help :')
 
-## How-to to configure `RAAS` on a new router/computer
+## How to configure `RAAS` on a new router/computer
 - Obtain an x86 computer with 2 ethernet interfaces.
 - Install NixOS on the hardware following the [NixOS installation guide]
 - Copy the generated `/etc/nixos/hardware-config.nix` file to the flake repo, add it to git.
